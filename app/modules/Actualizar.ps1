@@ -141,7 +141,7 @@ if ($Modo -eq 'Analizar') {
         }
         if ($p.Nombre -match $OfficeViejo -and -not $yaVistos.ContainsKey('office')) {
             $yaVistos['office'] = $true
-            Add-Item -Id 'info:office' -Grupo 'Sin soporte: conviene desinstalarlos' -Titulo "$($p.Nombre) ya no recibe parches" -Detalle 'Microsoft dejó de corregir fallas de seguridad de Office 2010, 2013, 2016 y 2019 (los últimos en octubre de 2025). Sigue andando, pero conviene pasar a una versión actual o a LibreOffice (está en Instalar apps).'
+            Add-Item -Id 'info:office' -Grupo 'Sin soporte: conviene desinstalarlos' -Titulo "$($p.Nombre) ya no recibe parches" -Detalle 'Microsoft dejó de corregir fallas de seguridad de Office 2010, 2013, 2016 y 2019 (los últimos en octubre de 2025). Sigue andando, pero conviene pasar a una versión actual o a LibreOffice, que es gratis.'
         }
     }
 

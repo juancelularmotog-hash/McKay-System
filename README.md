@@ -32,8 +32,6 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Seguridad | Disponible | Defender, firewall, Control de cuentas, SmartScreen, exclusiones, proxy, hosts, programas sin firma y extensiones de navegadores. Análisis rápido o completo. |
 | Optimizar | Disponible | Programas de inicio, actualizadores de fondo a manual, apps preinstaladas, publicidad, privacidad básica y efectos visuales. Todo se puede deshacer; después de reiniciar muestra el antes y después. |
 | Desinstalar a fondo | Disponible | Desinstalador del programa y después sus restos (carpetas y registro), revisados antes. Los restos van a una carpeta de respaldo, no se borran directo. |
-| Instalar apps | Disponible | Catálogo de programas populares que se instalan solos con winget; detecta los que ya tenés. |
-| Respaldo | Disponible | Programas, drivers, redes Wi-Fi y carpetas a un disco externo, con Restaurar.ps1 para dejar todo igual. |
 
 **Ayuda**
 
@@ -44,7 +42,6 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 
 - **Mantenimiento completo:** analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar y Optimizar juntos, deja marcado solo lo recomendado y lo aplica en orden.
 - **Ficha técnica:** página imprimible con el hardware, la salud de los discos, el historial de capacidad de la batería y la licencia de Windows.
-- **Llevar en un pendrive:** copia portátil; los informes de cada PC quedan en el pendrive (`TallerPC\datos\<equipo>`).
 - **Avisos de Windows** cuando termina una tarea larga y la app está en segundo plano.
 
 Todos los módulos de mantenimiento funcionan en dos pasos: **Analizar** (no cambia nada) y **Aplicar lo marcado** (con confirmación y registro).
@@ -68,8 +65,8 @@ app/
   modules/Informe.ps1       informe HTML, TXT e historial
   modules/PruebasManuales.ps1
   modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
-  modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1 · Apps.ps1 · Respaldo.ps1
-  modules/Mantenimiento.ps1 · Desinstalar.ps1 · Ficha.ps1 · Portatil.ps1
+  modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1
+  modules/Mantenimiento.ps1 · Desinstalar.ps1 · Ficha.ps1
   modules/Asistente.ps1 · Red.ps1
   core/Avisos.ps1           notificaciones al terminar tareas largas
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)

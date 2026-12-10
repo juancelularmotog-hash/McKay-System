@@ -61,12 +61,8 @@ $Menu = @(
     @{ G = 'Reparar' }
     @{ K = 'Reparar';     I = 'E90F'; T = 'Reparar Windows' }
     @{ K = 'Drivers';     I = 'EC7A'; T = 'Drivers' }
-    @{ G = 'Equipo nuevo' }
-    @{ K = 'Apps';        I = 'E719'; T = 'Instalar apps' }
-    @{ K = 'Respaldo';    I = 'E74E'; T = 'Respaldo' }
     @{ G = 'Herramientas' }
     @{ K = 'Ficha';       I = 'E8A5'; T = 'Ficha técnica' }
-    @{ K = 'Portatil';    I = 'E88E'; T = 'Llevar en pendrive' }
 )
 
 $Pronto = @{
@@ -77,8 +73,6 @@ $Pronto = @{
     Optimizar   = @('Optimizar', 'Ajustes que hacen la PC más ágil, todos con botón de deshacer.', @('Programas de inicio ordenados por impacto', 'Plan de energía, modo juego y efectos visuales', 'Servicios innecesarios de fabricantes', 'Registro de cada cambio para volver atrás'))
     Reparar     = @('Reparar Windows', 'Escalera de reparación que se detiene cuando el problema se resuelve.', @('Punto de restauración antes de empezar', 'DISM /RestoreHealth y sfc /scannow', 'chkdsk, reinicio de red y de Windows Update', 'Resumen de qué se reparó'))
     Drivers     = @('Drivers', 'Encuentra los drivers que faltan o están viejos y te lleva al lugar correcto.', @('Respaldo de todos los drivers antes de tocar nada', 'Drivers disponibles en Windows Update', 'Link directo a la página de tu placa o notebook', 'BIOS: versión instalada contra la del fabricante'))
-    Apps        = @('Instalar apps', 'Para una PC nueva o recién formateada: marcás y se instalan solas.', @('Lista de programas populares (Chrome, 7-Zip, VLC, Discord, Steam...)', 'Instalación silenciosa con winget', 'Perfiles guardados para repetir en otra PC'))
-    Respaldo    = @('Respaldo y migración', 'Guarda lo necesario para dejar otra PC igual en minutos.', @('Lista de programas instalados para reinstalarlos', 'Drivers, redes Wi-Fi y configuración', 'Copia de tus carpetas a un disco externo'))
 }
 
 $ModInfo = @{
@@ -90,12 +84,9 @@ $ModInfo = @{
     Asistente  = @{ T = '¿Qué le pasa a mi PC?'; S = 'Asistente.ps1'; D = 'Marcá lo que le pasa a la PC. El asistente hace solo los chequeos de ese problema, te explica lo que encontró y te propone arreglos, de lo más simple a lo más profundo.' }
     Red        = @{ T = 'Internet y red'; S = 'Red.ps1'; D = 'Mide la velocidad, la estabilidad y la señal del Wi-Fi, compara servidores DNS y revisa si tu canal está saturado. Tarda 1 a 2 minutos; no uses internet mientras mide. Guarda cada medición para comparar.' }
     Ficha      = @{ T = 'Ficha técnica'; S = 'Ficha.ps1'; D = 'Una página para imprimir o mandar con todo el equipo: procesador, RAM, discos con su salud y horas de uso, batería con su historial de capacidad, licencia de Windows y el último puntaje. Ideal para vender o comprar una PC usada.' }
-    Portatil   = @{ T = 'Llevar en un pendrive'; S = 'Portatil.ps1'; D = 'Copia Taller PC a un pendrive para revisar las PCs de amigos o familia sin instalar nada. Los informes de cada equipo quedan en el pendrive, en una carpeta por PC.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
     Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, actualizadores que quedan corriendo de fondo, apps que vienen con Windows y casi nadie usa, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
-    Apps       = @{ T = 'Instalar apps'; S = 'Apps.ps1'; D = 'Para una PC nueva o recién formateada: marcás los programas y se instalan solos desde sus fuentes oficiales, sin barras ni publicidad.' }
-    Respaldo   = @{ T = 'Respaldo y migración'; S = 'Respaldo.ps1'; D = 'Guarda la lista de programas, los drivers, tus redes Wi-Fi y tus carpetas en un disco externo, con un archivo Restaurar.ps1 que deja todo como estaba en esta PC o en otra.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
 }
 
@@ -955,7 +946,7 @@ $lstHist.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
 })
 
 # Acerca de
-$txtVersion.Text = "Versión $TallerVersion · Windows 10 y 11 · código abierto" + $(if ($TallerPortatil) { ' · modo pendrive' } else { '' })
+$txtVersion.Text = "Versión $TallerVersion · Windows 10 y 11 · código abierto"
 $txtDatos.Text = "Los informes, el historial y el registro de acciones se guardan solo en esta PC, en $TallerDatos."
 $btnDatos.Add_Click({ Start-Process explorer.exe $TallerDatos })
 $btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $TallerDatos 'logs') })
@@ -992,6 +983,17 @@ $Win.Add_Closing({
         try { $script:Trabajo.PS.Stop() } catch {}
     }
 })
+# Que la ventana entre siempre en la pantalla (en notebooks con zoom de Windows al 125-150 %
+# el alto útil puede ser de unos 670 px: si la ventana es más alta, la barra con la X queda afuera)
+$area = [System.Windows.SystemParameters]::WorkArea
+$Win.MinWidth  = [math]::Min($Win.MinWidth,  $area.Width - 16)
+$Win.MinHeight = [math]::Min($Win.MinHeight, $area.Height - 16)
+$Win.Width  = [math]::Min($Win.Width,  $area.Width - 24)
+$Win.Height = [math]::Min($Win.Height, $area.Height - 24)
+$Win.WindowStartupLocation = 'Manual'
+$Win.Left = $area.Left + [math]::Max(0, ($area.Width - $Win.Width) / 2)
+$Win.Top  = $area.Top + [math]::Max(0, ($area.Height - $Win.Height) / 2)
+
 $Win.Add_SourceInitialized({
     if (-not $Claro) {
         try { $h = (New-Object System.Windows.Interop.WindowInteropHelper($Win)).Handle; $v = 1; [void][TallerPC.Dwm]::DwmSetWindowAttribute($h, 20, [ref]$v, 4) } catch {}

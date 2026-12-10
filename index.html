@@ -237,7 +237,7 @@ nav a.l:hover{color:#fff}
         <ol><li>Clic derecho en Inicio y abrí Terminal o PowerShell.</li><li>Pegá el comando y apretá Enter.</li><li>Aceptá el permiso de administrador.</li></ol>
         <pre id="one2">irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex</pre>
         <button class="btn pri" type="button" id="cp2"><svg class="i"><use href="#i-copy"/></svg>Copiar comando</button></div>
-      <div class="opt"><h3>Descargando el ZIP</h3><p>Para llevarlo en un pendrive o usarlo sin pegar comandos.</p>
+      <div class="opt"><h3>Descargando el ZIP</h3><p>Para usarlo sin pegar comandos.</p>
         <ol><li>Descargá y descomprimí el ZIP.</li><li>Entrá a la carpeta app.</li><li>Doble clic en "Iniciar TallerPC.bat".</li></ol>
         <a class="btn pri" href="https://github.com/juancelularmotog-hash/taller-pc/archive/refs/heads/main.zip"><svg class="i"><use href="#i-save"/></svg>Descargar ZIP</a></div>
     </div>
@@ -293,7 +293,7 @@ footer a{color:#fff}
 {
 const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const side=[["home","Inicio",1],["pulse","Diagnóstico"],["sync","Actualizar"],["broom","Limpiar"],["wrench","Reparar"],["chip","Drivers"],["gauge","Optimizar"],["shield","Seguridad"],["box","Instalar apps"],["save","Respaldo"]];
+const side=[["home","Inicio",1],["pulse","Diagnóstico"],["sync","Actualizar"],["broom","Limpiar"],["wrench","Reparar"],["chip","Drivers"],["gauge","Optimizar"],["shield","Seguridad"]];
 document.getElementById("side").innerHTML=side.map(s=>`<div class="${s[2]?"on":""}">${ic(s[0])}<span>${s[1]}</span></div>`).join("");
 
 const col={ok:"var(--ok)",warn:"var(--warn)",bad:"var(--bad)",acc:"var(--acc)"};
@@ -321,11 +321,7 @@ const grps=[
   ["sync","Internet y red","Velocidad de bajada y subida, ping, estabilidad, señal y canal del Wi-Fi, y prueba de DNS para elegir el más rápido.",0,1]]],
  ["Herramientas",[
   ["wrench","Mantenimiento completo","Analiza todos los módulos juntos, deja marcado solo lo recomendado y lo aplica en orden con un clic.",0,1],
-  ["chip","Ficha técnica","Página para imprimir con todo el equipo, la salud de los discos y el historial de la batería. Ideal para vender o comprar una PC usada.",1,1],
-  ["save","Llevar en un pendrive","Revisá la PC de un amigo sin instalar nada: los informes de cada equipo quedan en el pendrive.",0,1]]],
- ["Equipo nuevo o formateado",[
-  ["box","Instalar apps","Marcás de una lista (Chrome, 7-Zip, VLC, Discord, Steam y más) y se instalan solas con winget. Ideal después de formatear.",0,1],
-  ["save","Respaldo y migración","Guarda la lista de programas, drivers, redes Wi-Fi y tus carpetas para dejar otra PC igual en minutos.",0,1]]]
+  ["chip","Ficha técnica","Página para imprimir con todo el equipo, la salud de los discos y el historial de la batería. Ideal para vender o comprar una PC usada.",1,1]]]
 ];
 document.getElementById("grps").innerHTML=grps.map(g=>`<div class="grp"><h3>${g[0]}</h3><div class="mods">${g[1].map(m=>`<article class="mod"><span class="ic">${ic(m[0])}</span><h4>${m[1]}</h4><p>${m[2]}</p><span class="t ${m[4]?"r":(m[3]?"r":"c")}">${m[4]?(m[3]?"Disponible, solo lectura":"Disponible, pregunta antes de cambiar"):(m[3]?"Próximamente, solo lectura":"Próximamente, pregunta antes de cambiar")}</span></article>`).join("")}</div></div>`).join("");
 
