@@ -3,7 +3,7 @@
     TALLER PC - funciones compartidas por la app y los módulos
 #>
 
-$TallerVersion = '1.1.1'
+$TallerVersion = '1.2.0'
 $TallerRepo    = 'juancelularmotog-hash/taller-pc'
 $TallerWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
 $TallerDatos   = Join-Path $env:LOCALAPPDATA 'TallerPC'

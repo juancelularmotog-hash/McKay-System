@@ -17,7 +17,7 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.1
+## Qué hay en la versión 1.2
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
@@ -28,7 +28,11 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Limpiar | Disponible | Temporales, cachés, navegadores, papelera, componentes de Windows y restos de programas (con copia de respaldo). Lista los archivos gigantes. |
 | Reparar Windows | Disponible | Punto de restauración, DISM, SFC, chkdsk, Windows Update, red y Tienda. Marca solo lo que hace falta. |
 | Drivers | Disponible | Respaldo de todos los drivers, drivers de Windows Update, dispositivos con problemas y links al fabricante. |
-| Rendimiento, Seguridad, Optimizar, Instalar apps, Respaldo | Próxima etapa | |
+| Rendimiento | Disponible | Prueba de velocidad (procesador, RAM y disco) con historial, plan de energía, TRIM, optimización de discos, RAM sin XMP/DOCP y temperatura. |
+| Seguridad | Disponible | Defender, firewall, Control de cuentas, SmartScreen, exclusiones, proxy, hosts, programas sin firma y extensiones de navegadores. Análisis rápido o completo. |
+| Optimizar | Disponible | Programas de inicio, publicidad y sugerencias de Windows, efectos visuales y modo juego. Todo se puede deshacer. |
+| Instalar apps | Disponible | Catálogo de programas populares que se instalan solos con winget; detecta los que ya tenés. |
+| Respaldo | Disponible | Programas, drivers, redes Wi-Fi y carpetas a un disco externo, con Restaurar.ps1 para dejar todo igual. |
 
 Todos los módulos de mantenimiento funcionan en dos pasos: **Analizar** (no cambia nada) y **Aplicar lo marcado** (con confirmación y registro).
 
@@ -51,6 +55,7 @@ app/
   modules/Informe.ps1       informe HTML, TXT e historial
   modules/PruebasManuales.ps1
   modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
+  modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1 · Apps.ps1 · Respaldo.ps1
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
 ```
 

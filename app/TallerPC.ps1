@@ -47,18 +47,18 @@ $Menu = @(
     @{ G = 'Analizar' }
     @{ K = 'Inicio';      I = 'E80F'; T = 'Inicio' }
     @{ K = 'Diag';        I = 'E95E'; T = 'Diagnóstico' }
-    @{ K = 'Rendimiento'; I = 'EC4A'; T = 'Rendimiento'; P = 1 }
-    @{ K = 'Seguridad';   I = 'EA18'; T = 'Seguridad';   P = 1 }
+    @{ K = 'Rendimiento'; I = 'EC4A'; T = 'Rendimiento' }
+    @{ K = 'Seguridad';   I = 'EA18'; T = 'Seguridad' }
     @{ G = 'Mantener' }
     @{ K = 'Actualizar';  I = 'E895'; T = 'Actualizar' }
     @{ K = 'Limpiar';     I = 'E74D'; T = 'Limpiar' }
-    @{ K = 'Optimizar';   I = 'E713'; T = 'Optimizar';   P = 1 }
+    @{ K = 'Optimizar';   I = 'E713'; T = 'Optimizar' }
     @{ G = 'Reparar' }
     @{ K = 'Reparar';     I = 'E90F'; T = 'Reparar Windows' }
     @{ K = 'Drivers';     I = 'EC7A'; T = 'Drivers' }
     @{ G = 'Equipo nuevo' }
-    @{ K = 'Apps';        I = 'E719'; T = 'Instalar apps'; P = 1 }
-    @{ K = 'Respaldo';    I = 'E74E'; T = 'Respaldo';    P = 1 }
+    @{ K = 'Apps';        I = 'E719'; T = 'Instalar apps' }
+    @{ K = 'Respaldo';    I = 'E74E'; T = 'Respaldo' }
 )
 
 $Pronto = @{
@@ -77,6 +77,11 @@ $ModInfo = @{
     Actualizar = @{ T = 'Actualizar todo'; S = 'Actualizar.ps1'; D = 'Programas (incluidos Visual C++ y .NET), Windows Update y firmas de Defender. Primero se analiza; después elegís qué instalar. Antes de instalar se crea un punto de restauración.' }
     Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Temporales, cachés, papelera y restos de programas desinstalados. Muestra cuánto libera cada cosa antes de borrar. Nunca toca tus documentos, fotos ni descargas.' }
     Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
+    Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
+    Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
+    Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, publicidad y sugerencias de Windows, efectos visuales y modo juego. Cada cambio queda anotado y se puede deshacer desde acá mismo.' }
+    Apps       = @{ T = 'Instalar apps'; S = 'Apps.ps1'; D = 'Para una PC nueva o recién formateada: marcás los programas y se instalan solos desde sus fuentes oficiales, sin barras ni publicidad.' }
+    Respaldo   = @{ T = 'Respaldo y migración'; S = 'Respaldo.ps1'; D = 'Guarda la lista de programas, los drivers, tus redes Wi-Fi y tus carpetas en un disco externo, con un archivo Restaurar.ps1 que deja todo como estaba en esta PC o en otra.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
 }
 
@@ -872,7 +877,7 @@ $lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, 
     if ($src -is [System.Windows.Controls.CheckBox]) { Update-Seleccion; return }
     $u = "$($src.Tag)"
     if (-not $u) { return }
-    if ($u -match '^(https?|ms-[\w-]+):') { Start-Process $u }
+    if ($u -match '^(https?|ms-[\w-]+|windowsdefender):') { Start-Process $u }
     elseif (Test-Path -LiteralPath $u) { Start-Process explorer.exe "/select,`"$u`"" }
 })
 
