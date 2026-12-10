@@ -17,7 +17,7 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.2
+## Qué hay en la versión 1.3
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
@@ -33,6 +33,14 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Optimizar | Disponible | Programas de inicio, publicidad y sugerencias de Windows, efectos visuales y modo juego. Todo se puede deshacer. |
 | Instalar apps | Disponible | Catálogo de programas populares que se instalan solos con winget; detecta los que ya tenés. |
 | Respaldo | Disponible | Programas, drivers, redes Wi-Fi y carpetas a un disco externo, con Restaurar.ps1 para dejar todo igual. |
+
+**Herramientas**
+
+- **Mantenimiento completo:** analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar y Optimizar juntos, deja marcado solo lo recomendado y lo aplica en orden.
+- **Mantenimiento automático:** tarea semanal (domingos 20 h) que actualiza las firmas de Defender, borra temporales viejos, hace el diagnóstico y avisa con una notificación. Se activa y desactiva desde *Acerca de*.
+- **Ficha técnica:** página imprimible con el hardware, la salud de los discos, el historial de capacidad de la batería y la licencia de Windows.
+- **Llevar en un pendrive:** copia portátil; los informes de cada PC quedan en el pendrive (`TallerPC\datos\<equipo>`).
+- **Avisos de Windows** cuando termina una tarea larga y la app está en segundo plano.
 
 Todos los módulos de mantenimiento funcionan en dos pasos: **Analizar** (no cambia nada) y **Aplicar lo marcado** (con confirmación y registro).
 
@@ -56,6 +64,8 @@ app/
   modules/PruebasManuales.ps1
   modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
   modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1 · Apps.ps1 · Respaldo.ps1
+  modules/Mantenimiento.ps1 · Automatico.ps1 · Ficha.ps1 · Portatil.ps1
+  core/Avisos.ps1           notificaciones y tarea semanal
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
 ```
 

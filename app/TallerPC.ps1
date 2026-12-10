@@ -10,6 +10,7 @@ param([switch]$SinElevar)
 
 $AppDir = $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
+. (Join-Path $AppDir 'core\Avisos.ps1')
 
 # --- Permisos de administrador y modo STA (WPF lo necesita) -------------
 if (-not (Test-Admin) -and -not $SinElevar) {
@@ -46,6 +47,7 @@ function ColorValorApp { param([int]$v) if ($v -ge 85) { $Pal.OK } elseif ($v -g
 $Menu = @(
     @{ G = 'Analizar' }
     @{ K = 'Inicio';      I = 'E80F'; T = 'Inicio' }
+    @{ K = 'Mantenimiento'; I = 'E945'; T = 'Mantenimiento completo' }
     @{ K = 'Diag';        I = 'E95E'; T = 'Diagnóstico' }
     @{ K = 'Rendimiento'; I = 'EC4A'; T = 'Rendimiento' }
     @{ K = 'Seguridad';   I = 'EA18'; T = 'Seguridad' }
@@ -59,6 +61,9 @@ $Menu = @(
     @{ G = 'Equipo nuevo' }
     @{ K = 'Apps';        I = 'E719'; T = 'Instalar apps' }
     @{ K = 'Respaldo';    I = 'E74E'; T = 'Respaldo' }
+    @{ G = 'Herramientas' }
+    @{ K = 'Ficha';       I = 'E8A5'; T = 'Ficha técnica' }
+    @{ K = 'Portatil';    I = 'E88E'; T = 'Llevar en pendrive' }
 )
 
 $Pronto = @{
@@ -77,6 +82,9 @@ $ModInfo = @{
     Actualizar = @{ T = 'Actualizar todo'; S = 'Actualizar.ps1'; D = 'Programas (incluidos Visual C++ y .NET), Windows Update y firmas de Defender. Primero se analiza; después elegís qué instalar. Antes de instalar se crea un punto de restauración.' }
     Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Temporales, cachés, papelera y restos de programas desinstalados. Muestra cuánto libera cada cosa antes de borrar. Nunca toca tus documentos, fotos ni descargas.' }
     Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
+    Mantenimiento = @{ T = 'Mantenimiento completo'; S = 'Mantenimiento.ps1'; D = 'Analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar Windows y Optimizar juntos (3 a 5 minutos) y te deja marcado solo lo recomendado. Revisás la lista, tocás Aplicar y se hace todo en orden, con punto de restauración antes de actualizar.' }
+    Ficha      = @{ T = 'Ficha técnica'; S = 'Ficha.ps1'; D = 'Una página para imprimir o mandar con todo el equipo: procesador, RAM, discos con su salud y horas de uso, batería con su historial de capacidad, licencia de Windows y el último puntaje. Ideal para vender o comprar una PC usada.' }
+    Portatil   = @{ T = 'Llevar en un pendrive'; S = 'Portatil.ps1'; D = 'Copia Taller PC a un pendrive para revisar las PCs de amigos o familia sin instalar nada. Los informes de cada equipo quedan en el pendrive, en una carpeta por PC.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
     Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, publicidad y sugerencias de Windows, efectos visuales y modo juego. Cada cambio queda anotado y se puede deshacer desde acá mismo.' }
@@ -318,7 +326,8 @@ $Xaml = @'
             </Grid>
 
             <StackPanel x:Name="spAcciones" Orientation="Horizontal" Margin="0,0,0,16" Visibility="Collapsed">
-              <Button x:Name="btnAnalizar" Style="{StaticResource BtnAcc}" Content="Analizar de nuevo"/>
+              <Button x:Name="btnMantener" Style="{StaticResource BtnAcc}" Content="Mantenimiento completo en un clic"/>
+              <Button x:Name="btnAnalizar" Style="{StaticResource Btn}" Content="Analizar de nuevo"/>
               <Button x:Name="btnAbrirUltimo" Style="{StaticResource Btn}" Content="Abrir el último informe"/>
             </StackPanel>
 
@@ -493,6 +502,17 @@ $Xaml = @'
                 <WrapPanel>
                   <Button x:Name="btnBuscarAct" Style="{StaticResource BtnAcc}" Content="Buscar actualizaciones" Margin="0,0,8,8"/>
                   <Button x:Name="btnInstalarAct" Style="{StaticResource Btn}" Content="Actualizar ahora" Visibility="Collapsed" Margin="0,0,8,8"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <Border x:Name="bxAuto" Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Mantenimiento automático" Style="{StaticResource H2}"/>
+                <TextBlock x:Name="txtAuto" Style="{StaticResource Mute}" Margin="0,0,0,12"/>
+                <WrapPanel>
+                  <Button x:Name="btnAutoOn" Style="{StaticResource BtnAcc}" Content="Activar los domingos a las 20 h" Margin="0,0,8,8"/>
+                  <Button x:Name="btnAutoOff" Style="{StaticResource Btn}" Content="Desactivar" Margin="0,0,8,8"/>
+                  <Button x:Name="btnAutoYa" Style="{StaticResource Btn}" Content="Correrlo ahora" Margin="0,0,8,8"/>
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -682,6 +702,7 @@ function Complete-Diagnostico {
         $script:UltimoHtml = $s.Archivos.Html
         $script:UltimoTxt  = $s.Archivos.Txt
         $wpFin.Visibility = 'Visible'
+        if (-not $Win.IsActive) { Show-Aviso -Titulo "Diagnóstico terminado: $($p.Total)/100" -Texto "$($p.Estado). $($p.Veredicto)" -Abrir $s.Archivos.Html }
     } else {
         $txtFin.Text = 'El diagnóstico no pudo terminar'
         $txtFinSub.Text = "Detalle: $($s.Error)`nRevisá el registro en Acerca de > Ver registro de acciones."
@@ -722,6 +743,7 @@ function Show-Modulo { param([string]$Clave)
         $txtModSel.Text = ''
         $btnModAnalizar.Content = 'Analizar'
         $lstMod.ItemsSource = $null
+        $script:ModItems = @()
     }
     $pgModulo.Visibility = 'Visible'
 }
@@ -824,6 +846,7 @@ function Complete-Modulo {
         $btnModReiniciar.Visibility = if ($r -and $r.Reinicio) { 'Visible' } else { 'Collapsed' }
         $bxModLista.Visibility = 'Collapsed'; $btnModAplicar.Visibility = 'Collapsed'; $txtModSel.Text = ''
         $bxModFin.Visibility = 'Visible'
+        if (-not $Win.IsActive -and $r) { Show-Aviso -Titulo "Taller PC: $($r.Titulo)" -Texto (("$($r.Texto)" -split "`n")[0]) }
     }
 }
 
@@ -883,10 +906,34 @@ $lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, 
 
 # --- Eventos ---------------------------------------------------------------
 foreach ($m in $Menu) { if ($m.K) { $Win.FindName("nav$($m.K)").Add_Checked({ Show-Pagina $this.Tag }) } }
-$navAcerca.Add_Checked({ Show-Pagina 'Acerca' })
+$navAcerca.Add_Checked({ Show-Pagina 'Acerca'; Update-Auto })
 
 $btnAnalizarVacio.Add_Click({ Go-To 'Diag' })
 $btnAnalizar.Add_Click({ Go-To 'Diag' })
+$btnMantener.Add_Click({
+    Go-To 'Mantenimiento'
+    if ($script:ModActual -eq 'Mantenimiento' -and -not $script:TrabajoMod -and -not $script:ModItems.Count) { Start-Modulo 'Analizar' }
+})
+
+function Update-Auto {
+    if ($TallerPortatil) {
+        $txtAuto.Text = 'No disponible en modo pendrive: en la PC de otro no conviene dejar tareas programadas.'
+        foreach ($b in $btnAutoOn, $btnAutoOff, $btnAutoYa) { $b.IsEnabled = $false }
+        return
+    }
+    $a = Get-MantenimientoAuto
+    if ($a -and $a.Activa) {
+        $ult = if ($a.Ultima -and $a.Ultima.Year -gt 2000) { $a.Ultima.ToString('dd/MM HH:mm') } else { 'todavía no corrió' }
+        $txtAuto.Text = "Activado: los domingos a las 20 h (si la PC está apagada, corre apenas la prendas). Último: $ult. Actualiza las firmas de Defender, borra temporales viejos, hace el diagnóstico y te avisa con una notificación si algo necesita atención. Nunca instala ni cambia configuraciones."
+        $btnAutoOn.Visibility = 'Collapsed'; $btnAutoOff.Visibility = 'Visible'; $btnAutoYa.Visibility = 'Visible'
+    } else {
+        $txtAuto.Text = 'Una vez por semana actualiza las firmas de Defender, borra temporales viejos, hace el diagnóstico y te avisa con una notificación si algo necesita atención. Nunca instala ni cambia configuraciones.'
+        $btnAutoOn.Visibility = 'Visible'; $btnAutoOff.Visibility = 'Collapsed'; $btnAutoYa.Visibility = 'Collapsed'
+    }
+}
+$btnAutoOn.Add_Click({ try { Enable-MantenimientoAuto -AppDir $AppDir; Update-Auto } catch { Show-Error "No se pudo programar: $($_.Exception.Message)" } })
+$btnAutoOff.Add_Click({ Disable-MantenimientoAuto; Update-Auto })
+$btnAutoYa.Add_Click({ Start-ScheduledTask -TaskName $NombreTareaAuto -ErrorAction SilentlyContinue; $txtAuto.Text = 'Corriendo en segundo plano: en unos minutos te llega la notificación con el resultado.' })
 $btnAbrirUltimo.Add_Click({ Open-Archivo $script:UltimoHtml })
 $btnIniciar.Add_Click({ Start-Diagnostico })
 $btnVerInforme.Add_Click({ Open-Archivo $script:UltimoHtml })
@@ -915,7 +962,7 @@ $lstHist.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
 })
 
 # Acerca de
-$txtVersion.Text = "Versión $TallerVersion · Windows 10 y 11 · código abierto"
+$txtVersion.Text = "Versión $TallerVersion · Windows 10 y 11 · código abierto" + $(if ($TallerPortatil) { ' · modo pendrive' } else { '' })
 $txtDatos.Text = "Los informes, el historial y el registro de acciones se guardan solo en esta PC, en $TallerDatos."
 $btnDatos.Add_Click({ Start-Process explorer.exe $TallerDatos })
 $btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $TallerDatos 'logs') })

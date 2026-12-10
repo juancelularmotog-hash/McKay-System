@@ -3,10 +3,13 @@
     TALLER PC - funciones compartidas por la app y los módulos
 #>
 
-$TallerVersion = '1.2.0'
+$TallerVersion = '1.3.0'
 $TallerRepo    = 'juancelularmotog-hash/taller-pc'
 $TallerWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
-$TallerDatos   = Join-Path $env:LOCALAPPDATA 'TallerPC'
+# Modo portátil (pendrive): si la carpeta app tiene portable.txt, los datos van al pendrive, una carpeta por PC
+$TallerAppDir   = Split-Path -Parent $PSScriptRoot
+$TallerPortatil = Test-Path (Join-Path $TallerAppDir 'portable.txt')
+$TallerDatos    = if ($TallerPortatil) { Join-Path (Split-Path -Parent $TallerAppDir) (Join-Path 'datos' $env:COMPUTERNAME) } else { Join-Path $env:LOCALAPPDATA 'TallerPC' }
 
 foreach ($d in 'informes', 'historial', 'manual', 'logs') {
     $p = Join-Path $TallerDatos $d
