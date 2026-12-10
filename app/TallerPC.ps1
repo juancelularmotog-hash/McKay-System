@@ -2028,6 +2028,12 @@ $Win.Left = $area.Left + [math]::Max(0, ($area.Width - $Win.Width) / 2)
 $Win.Top  = $area.Top + [math]::Max(0, ($area.Height - $Win.Height) / 2)
 $script:AnchoOk = $Win.Width -ge 1100
 
+# Ícono de la ventana y de la barra de tareas
+try {
+    $ico = Join-Path $AppDir 'TallerPC.ico'
+    if (Test-Path $ico) { $Win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ico))) }
+} catch {}
+
 $Win.Add_SourceInitialized({
     # Esquinas redondeadas de Windows 11 (en Windows 10 no hace nada)
     try { $h = (New-Object System.Windows.Interop.WindowInteropHelper($Win)).Handle; $v = 2; [void][TallerPC.Dwm]::DwmSetWindowAttribute($h, 33, [ref]$v, 4) } catch {}

@@ -7,7 +7,7 @@
     Que hace:
       1. Descarga la ultima version de Taller PC desde GitHub.
       2. La guarda en %LOCALAPPDATA%\TallerPC\app (tus informes e historial no se tocan).
-      3. Crea un acceso directo "Taller PC" en el menu Inicio.
+      3. Crea el acceso directo "Taller PC" en el menu Inicio y en el Escritorio.
       4. Abre la app (pide permiso de administrador).
 #>
 & {
@@ -44,18 +44,28 @@
     $app  = Join-Path $destino 'TallerPC.ps1'
     $args0 = "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app`""
 
-    # Acceso directo en el menu Inicio
-    try {
-        $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Taller PC.lnk'
-        $sc  = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-        $sc.TargetPath       = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-        $sc.Arguments        = $args0
-        $sc.WorkingDirectory = $destino
-        $sc.IconLocation     = "$env:SystemRoot\System32\shell32.dll,316"
-        $sc.Description      = 'Taller PC: diagnostico y mantenimiento de Windows'
-        $sc.Save()
-        Write-Host '  Acceso directo creado en el menu Inicio: "Taller PC".'
-    } catch {}
+    # Accesos directos con el icono de Taller PC: menu Inicio y Escritorio
+    $icono = Join-Path $destino 'TallerPC.ico'
+    if (-not (Test-Path $icono)) { $icono = "$env:SystemRoot\System32\shell32.dll,316" }
+    $lugares = @(
+        @{ Carpeta = [Environment]::GetFolderPath('Programs'); Nombre = 'menu Inicio' }
+        @{ Carpeta = [Environment]::GetFolderPath('Desktop');  Nombre = 'Escritorio' }
+    )
+    foreach ($l in $lugares) {
+        try {
+            if (-not $l.Carpeta) { continue }
+            $lnk = Join-Path $l.Carpeta 'Taller PC.lnk'
+            $sc  = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+            $sc.TargetPath       = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+            $sc.Arguments        = $args0
+            $sc.WorkingDirectory = $destino
+            $sc.IconLocation     = $icono
+            $sc.WindowStyle      = 7
+            $sc.Description      = 'Taller PC: diagnostico y mantenimiento de Windows'
+            $sc.Save()
+            Write-Host "  Acceso directo en el $($l.Nombre): ""Taller PC""."
+        } catch {}
+    }
 
     Write-Host '  Abriendo Taller PC...' -ForegroundColor Green
     Start-Process powershell.exe -ArgumentList $args0

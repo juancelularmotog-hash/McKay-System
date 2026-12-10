@@ -13,7 +13,7 @@ Pegá esto en PowerShell (clic derecho en Inicio > Terminal):
 irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
 ```
 
-Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "Taller PC" en el menú Inicio y abre la app.
+Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "Taller PC" (con su ícono) en el menú Inicio y en el Escritorio, y abre la app.
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
@@ -58,6 +58,7 @@ run.ps1                     instalador de una línea
 index.html                  página (GitHub Pages)
 app/
   TallerPC.ps1              la app (WPF)
+  TallerPC.ico              ícono de la app y de los accesos directos
   Iniciar TallerPC.bat      abrir la app desde el ZIP
   Diagnostico en consola.bat
   core/Common.ps1           rutas, historial, registro
