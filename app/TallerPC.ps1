@@ -91,7 +91,7 @@ $ModInfo = @{
     Portatil   = @{ T = 'Llevar en un pendrive'; S = 'Portatil.ps1'; D = 'Copia Taller PC a un pendrive para revisar las PCs de amigos o familia sin instalar nada. Los informes de cada equipo quedan en el pendrive, en una carpeta por PC.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
-    Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, publicidad y sugerencias de Windows, efectos visuales y modo juego. Cada cambio queda anotado y se puede deshacer desde acá mismo.' }
+    Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, publicidad y sugerencias de Windows y efectos visuales. Cada cambio queda anotado y se puede deshacer desde acá mismo.' }
     Apps       = @{ T = 'Instalar apps'; S = 'Apps.ps1'; D = 'Para una PC nueva o recién formateada: marcás los programas y se instalan solos desde sus fuentes oficiales, sin barras ni publicidad.' }
     Respaldo   = @{ T = 'Respaldo y migración'; S = 'Respaldo.ps1'; D = 'Guarda la lista de programas, los drivers, tus redes Wi-Fi y tus carpetas en un disco externo, con un archivo Restaurar.ps1 que deja todo como estaba en esta PC o en otra.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
@@ -510,17 +510,6 @@ $Xaml = @'
                 </WrapPanel>
               </StackPanel>
             </Border>
-            <Border x:Name="bxAuto" Style="{StaticResource Card}">
-              <StackPanel>
-                <TextBlock Text="Mantenimiento automático" Style="{StaticResource H2}"/>
-                <TextBlock x:Name="txtAuto" Style="{StaticResource Mute}" Margin="0,0,0,12"/>
-                <WrapPanel>
-                  <Button x:Name="btnAutoOn" Style="{StaticResource BtnAcc}" Content="Activar los domingos a las 20 h" Margin="0,0,8,8"/>
-                  <Button x:Name="btnAutoOff" Style="{StaticResource Btn}" Content="Desactivar" Margin="0,0,8,8"/>
-                  <Button x:Name="btnAutoYa" Style="{StaticResource Btn}" Content="Correrlo ahora" Margin="0,0,8,8"/>
-                </WrapPanel>
-              </StackPanel>
-            </Border>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Tus datos" Style="{StaticResource H2}"/>
@@ -926,7 +915,7 @@ $lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, 
 
 # --- Eventos ---------------------------------------------------------------
 foreach ($m in $Menu) { if ($m.K) { $Win.FindName("nav$($m.K)").Add_Checked({ Show-Pagina $this.Tag }) } }
-$navAcerca.Add_Checked({ Show-Pagina 'Acerca'; Update-Auto })
+$navAcerca.Add_Checked({ Show-Pagina 'Acerca' })
 
 $btnAnalizarVacio.Add_Click({ Go-To 'Diag' })
 $btnAnalizar.Add_Click({ Go-To 'Diag' })
@@ -936,25 +925,6 @@ $btnMantener.Add_Click({
     if ($script:ModActual -eq 'Mantenimiento' -and -not $script:TrabajoMod -and -not $script:ModItems.Count) { Start-Modulo 'Analizar' }
 })
 
-function Update-Auto {
-    if ($TallerPortatil) {
-        $txtAuto.Text = 'No disponible en modo pendrive: en la PC de otro no conviene dejar tareas programadas.'
-        foreach ($b in $btnAutoOn, $btnAutoOff, $btnAutoYa) { $b.IsEnabled = $false }
-        return
-    }
-    $a = Get-MantenimientoAuto
-    if ($a -and $a.Activa) {
-        $ult = if ($a.Ultima -and $a.Ultima.Year -gt 2000) { $a.Ultima.ToString('dd/MM HH:mm') } else { 'todavía no corrió' }
-        $txtAuto.Text = "Activado: los domingos a las 20 h (si la PC está apagada, corre apenas la prendas). Último: $ult. Actualiza las firmas de Defender, borra temporales viejos, hace el diagnóstico y te avisa con una notificación si algo necesita atención. Nunca instala ni cambia configuraciones."
-        $btnAutoOn.Visibility = 'Collapsed'; $btnAutoOff.Visibility = 'Visible'; $btnAutoYa.Visibility = 'Visible'
-    } else {
-        $txtAuto.Text = 'Una vez por semana actualiza las firmas de Defender, borra temporales viejos, hace el diagnóstico y te avisa con una notificación si algo necesita atención. Nunca instala ni cambia configuraciones.'
-        $btnAutoOn.Visibility = 'Visible'; $btnAutoOff.Visibility = 'Collapsed'; $btnAutoYa.Visibility = 'Collapsed'
-    }
-}
-$btnAutoOn.Add_Click({ try { Enable-MantenimientoAuto -AppDir $AppDir; Update-Auto } catch { Show-Error "No se pudo programar: $($_.Exception.Message)" } })
-$btnAutoOff.Add_Click({ Disable-MantenimientoAuto; Update-Auto })
-$btnAutoYa.Add_Click({ Start-ScheduledTask -TaskName $NombreTareaAuto -ErrorAction SilentlyContinue; $txtAuto.Text = 'Corriendo en segundo plano: en unos minutos te llega la notificación con el resultado.' })
 $btnAbrirUltimo.Add_Click({ Open-Archivo $script:UltimoHtml })
 $btnIniciar.Add_Click({ Start-Diagnostico })
 $btnVerInforme.Add_Click({ Open-Archivo $script:UltimoHtml })
@@ -1033,6 +1003,7 @@ try {
     $os  = Get-CimInstance Win32_OperatingSystem
     $txtEquipo.Text = '{0} {1}  ·  {2}  ·  {3} GB de RAM  ·  {4}' -f $cs.Manufacturer, $cs.Model, "$($cpu.Name)".Trim(), [math]::Round($cs.TotalPhysicalMemory / 1GB), $os.Caption
 } catch {}
+if (-not $TallerPortatil) { Remove-TareaVieja }
 Update-Inicio
 $navInicio.IsChecked = $true
 Write-TallerLog 'App' "Taller PC $TallerVersion abierto (admin: $(Test-Admin))"

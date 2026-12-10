@@ -30,7 +30,7 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Drivers | Disponible | Respaldo de todos los drivers, drivers de Windows Update, dispositivos con problemas y links al fabricante. |
 | Rendimiento | Disponible | Prueba de velocidad (procesador, RAM y disco) con historial, plan de energía, TRIM, optimización de discos, RAM sin XMP/DOCP y temperatura. |
 | Seguridad | Disponible | Defender, firewall, Control de cuentas, SmartScreen, exclusiones, proxy, hosts, programas sin firma y extensiones de navegadores. Análisis rápido o completo. |
-| Optimizar | Disponible | Programas de inicio, publicidad y sugerencias de Windows, efectos visuales y modo juego. Todo se puede deshacer. |
+| Optimizar | Disponible | Programas de inicio, publicidad y sugerencias de Windows y efectos visuales. Todo se puede deshacer. |
 | Instalar apps | Disponible | Catálogo de programas populares que se instalan solos con winget; detecta los que ya tenés. |
 | Respaldo | Disponible | Programas, drivers, redes Wi-Fi y carpetas a un disco externo, con Restaurar.ps1 para dejar todo igual. |
 
@@ -42,7 +42,6 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 **Herramientas**
 
 - **Mantenimiento completo:** analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar y Optimizar juntos, deja marcado solo lo recomendado y lo aplica en orden.
-- **Mantenimiento automático:** tarea semanal (domingos 20 h) que actualiza las firmas de Defender, borra temporales viejos, hace el diagnóstico y avisa con una notificación. Se activa y desactiva desde *Acerca de*.
 - **Ficha técnica:** página imprimible con el hardware, la salud de los discos, el historial de capacidad de la batería y la licencia de Windows.
 - **Llevar en un pendrive:** copia portátil; los informes de cada PC quedan en el pendrive (`TallerPC\datos\<equipo>`).
 - **Avisos de Windows** cuando termina una tarea larga y la app está en segundo plano.
@@ -69,9 +68,9 @@ app/
   modules/PruebasManuales.ps1
   modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
   modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1 · Apps.ps1 · Respaldo.ps1
-  modules/Mantenimiento.ps1 · Automatico.ps1 · Ficha.ps1 · Portatil.ps1
+  modules/Mantenimiento.ps1 · Ficha.ps1 · Portatil.ps1
   modules/Asistente.ps1 · Red.ps1
-  core/Avisos.ps1           notificaciones y tarea semanal
+  core/Avisos.ps1           notificaciones al terminar tareas largas
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
 ```
 

@@ -3,7 +3,7 @@
     TALLER PC - Módulo Optimizar
     ----------------------------
     Analizar: programas que arrancan con Windows, publicidad y sugerencias de
-              Windows, efectos visuales, modo juego y plan de energía.
+              Windows y efectos visuales.
     Ejecutar: aplica lo marcado y anota cada valor anterior en
               %LOCALAPPDATA%\TallerPC\optimizar.json. La próxima vez que analices,
               aparece la opción "Deshacer" para volver todo como estaba.
@@ -35,7 +35,6 @@ $Ajustes = [ordered]@{
     experiencias      = @{ G = 'Publicidad y sugerencias de Windows'; T = 'Sin "experiencias personalizadas"'; D = 'Microsoft deja de usar tus datos de diagnóstico para sugerencias y anuncios.'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy'; N = 'TailoredExperiencesWithDiagnosticDataEnabled'; V = 0; M = $true }
     transparencia     = @{ G = 'Efectos visuales'; T = 'Quitar la transparencia de ventanas y barra de tareas'; D = 'Ayuda en equipos con video integrado o poca RAM. Se ve igual pero opaco.'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; N = 'EnableTransparency'; V = 0; M = $false }
     animaciones       = @{ G = 'Efectos visuales'; T = 'Ventanas sin animación al minimizar y maximizar'; D = 'Se siente más ágil en equipos lentos. Se aplica al cerrar sesión.'; K = 'HKCU:\Control Panel\Desktop\WindowMetrics'; N = 'MinAnimate'; V = '0'; M = $false }
-    modo_juego        = @{ G = 'Juegos'; T = 'Activar el Modo juego'; D = 'Windows le da prioridad al juego abierto y frena tareas de fondo mientras jugás.'; K = 'HKCU:\Software\Microsoft\GameBar'; N = 'AutoGameModeEnabled'; V = 1; M = $false }
 }
 
 # Programas de inicio que casi nunca hace falta que arranquen solos

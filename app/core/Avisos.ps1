@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - avisos de Windows (notificaciones) y mantenimiento automático
+    TALLER PC - avisos de Windows (notificaciones al terminar una tarea larga)
 #>
 
 $NombreTareaAuto = 'Taller PC - mantenimiento semanal'
@@ -26,25 +26,10 @@ function Show-Aviso { param([string]$Titulo, [string]$Texto, [string]$Abrir = ''
     } catch {}
 }
 
-function Get-MantenimientoAuto {
-    $t = Get-ScheduledTask -TaskName $NombreTareaAuto -ErrorAction SilentlyContinue
-    if (-not $t) { return $null }
-    $info = Get-ScheduledTaskInfo -TaskName $NombreTareaAuto -ErrorAction SilentlyContinue
-    [pscustomobject]@{ Activa = ($t.State -ne 'Disabled'); Ultima = $info.LastRunTime; Proxima = $info.NextRunTime }
-}
-
-# Programa el mantenimiento: domingos a las 20 h; si la PC estaba apagada, corre apenas se prende
-function Enable-MantenimientoAuto { param([string]$AppDir)
-    $script = Join-Path $AppDir 'modules\Automatico.ps1'
-    $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
-    $cuando = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 20:00
-    $quien  = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Highest
-    $ajuste = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
-    Register-ScheduledTask -TaskName $NombreTareaAuto -Action $accion -Trigger $cuando -Principal $quien -Settings $ajuste -Description 'Diagnóstico, limpieza liviana y firmas de Defender. Creado por Taller PC; se quita desde la app.' -Force -ErrorAction Stop | Out-Null
-    Write-TallerLog 'Automático' 'Mantenimiento semanal activado (domingos 20 h)'
-}
-
-function Disable-MantenimientoAuto {
-    Unregister-ScheduledTask -TaskName $NombreTareaAuto -Confirm:$false -ErrorAction SilentlyContinue
-    Write-TallerLog 'Automático' 'Mantenimiento semanal desactivado'
+# Versiones anteriores podían crear una tarea semanal. Ya no existe: si quedó, se borra.
+function Remove-TareaVieja {
+    if (Get-ScheduledTask -TaskName $NombreTareaAuto -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName $NombreTareaAuto -Confirm:$false -ErrorAction SilentlyContinue
+        Write-TallerLog 'App' 'Se quitó la tarea semanal de una versión anterior'
+    }
 }
