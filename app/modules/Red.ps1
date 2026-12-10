@@ -131,9 +131,17 @@ if ($Modo -eq 'Analizar') {
             Radio = & $val '^\s*(Radio type|Tipo de radio)\s*:'
             Rx    = & $val '^\s*(Receive rate|Velocidad de recepci)'
         }
-        $calidad = if ($wifi.Senal -ge 75) { 'Muy buena' } elseif ($wifi.Senal -ge 50) { 'Aceptable' } else { 'Débil: acercate al router o usá un repetidor' }
-        $banda = if ($wifi.Banda) { $wifi.Banda } elseif ([int]$wifi.Canal -gt 14) { '5 GHz' } else { '2,4 GHz' }
-        Add-Item -Id 'info:wifi' -Grupo 'Conexión' -Titulo "Wi-Fi: señal $calidad" -Detalle ("Banda {0}, canal {1}, {2}. Velocidad de enlace con el router: {3} Mbps.{4}" -f $banda, $wifi.Canal, $wifi.Radio, $wifi.Rx, $(if ($banda -match '2[,\.]4') { ' Si tu router tiene 5 GHz, conectate a esa red: es mucho más rápida (aunque llega menos lejos).' } else { '' })) -Tamano "$($wifi.Senal) %" -Marcado $false
+        $sinPermiso = ($txt -join ' ') -match '(?i)location|ubicaci' -or (-not $wifi.Senal -and -not $wifi.Canal)
+        if ($sinPermiso) {
+            # Windows 11 (24H2 en adelante) no deja leer señal ni canal sin permiso de Ubicación
+            $wifi = $null
+            Add-Item -Id 'info:wifi' -Grupo 'Conexión' -Titulo 'Conectada por Wi-Fi' -Detalle "Velocidad de enlace con el router: $($ad.LinkSpeed). Para ver la señal, la banda y el canal, Windows pide tener activada la Ubicación." -Tamano "$($ad.LinkSpeed)" -Marcado $false
+            Add-Item -Id 'link:ubicacion' -Grupo 'Conexión' -Titulo 'Activar la Ubicación para ver la señal y el canal' -Detalle 'En Configuración > Privacidad y seguridad > Ubicación: activá "Servicios de ubicación" y "Permitir que las aplicaciones de escritorio accedan a tu ubicación". Después analizá de nuevo.' -Url 'ms-settings:privacy-location' -Marcado $false
+        } else {
+            $calidad = if ($wifi.Senal -ge 75) { 'Muy buena' } elseif ($wifi.Senal -ge 50) { 'Aceptable' } else { 'Débil: acercate al router o usá un repetidor' }
+            $banda = if ($wifi.Banda) { $wifi.Banda } elseif ([int]$wifi.Canal -gt 14) { '5 GHz' } else { '2,4 GHz' }
+            Add-Item -Id 'info:wifi' -Grupo 'Conexión' -Titulo "Wi-Fi: señal $calidad" -Detalle ("Banda {0}, canal {1}, {2}. Velocidad de enlace con el router: {3} Mbps.{4}" -f $banda, $wifi.Canal, $wifi.Radio, $wifi.Rx, $(if ($banda -match '2[,\.]4') { ' Si tu router tiene 5 GHz, conectate a esa red: es mucho más rápida (aunque llega menos lejos).' } else { '' })) -Tamano "$($wifi.Senal) %" -Marcado $false
+        }
     } else {
         Add-Item -Id 'info:cable' -Grupo 'Conexión' -Titulo 'Conectada por cable' -Detalle "Placa $($ad.InterfaceDescription). Velocidad de enlace: $($ad.LinkSpeed)$(if ("$($ad.LinkSpeed)" -match '^100 Mbps') { '. Está a 100 Mbps: si tu internet es más rápido, el cable o el puerto del router están limitando (probá otro cable categoría 5e o 6).' })" -Tamano "$($ad.LinkSpeed)" -Marcado $false
     }
