@@ -88,20 +88,17 @@ if ($Modo -eq 'Analizar') {
         $rutas = @(Get-CacheNavegador $n)
         if (-not $rutas.Count) { continue }
         $b = Get-TamanoCarpeta -Rutas $rutas
+        Log ("   {0}: {1} de caché" -f $n.N, (Format-Tamano $b))
         if ($b -lt 20MB) { continue }
         $abierto = [bool](Get-Process $n.P -ErrorAction SilentlyContinue)
         $det = if ($abierto) { 'Está abierto: cerralo antes de limpiar, si no se saltea.' } else { 'No borra contraseñas, historial ni pestañas: solo la caché.' }
         Add-Item -Id "nav:$($n.N)" -Grupo 'Navegadores' -Titulo "Caché de $($n.N)" -Detalle $det -Tamano (Format-Tamano $b) -Marcado (-not $abierto)
     }
 
-    Paso 'Analizando los componentes de Windows (puede tardar un minuto)' $pasos
-    [void](Invoke-Externo 'dism.exe' '/Online /Cleanup-Image /AnalyzeComponentStore /English' -Silencioso)
-    $sal = ($script:SalidaExterna -join "`n")
-    if ($sal -match 'Component Store Cleanup Recommended\s*:\s*Yes') {
-        $rec = if ($sal -match 'Backups and Disabled Features\s*:\s*([\d\.,]+\s*[KMG]B)') { $matches[1] } else { '' }
-        Add-Item -Id 'componentes' -Grupo 'Windows' -Titulo 'Versiones viejas de componentes de Windows' -Detalle 'Limpieza oficial con DISM (tarda unos minutos). Después no se pueden desinstalar las actualizaciones ya instaladas.' -Tamano $rec -Marcado $true
-        Log '   Windows recomienda limpiar componentes.'
-    } else { Log '   Componentes de Windows: no hace falta limpiar.' }
+    Paso 'Revisando Windows' $pasos
+    # El análisis de DISM puede tardar más de 5 minutos en algunas PC: acá no se corre.
+    # Se ofrece la limpieza sin marcar; si la elegís, DISM decide qué borrar.
+    Add-Item -Id 'componentes' -Grupo 'Windows' -Titulo 'Versiones viejas de componentes de Windows' -Detalle 'Limpieza oficial con DISM: borra versiones reemplazadas por actualizaciones. Tarda de 5 a 20 minutos y después no se pueden desinstalar las actualizaciones ya instaladas.' -Tamano 'variable' -Marcado $false
     if (Test-Path "$env:SystemDrive\Windows.old") {
         $b = Get-TamanoCarpeta "$env:SystemDrive\Windows.old"
         Add-Item -Id 'link:windowsold' -Grupo 'Windows' -Titulo 'Instalación anterior de Windows (Windows.old)' -Detalle 'Se borra desde Configuración > Almacenamiento > Archivos temporales. Después no se puede volver a la versión anterior.' -Tamano (Format-Tamano $b) -Url 'ms-settings:storagesense' -Marcado $false
@@ -195,7 +192,7 @@ foreach ($id in $Ids) {
             }
             'componentes' {
                 Paso 'Limpiando componentes viejos de Windows (DISM, unos minutos)' $total
-                $code = Invoke-Externo 'dism.exe' '/Online /Cleanup-Image /StartComponentCleanup'
+                $code = Invoke-Externo 'dism.exe' '/Online /Cleanup-Image /StartComponentCleanup /English'
                 if ($code -ne 0) { throw "DISM terminó con código $code" }
             }
             'run' {
