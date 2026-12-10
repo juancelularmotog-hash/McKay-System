@@ -1,0 +1,58 @@
+# Taller PC
+
+Kit de diagnóstico y mantenimiento para Windows 10 y 11, con ventana estilo Windows 11.
+Analiza la PC, le pone un **puntaje de salud de 0 a 100** y te dice qué hacer primero, sin necesidad de subir nada a una IA.
+
+**Página:** https://juancelularmotog-hash.github.io/taller-pc/
+
+## Instalar
+
+Pegá esto en PowerShell (clic derecho en Inicio > Terminal):
+
+```powershell
+irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
+```
+
+Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "Taller PC" en el menú Inicio y abre la app.
+
+Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
+
+## Qué hay en la versión 1.0
+
+| Módulo | Estado | Qué hace |
+|---|---|---|
+| Diagnóstico | Disponible | Hardware, discos (SMART), batería, RAM, drivers, eventos de 90 días, programas, restos y seguridad. Solo lee. |
+| Puntaje e informe | Disponible | Puntaje por categoría, "qué hacer primero", informe HTML, TXT para IA e historial por equipo. |
+| Pruebas manuales | Disponible | Parlantes, micrófono, cámara, pantalla, teclado, touchpad, cargador y USB. |
+| Actualizar, Limpiar, Reparar, Drivers | Próxima etapa | Con confirmación antes de cada cambio y punto de restauración. |
+| Rendimiento, Seguridad, Optimizar, Instalar apps, Respaldo | Después | |
+
+## Cómo funciona el puntaje
+
+Cada hallazgo resta según su gravedad (FALLA 30, REVISAR 12, MEJORA 4). Por categoría el puntaje es `100 · e^(-penalización/70)`, así muchos detalles chicos no pesan como una falla grave. El total pondera Hardware 30 %, Windows 25 %, Seguridad 25 % y Rendimiento 20 %. Con alguna FALLA el total no pasa de 69.
+
+## Estructura
+
+```
+run.ps1                     instalador de una línea
+index.html                  página (GitHub Pages)
+app/
+  TallerPC.ps1              la app (WPF)
+  Iniciar TallerPC.bat      abrir la app desde el ZIP
+  Diagnostico en consola.bat
+  core/Common.ps1           rutas, historial, registro
+  modules/Diagnostico.ps1   motor del diagnóstico (también corre solo en consola)
+  modules/Puntaje.ps1       puntaje de salud
+  modules/Informe.ps1       informe HTML, TXT e historial
+  modules/PruebasManuales.ps1
+```
+
+Datos (solo en tu PC): `%LOCALAPPDATA%\TallerPC\` → `informes`, `historial`, `manual`, `logs`.
+
+## Seguridad
+
+- Los módulos de análisis no cambian nada.
+- Todo el código está a la vista en este repositorio.
+- Verificá un archivo con `Get-FileHash .\archivo.ps1 -Algorithm SHA256`.
+
+Licencia MIT.

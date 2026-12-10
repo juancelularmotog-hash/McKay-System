@@ -1,0 +1,62 @@
+<#
+    TALLER PC - instalador y lanzador de una linea
+    ----------------------------------------------
+    Pega esto en PowerShell o en la Terminal:
+        irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
+
+    Que hace:
+      1. Descarga la ultima version de Taller PC desde GitHub.
+      2. La guarda en %LOCALAPPDATA%\TallerPC\app (tus informes e historial no se tocan).
+      3. Crea un acceso directo "Taller PC" en el menu Inicio.
+      4. Abre la app (pide permiso de administrador).
+#>
+& {
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference    = 'SilentlyContinue'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+    $repo    = 'juancelularmotog-hash/taller-pc'
+    $base    = Join-Path $env:LOCALAPPDATA 'TallerPC'
+    $destino = Join-Path $base 'app'
+    $zip     = Join-Path $env:TEMP ('tallerpc_{0}.zip' -f (Get-Random))
+    $tmp     = Join-Path $env:TEMP ('tallerpc_{0}' -f (Get-Random))
+
+    Write-Host ''
+    Write-Host '  TALLER PC' -ForegroundColor Cyan
+    Write-Host '  Descargando la ultima version desde GitHub...'
+    try {
+        Invoke-WebRequest "https://github.com/$repo/archive/refs/heads/main.zip" -OutFile $zip -UseBasicParsing
+        Expand-Archive -Path $zip -DestinationPath $tmp -Force
+        $origen = Join-Path (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName 'app'
+        if (-not (Test-Path (Join-Path $origen 'TallerPC.ps1'))) { throw 'La descarga no tiene los archivos esperados.' }
+        if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
+        New-Item -ItemType Directory -Path $destino -Force | Out-Null
+        Copy-Item -Path (Join-Path $origen '*') -Destination $destino -Recurse -Force
+        Get-ChildItem $destino -Recurse -File | Unblock-File
+    } catch {
+        Write-Host "  No se pudo instalar: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host '  Revisa la conexion a internet y volve a intentar.'
+        return
+    } finally {
+        Remove-Item $zip, $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    $app  = Join-Path $destino 'TallerPC.ps1'
+    $args0 = "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app`""
+
+    # Acceso directo en el menu Inicio
+    try {
+        $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Taller PC.lnk'
+        $sc  = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+        $sc.TargetPath       = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $sc.Arguments        = $args0
+        $sc.WorkingDirectory = $destino
+        $sc.IconLocation     = "$env:SystemRoot\System32\shell32.dll,316"
+        $sc.Description      = 'Taller PC: diagnostico y mantenimiento de Windows'
+        $sc.Save()
+        Write-Host '  Acceso directo creado en el menu Inicio: "Taller PC".'
+    } catch {}
+
+    Write-Host '  Abriendo Taller PC...' -ForegroundColor Green
+    Start-Process powershell.exe -ArgumentList $args0
+}
