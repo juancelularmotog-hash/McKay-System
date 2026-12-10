@@ -732,7 +732,13 @@ $Xaml = @'
                             <Grid Margin="0,3">
                               <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
                               <TextBlock Text="{Binding Nombre}" FontSize="12.5" Foreground="{{MUTE}}"/>
-                              <ProgressBar Grid.Column="1" Value="{Binding Valor}" Foreground="{Binding Color}" Height="5" VerticalAlignment="Center"/>
+                              <Grid Grid.Column="1" Height="5" VerticalAlignment="Center">
+                                <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                                <Grid>
+                                  <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Lleno}"/><ColumnDefinition Width="{Binding Vacio}"/></Grid.ColumnDefinitions>
+                                  <Border Background="{Binding Color}" CornerRadius="2.5"/>
+                                </Grid>
+                              </Grid>
                               <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12.5" FontWeight="Medium" HorizontalAlignment="Right"/>
                             </Grid>
                           </DataTemplate>
@@ -763,7 +769,13 @@ $Xaml = @'
                         <TextBlock x:Name="txtDiscoLibre" FontSize="24" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
                         <TextBlock Text=" libres" Style="{StaticResource Mute}" FontSize="13" VerticalAlignment="Bottom" Margin="4,0,0,5"/>
                       </StackPanel>
-                      <ProgressBar x:Name="pbDisco" Height="7" Foreground="#BCC4CF" Background="#E8EBF0" Margin="0,10,0,0"/>
+                      <Grid Height="7" Margin="0,10,0,0">
+                        <Border Background="#E8EBF0" CornerRadius="3.5"/>
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition x:Name="cDiscoA" Width="0*"/><ColumnDefinition x:Name="cDiscoB" Width="100*"/></Grid.ColumnDefinitions>
+                          <Border Background="#BCC4CF" CornerRadius="3.5"/>
+                        </Grid>
+                      </Grid>
                       <Button x:Name="btnDiscoLimpiar" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Margin="-6,10,0,0">
                         <StackPanel Orientation="Horizontal"><TextBlock x:Name="txtDiscoLink" Text="Ver qué se puede limpiar"/><TextBlock Style="{StaticResource Ico}" Text="&#xE76C;" FontSize="11" Margin="6,1,0,0"/></StackPanel>
                       </Button>
@@ -846,7 +858,13 @@ $Xaml = @'
                 <StackPanel>
                   <TextBlock Text="Diagnosticando tu PC" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
                   <TextBlock x:Name="txtPaso" Style="{StaticResource Mute}" Margin="0,3,0,0" Text="Preparando..."/>
-                  <ProgressBar x:Name="pbDiag" Margin="0,14,0,0"/>
+                  <Grid Height="6" Margin="0,14,0,0">
+                    <Border Background="#E9EDF2" CornerRadius="3"/>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition x:Name="cDiagA" Width="0*"/><ColumnDefinition x:Name="cDiagB" Width="100*"/></Grid.ColumnDefinitions>
+                      <Border Background="{{ACC}}" CornerRadius="3"/>
+                    </Grid>
+                  </Grid>
                   <Grid Margin="0,10,0,0">
                     <Button x:Name="btnDiagLog" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Margin="-6,0,0,0">
                       <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE70D;" FontSize="11" Margin="0,1,6,0"/><TextBlock x:Name="txtDiagLogBtn" Text="Ver detalle técnico"/></StackPanel>
@@ -930,7 +948,13 @@ $Xaml = @'
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
                               <TextBlock Text="{Binding Nombre}" FontSize="13" Foreground="{{MUTE}}"/>
-                              <ProgressBar Value="{Binding Valor}" Foreground="{Binding Color}" Height="5" Margin="0,6,0,0"/>
+                              <Grid Height="5" Margin="0,6,0,0">
+                                <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                                <Grid>
+                                  <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Lleno}"/><ColumnDefinition Width="{Binding Vacio}"/></Grid.ColumnDefinitions>
+                                  <Border Background="{Binding Color}" CornerRadius="2.5"/>
+                                </Grid>
+                              </Grid>
                             </StackPanel>
                             <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="22" FontWeight="SemiBold" Foreground="{Binding Color}" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display, Segoe UI"/>
                           </Grid>
@@ -1031,7 +1055,13 @@ $Xaml = @'
                       </StackPanel>
                       <Button x:Name="btnModCancelar" Style="{StaticResource Btn}" Content="Cancelar" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
-                    <ProgressBar x:Name="pbMod" Margin="0,16,0,0"/>
+                    <Grid Height="6" Margin="0,16,0,0">
+                      <Border Background="#E9EDF2" CornerRadius="3"/>
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition x:Name="cModA" Width="0*"/><ColumnDefinition x:Name="cModB" Width="100*"/></Grid.ColumnDefinitions>
+                        <Border Background="{{ACC}}" CornerRadius="3"/>
+                      </Grid>
+                    </Grid>
                     <TextBlock x:Name="txtModTiempo" Style="{StaticResource Mute}" Margin="0,8,0,0"/>
                   </StackPanel>
                 </ContentControl>
@@ -1222,6 +1252,17 @@ function Set-Arco { param($Trazo, [int]$Valor, [double]$Tam, [double]$Grosor)
     $Trazo.Stroke = Pincel (ColorValorApp $Valor)
 }
 
+# Barra de progreso hecha con dos columnas proporcionales (lleno / vacío)
+function Set-Barra { param($A, $B, [double]$Pct)
+    $p = [math]::Min(100, [math]::Max(0, $Pct))
+    $A.Width = New-Object System.Windows.GridLength($p, [System.Windows.GridUnitType]::Star)
+    $B.Width = New-Object System.Windows.GridLength((100 - $p), [System.Windows.GridUnitType]::Star)
+}
+function New-Proporcion { param([double]$Pct)
+    $p = [math]::Min(100, [math]::Max(0, $Pct))
+    @((New-Object System.Windows.GridLength($p, [System.Windows.GridUnitType]::Star)), (New-Object System.Windows.GridLength((100 - $p), [System.Windows.GridUnitType]::Star)))
+}
+
 function Format-Bytes { param([double]$Bytes)
     if ($Bytes -ge 1GB) { '{0:N1} GB' -f ($Bytes / 1GB) } elseif ($Bytes -ge 1MB) { '{0:N0} MB' -f ($Bytes / 1MB) } elseif ($Bytes -gt 0) { '{0:N0} KB' -f [math]::Max(1, $Bytes / 1KB) } else { '0 MB' }
 }
@@ -1272,11 +1313,12 @@ function New-Hallazgo { param($P)
         default   { @('Info', (Glifo 'E946'), $Pal.MUTE, $Pal.GRAYT) }
     }
     $mod = "$($P.Modulo)"
+    if ("$($P.Componente)" -match '^Windows Update') { $mod = 'ms-settings:windowsupdate' }
     $det = if ($P.Accion) { "$($P.Detalle) · $($P.Accion)" } else { "$($P.Detalle)" }
     [pscustomobject]@{
         Componente = "$($P.Componente)"; Detalle = $det; Etiqueta = $e[0]; Icono = $e[1]; Tinta = $e[2]; Fondo = $e[3]
-        Boton   = $(if ($NavTitulo.ContainsKey($mod)) { $NavTitulo[$mod] } else { 'Ver informe' })
-        Destino = $(if ($NavTitulo.ContainsKey($mod)) { $mod } else { 'INFORME' })
+        Boton   = $(if ($mod -like 'ms-settings:*') { 'Abrir' } elseif ($NavTitulo.ContainsKey($mod)) { $NavTitulo[$mod] } else { 'Ver informe' })
+        Destino = $(if ($mod -like 'ms-settings:*' -or $NavTitulo.ContainsKey($mod)) { $mod } else { 'INFORME' })
     }
 }
 
@@ -1341,7 +1383,7 @@ function Update-Disco {
         $d = New-Object System.IO.DriveInfo ($env:SystemDrive.TrimEnd(':'))
         $txtDiscoLibre.Text = Format-Bytes $d.AvailableFreeSpace
         $txtDiscoTotal.Text = 'de ' + (Format-Bytes $d.TotalSize)
-        $pbDisco.Value = [math]::Round(100 * ($d.TotalSize - $d.AvailableFreeSpace) / [math]::Max(1, $d.TotalSize))
+        Set-Barra $cDiscoA $cDiscoB (100 * ($d.TotalSize - $d.AvailableFreeSpace) / [math]::Max(1, $d.TotalSize))
     } catch {}
     $b = $Win.FindName('bdgBLimpiar')
     $txtDiscoLink.Text = if ($b -and $b.Visibility -eq 'Visible') { "$($bdgLimpiar.Text) se pueden liberar" } else { 'Ver qué se puede limpiar' }
@@ -1372,7 +1414,10 @@ function Update-Inicio {
     Set-Arco $arcInicio $total 84 7
     $txtScoreTit.Text = Get-TituloPuntaje $total
     $txtScoreSub.Text = "$cosas. Diagnóstico de $cuando."
-    $cats = @($u.Categorias | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Nombre = "$($_.Nombre)"; Valor = [int]$_.Valor; Color = (ColorValorApp ([int]$_.Valor)) } })
+    $cats = @($u.Categorias | Where-Object { $_ } | ForEach-Object {
+        $pr = New-Proporcion ([int]$_.Valor)
+        [pscustomobject]@{ Nombre = "$($_.Nombre)"; Valor = [int]$_.Valor; Color = (ColorValorApp ([int]$_.Valor)); Lleno = $pr[0]; Vacio = $pr[1] }
+    })
     $lstCats.ItemsSource = $cats
     $todo = @($prios | Select-Object -First 4 | ForEach-Object { New-Hallazgo $_ })
     $lstTodo.ItemsSource = $todo
@@ -1416,7 +1461,7 @@ function Update-Inicio {
     $iconoCat = @{ Hardware = 'E770'; Windows = 'E713'; Seguridad = 'EA18'; Rendimiento = 'EC4A' }
     $lstDiagCats.ItemsSource = @($cats | ForEach-Object {
         $tono = if ($_.Color -eq $Pal.OK) { $Pal.OKT } elseif ($_.Color -eq $Pal.ACC) { $Pal.ACCT } elseif ($_.Color -eq $Pal.WARN) { $Pal.WARNT } else { $Pal.BADT }
-        [pscustomobject]@{ Nombre = $_.Nombre; Valor = $_.Valor; Color = $_.Color; Tinta = $_.Color; Fondo = $tono; Icono = (Glifo $(if ($iconoCat.ContainsKey($_.Nombre)) { $iconoCat[$_.Nombre] } else { 'E946' })) }
+        [pscustomobject]@{ Nombre = $_.Nombre; Valor = $_.Valor; Color = $_.Color; Lleno = $_.Lleno; Vacio = $_.Vacio; Tinta = $_.Color; Fondo = $tono; Icono = (Glifo $(if ($iconoCat.ContainsKey($_.Nombre)) { $iconoCat[$_.Nombre] } else { 'E946' })) }
     })
     $lstDiag.ItemsSource = @($prios | ForEach-Object { New-Hallazgo $_ })
     $txtDiagCuenta.Text = "$cosas · diagnóstico de $cuando"
@@ -1439,7 +1484,7 @@ function Start-Diagnostico {
     $btnIniciar.IsEnabled = $false; $txtIniciar.Text = 'Diagnosticando...'
     $rbNormal.IsEnabled = $false; $rbCompleto.IsEnabled = $false; $chkAnon.IsEnabled = $false
     $bxProgreso.Visibility = 'Visible'; $bxFin.Visibility = 'Collapsed'
-    $txtLog.Clear(); $pbDiag.Value = 0; $txtPaso.Text = 'Preparando...'; $txtDiagTiempo.Text = ''
+    $txtLog.Clear(); Set-Barra $cDiagA $cDiagB 0; $txtPaso.Text = 'Preparando...'; $txtDiagTiempo.Text = ''
 
     $script:Sync = [hashtable]::Synchronized(@{
         Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
@@ -1503,7 +1548,7 @@ $Timer.Add_Tick({
     $sb = New-Object System.Text.StringBuilder
     while ($s.Log.TryDequeue([ref]$linea)) { [void]$sb.AppendLine($linea) }
     if ($sb.Length) { $txtLog.AppendText($sb.ToString()); $txtLog.ScrollToEnd() }
-    $pbDiag.Value = [math]::Min(99, 100 * $s.Paso / [math]::Max(1, $s.Total))
+    Set-Barra $cDiagA $cDiagB ([math]::Min(99, 100 * $s.Paso / [math]::Max(1, $s.Total)))
     $seg = [int]((Get-Date) - $script:Trabajo.Inicio).TotalSeconds
     $txtPaso.Text = '{0} · paso {1} de {2}' -f $s.Estado, $s.Paso, $s.Total
     $txtDiagTiempo.Text = '{0}:{1:00}' -f [math]::Floor($seg / 60), ($seg % 60)
@@ -1632,7 +1677,7 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     if ($script:TrabajoMod) { return }
     $btnModAnalizar.IsEnabled = $false; $btnModAplicar.IsEnabled = $false
     $txtModProgTit.Text = if ($Modo -eq 'Ejecutar') { 'Aplicando lo marcado' } elseif (@($Ids).Count) { 'Preparando la revisión' } else { 'Analizando' }
-    $txtModLog.Clear(); $pbMod.Value = 0; $txtModPaso.Text = 'Preparando...'; $txtModTiempo.Text = ''
+    $txtModLog.Clear(); Set-Barra $cModA $cModB 0; $txtModPaso.Text = 'Preparando...'; $txtModTiempo.Text = ''
     Set-ModEstado 'trabajando'
     $script:SyncMod = [hashtable]::Synchronized(@{
         Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
@@ -1669,7 +1714,7 @@ function Complete-Modulo {
     $script:TrabajoMod = $null
     $btnModAnalizar.IsEnabled = $true
     $s = $script:SyncMod
-    $pbMod.Value = 100
+    Set-Barra $cModA $cModB 100
     if ($s.Cancelado) {
         Set-ModFin 'cancel' 'Cancelado' 'Se detuvo a pedido tuyo. Lo que ya se había hecho queda hecho (está en el detalle técnico); lo que faltaba no se tocó.'
         Write-TallerLog $script:ModActual 'Cancelado por el usuario'
@@ -1729,7 +1774,7 @@ $TimerMod.Add_Tick({
     $sb = New-Object System.Text.StringBuilder
     while ($s.Log.TryDequeue([ref]$linea)) { [void]$sb.AppendLine($linea) }
     if ($sb.Length) { $txtModLog.AppendText($sb.ToString()); $txtModLog.ScrollToEnd() }
-    $pbMod.Value = [math]::Min(99, 100 * $s.Paso / [math]::Max(1, $s.Total))
+    Set-Barra $cModA $cModB ([math]::Min(99, 100 * $s.Paso / [math]::Max(1, $s.Total)))
     $seg = [int]((Get-Date) - $script:TrabajoMod.Inicio).TotalSeconds
     $txtModPaso.Text = '{0} · paso {1} de {2}' -f $s.Estado, $s.Paso, $s.Total
     $txtModTiempo.Text = 'Lleva {0}:{1:00}. Podés seguir usando la PC: te avisamos cuando termine.' -f [math]::Floor($seg / 60), ($seg % 60)
@@ -1897,7 +1942,7 @@ $manejarHallazgo = [System.Windows.RoutedEventHandler]{
     param($s, $e)
     $dest = "$($e.OriginalSource.Tag)"
     if (-not $dest) { return }
-    if ($dest -eq 'INFORME') { Open-Archivo $script:UltimoHtml } else { Go-To $dest }
+    if ($dest -eq 'INFORME') { Open-Archivo $script:UltimoHtml } elseif ($dest -like 'ms-settings:*') { Start-Process $dest } else { Go-To $dest }
 }
 $lstTodo.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, $manejarHallazgo)
 $lstDiag.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, $manejarHallazgo)

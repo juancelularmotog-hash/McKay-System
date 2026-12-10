@@ -857,8 +857,8 @@ else {
     if ($firmasDef.Count) { Out-R 'Firmas de Microsoft Defender pendientes: se instalan solas varias veces por día (no es un problema).' }
     Out-R ("Drivers más nuevos disponibles en Windows Update: {0}" -f $wd.Count)
     if ($wd.Count) { Tabla ($wd | ForEach-Object { [pscustomobject]@{ Driver = (Corto $_.Titulo 90); Clase = $_.Clase; Fecha = (Fecha $_.Fecha) } }) }
-    if ($ws | Where-Object { $_.Titulo -match '(?i)security|seguridad|cumulative|acumulativa' }) { Hallazgo 'Windows Update' 'REVISAR' 'Hay actualizaciones de seguridad pendientes de instalar.' -Accion 'Instalar las actualizaciones pendientes.' -Modulo 'Actualizar' }
-    elseif ($ws.Count) { Hallazgo 'Windows Update' 'INFO' "$($ws.Count) actualización(es) pendiente(s)." -Modulo 'Actualizar' }
+    if ($ws | Where-Object { $_.Titulo -match '(?i)security|seguridad|cumulative|acumulativa' }) { Hallazgo 'Windows Update' 'REVISAR' 'Hay actualizaciones de seguridad pendientes de instalar.' -Accion 'Instalarlas desde Configuración > Windows Update.' }
+    elseif ($ws.Count) { Hallazgo 'Windows Update' 'INFO' "$($ws.Count) actualización(es) pendiente(s)." }
     else { Hallazgo 'Windows Update' 'OK' 'Windows está al día.' }
     if ($wd.Count) { Hallazgo 'Drivers en Windows Update' 'INFO' "$($wd.Count) driver(s) más nuevo(s) disponible(s) como actualización opcional." -Modulo 'Drivers' }
 }
