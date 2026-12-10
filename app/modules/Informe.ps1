@@ -12,7 +12,7 @@
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 function HE { param($t) [System.Net.WebUtility]::HtmlEncode("$t") }
-function F { param([string]$Formato) [string]::Format($Inv, $Formato, $args) }
+function F { param([string]$Formato) [string]::Format([IFormatProvider]$Inv, $Formato, [object[]]$args) }
 
 function ColorNivel { param($n)
     switch ("$n") { 'FALLA' { '#c42b1c' } 'REVISAR' { '#9d5d00' } 'MEJORA' { '#005fb8' } 'OK' { '#0f7b0f' } default { '#6b6b6b' } }
@@ -220,7 +220,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
         & $A '<section class="card evo"><h2>Evolución del puntaje</h2>'
         & $A (F '<svg viewBox="0 0 {0} {1}" preserveAspectRatio="none" role="img" aria-label="Puntaje en los últimos análisis">' $W $H)
         foreach ($g in 0, 50, 100) { & $A (F '<line x1="{0}" x2="{1}" y1="{2:0.0}" y2="{2:0.0}" stroke="var(--line)"/><text x="0" y="{3:0.0}">{4}</text>' $ml ($W - $mr) (& $Y $g) ((& $Y $g) + 4) $g) }
-        $pts = for ($i = 0; $i -lt $puntos.Count; $i++) { F '{0:0.0},{1:0.0}' ($ml + $i * $dx) (& $Y $puntos[$i].Total) }
+        $pts = @(foreach ($i in 0..($puntos.Count - 1)) { F '{0:0.0},{1:0.0}' ($ml + $i * $dx) (& $Y $puntos[$i].Total) })
         & $A ('<polyline fill="none" stroke="var(--acc)" stroke-width="3" points="{0}"/>' -f ($pts -join ' '))
         for ($i = 0; $i -lt $puntos.Count; $i++) {
             $x = $ml + $i * $dx; $yv = & $Y $puntos[$i].Total

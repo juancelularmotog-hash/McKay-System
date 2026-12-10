@@ -1109,7 +1109,7 @@ Paso $PasosTotales 'Armando el informe'
 Log ''
 Log '>> Armando el informe...' 'Cyan'
 $Duracion = (Get-Date) - $Inicio
-$Puntaje  = Get-Puntaje $Hallazgos
+try { $Puntaje = Get-Puntaje $Hallazgos } catch { throw "Al calcular el puntaje: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)" }
 $cpu0     = CIM Win32_Processor | Select-Object -First 1
 $Equipo = [pscustomobject]@{
     Nombre     = $env:COMPUTERNAME
@@ -1133,7 +1133,8 @@ $Resultado = [pscustomobject]@{
     Hallazgos   = @($Hallazgos)
     Secciones   = @($Secciones)
 }
-$Archivos = Save-Diagnostico -Resultado $Resultado -Sensibles @($Sensibles) -Salida $Salida
+try { $Archivos = Save-Diagnostico -Resultado $Resultado -Sensibles @($Sensibles) -Salida $Salida }
+catch { throw "Al guardar el informe: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)" }
 Write-TallerLog 'Diagnóstico' ("Puntaje {0} ({1}). Informe: {2}" -f $Puntaje.Total, $Puntaje.Estado, $Archivos.Html)
 
 Log ''

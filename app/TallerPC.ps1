@@ -545,7 +545,7 @@ function Start-Diagnostico {
     [void]$ps.AddScript({
         param($Ruta, $Completo, $Anon, $Sync)
         try { & $Ruta -Completo:$Completo -Anonimizar:$Anon -Sync $Sync | Out-Null }
-        catch { $Sync.Error = $_.Exception.Message }
+        catch { $Sync.Error = '{0} | {1} | {2}' -f $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' '), ($_.ScriptStackTrace -replace '\s+', ' ') }
         finally { $Sync.Terminado = $true }
     })
     [void]$ps.AddArgument((Join-Path $AppDir 'modules\Diagnostico.ps1'))
