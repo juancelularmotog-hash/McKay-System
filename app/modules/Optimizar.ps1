@@ -86,6 +86,45 @@ function Get-MedicionGuardada {
     return $null
 }
 
+# Qué demora el arranque, según los registros de rendimiento de Windows
+# (eventos 100 a 110 de Diagnostics-Performance; solo existen si Windows los registró)
+function Get-ImpactoArranque {
+    $res = [pscustomobject]@{ Arranques = 0; Promedio = 0; Minimo = 0; Maximo = 0; Elementos = @{} }
+    $log = 'Microsoft-Windows-Diagnostics-Performance/Operational'
+    $boots = @(Get-WinEvent -FilterHashtable @{ LogName = $log; Id = 100 } -MaxEvents 10 -ErrorAction SilentlyContinue)
+    $tiempos = New-Object System.Collections.Generic.List[double]
+    foreach ($b in $boots) {
+        try { $x = [xml]$b.ToXml(); $v = ($x.Event.EventData.Data | Where-Object { $_.Name -eq 'BootTime' } | Select-Object -First 1).'#text'; if ($v) { $tiempos.Add([double]$v) } } catch {}
+    }
+    if ($tiempos.Count) {
+        $res.Arranques = $tiempos.Count
+        $res.Promedio = ($tiempos | Measure-Object -Average).Average
+        $res.Minimo = ($tiempos | Measure-Object -Minimum).Minimum
+        $res.Maximo = ($tiempos | Measure-Object -Maximum).Maximum
+    }
+    $tipos = @{ 101 = 'Programa'; 102 = 'Driver'; 103 = 'Servicio'; 106 = 'Tarea de fondo'; 109 = 'Dispositivo' }
+    $ev = @(Get-WinEvent -FilterHashtable @{ LogName = $log; Id = 101, 102, 103, 106, 109; StartTime = (Get-Date).AddDays(-60) } -MaxEvents 400 -ErrorAction SilentlyContinue)
+    $acum = @{}
+    foreach ($e in $ev) {
+        try {
+            $x = [xml]$e.ToXml()
+            $d = @{}
+            foreach ($dato in @($x.Event.EventData.Data)) { if ($dato.Name) { $d[$dato.Name] = "$($dato.'#text')" } }
+            $nombre = @($d['FriendlyName'], $d['Name'], $d['FileName']) | Where-Object { $_ } | Select-Object -First 1
+            if (-not $nombre) { continue }
+            $ms = 0.0
+            if ($d['DegradationTime']) { $ms = [double]$d['DegradationTime'] } elseif ($d['TotalTime']) { $ms = [double]$d['TotalTime'] }
+            $archivo = if ($d['FileName']) { (Split-Path $d['FileName'] -Leaf).ToLower() } else { '' }
+            $clave = "$($tipos[[int]$e.Id])|$nombre".ToLower()
+            if (-not $acum.ContainsKey($clave)) { $acum[$clave] = [pscustomobject]@{ Nombre = $nombre; Archivo = $archivo; Tipo = $tipos[[int]$e.Id]; Suma = 0.0; Veces = 0; Promedio = 0.0 } }
+            $acum[$clave].Suma += $ms; $acum[$clave].Veces++
+        } catch {}
+    }
+    foreach ($k in $acum.Keys) { $acum[$k].Promedio = $acum[$k].Suma / [math]::Max(1, $acum[$k].Veces) }
+    $res.Elementos = $acum
+    return $res
+}
+
 function Get-Cambios {
     if (Test-Path $ArchivoCambios) { try { $j = Get-Content $ArchivoCambios -Raw -Encoding UTF8 | ConvertFrom-Json; return @($j | ForEach-Object { $_ }) } catch {} }
     return @()
@@ -123,7 +162,7 @@ function Get-ProgramasInicio {
 }
 
 if ($Modo -eq 'Analizar') {
-    Paso 'Revisando cambios anteriores' 3
+    Paso 'Revisando cambios anteriores' 6
     $prev = @(Get-Cambios)
     if ($prev.Count) {
         Add-Item -Id 'deshacer' -Grupo 'Deshacer' -Titulo "Volver atrás los $($prev.Count) cambio(s) que hizo Taller PC" -Detalle ("Hechos el {0}. Si marcás esto, se restaura todo como estaba antes." -f ($prev | Select-Object -Last 1).Fecha) -Marcado $false
@@ -146,22 +185,54 @@ if ($Modo -eq 'Analizar') {
         }
     }
 
-    Paso 'Revisando los programas que arrancan con Windows' 5
+    Paso 'Midiendo qué demora el arranque (datos de Windows)' 6
+    $imp = Get-ImpactoArranque
+    if ($imp.Arranques) {
+        Add-Item -Id 'info:arranque' -Grupo 'Lo que demora el arranque' -Titulo ("Windows tarda {0:N0} s en promedio en arrancar" -f ($imp.Promedio / 1000)) -Detalle ("Lo mide Windows en cada reinicio. Últimos {0} arranques: el más rápido tardó {1:N0} s y el más lento {2:N0} s." -f $imp.Arranques, ($imp.Minimo / 1000), ($imp.Maximo / 1000)) -Marcado $false
+    }
+
+    Paso 'Revisando los programas que arrancan con Windows' 6
+    $usados = @{}
+    $filas = New-Object System.Collections.Generic.List[object]
     foreach ($p in (Get-ProgramasInicio)) {
         if (-not $p.Habilitado) { continue }
         $marcar = $p.Nombre -match $NoEsencial -or $p.Comando -match $NoEsencial
         $esSeg = $p.Nombre -match '(?i)SecurityHealth|Defender|Realtek|Synaptics|ELAN|igfx|Intel|NVIDIA|AMD|Dolby|Waves|OneDrive'
+        # Cuánto suma al arranque según Windows (se busca por el nombre del ejecutable)
+        $ms = 0
+        $exe = ''
+        if ($p.Comando -match '([^\\/"]+\.exe)') { $exe = $matches[1].ToLower() }
+        foreach ($k in $imp.Elementos.Keys) {
+            $el = $imp.Elementos[$k]
+            if (($exe -and $el.Archivo -eq $exe) -or ($el.Nombre -and $p.Nombre -and $el.Nombre.ToLower() -eq $p.Nombre.ToLower())) { $ms = $el.Promedio; $usados[$k] = $true; break }
+        }
+        if ($ms -ge 3000 -and -not $esSeg) { $marcar = $true }
         if ($esSeg) { $marcar = $false }
         $cmdCorto = if ($p.Comando.Length -gt 90) { $p.Comando.Substring(0, 90) + '...' } else { $p.Comando }
-        Add-Item -Id "inicio:$($p.Apr)|$($p.Nombre)" -Grupo 'Programas que arrancan con Windows' -Titulo $p.Nombre -Detalle ("{0} · {1}{2}" -f $p.Ambito, $cmdCorto, $(if ($esSeg) { ' · Conviene dejarlo (driver o seguridad).' } elseif ($marcar) { ' · Se puede abrir a mano cuando lo uses.' } else { '' })) -Marcado $marcar
+        $impacto = if ($ms -ge 500) { ' · Suma {0:N1} s al arranque (medido por Windows).' -f ($ms / 1000) } else { '' }
+        $nota = if ($esSeg) { ' · Conviene dejarlo (driver o seguridad).' } elseif ($marcar) { ' · Se puede abrir a mano cuando lo uses.' } else { '' }
+        $filas.Add([pscustomobject]@{ Ms = $ms; Id = "inicio:$($p.Apr)|$($p.Nombre)"; Titulo = $(if ($ms -ge 500) { '{0} · +{1:N1} s' -f $p.Nombre, ($ms / 1000) } else { $p.Nombre }); Detalle = ("{0}{1} · {2}{3}" -f $p.Ambito, $impacto, $cmdCorto, $nota); Marcado = $marcar })
+    }
+    foreach ($f in @($filas | Sort-Object Ms -Descending)) { Add-Item -Id $f.Id -Grupo 'Programas que arrancan con Windows' -Titulo $f.Titulo -Detalle $f.Detalle -Marcado $f.Marcado }
+
+    # Lo demás que Windows marcó como lento al arrancar (servicios, drivers, apps)
+    $otros = @($imp.Elementos.GetEnumerator() | Where-Object { -not $usados.ContainsKey($_.Key) -and $_.Value.Promedio -ge 500 } | Sort-Object { $_.Value.Promedio } -Descending | Select-Object -First 8)
+    foreach ($o in $otros) {
+        $el = $o.Value
+        $pista = if ($el.Tipo -eq 'Servicio' -and $el.Nombre -match $Actualizadores) { ' Es un actualizador: se puede pasar a manual más abajo.' }
+                 elseif ($el.Tipo -eq 'Driver') { ' Es un driver: si molesta, buscá uno más nuevo en Drivers.' } else { '' }
+        Add-Item -Id "info:lento:$($o.Key)" -Grupo 'Lo que demora el arranque' -Titulo ('{0} · +{1:N1} s' -f $el.Nombre, ($el.Promedio / 1000)) -Detalle ("{0}. Windows lo marcó {1} vez/veces en los últimos 60 días como algo que demoró el inicio.{2}" -f $el.Tipo, $el.Veces, $pista) -Marcado $false
+    }
+    if ($imp.Arranques -and -not $imp.Elementos.Count) {
+        Add-Item -Id 'info:sinlentos' -Grupo 'Lo que demora el arranque' -Titulo 'Nada demoró el arranque' -Detalle 'Windows no registró programas, servicios ni drivers que hayan hecho más lento el inicio en los últimos 60 días.' -Marcado $false
     }
 
-    Paso 'Revisando actualizadores que quedan corriendo de fondo' 5
+    Paso 'Revisando actualizadores que quedan corriendo de fondo' 6
     foreach ($s in @(Get-CimInstance Win32_Service | Where-Object { $_.Name -match $Actualizadores -and $_.StartMode -eq 'Auto' })) {
         Add-Item -Id "svcupd:$($s.Name)" -Grupo 'Actualizadores en segundo plano' -Titulo $s.DisplayName -Detalle 'Pasa a "manual": el programa se sigue actualizando cuando lo abrís o con su tarea programada, pero el servicio no queda corriendo todo el tiempo.' -Marcado $true
     }
 
-    Paso 'Revisando apps que vienen con Windows' 5
+    Paso 'Revisando apps que vienen con Windows' 6
     $instaladas = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' })
     $vistas = @{}
     foreach ($a in $instaladas) {
@@ -175,7 +246,7 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id "appx:$($a.Name)" -Grupo 'Apps que vienen con Windows' -Titulo "Quitar $nom" -Detalle "$det Si la necesitás, se vuelve a instalar gratis desde la Microsoft Store." -Marcado ($a.Name -match '(?i)king\.com|CandyCrush|BubbleWitch')
     }
 
-    Paso 'Revisando ajustes de Windows' 5
+    Paso 'Revisando ajustes de Windows' 6
     foreach ($k in $Ajustes.Keys) {
         $a = $Ajustes[$k]
         $actual = (Get-ItemProperty $a.K -Name $a.N -ErrorAction SilentlyContinue).($a.N)

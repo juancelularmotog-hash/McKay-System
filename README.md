@@ -17,7 +17,7 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.7
+## Qué hay en la versión 1.8
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
@@ -30,7 +30,8 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Drivers | Disponible | Respaldo de todos los drivers, drivers de Windows Update, dispositivos con problemas y links al fabricante. |
 | Rendimiento | Disponible | Prueba de velocidad (procesador, RAM y disco) con historial, plan de energía, TRIM, optimización de discos, RAM sin XMP/DOCP y temperatura. |
 | Seguridad | Disponible | Defender, firewall, Control de cuentas, SmartScreen, exclusiones, proxy, hosts, programas sin firma y extensiones de navegadores. Análisis rápido o completo. |
-| Optimizar | Disponible | Programas de inicio, actualizadores de fondo a manual, apps preinstaladas, publicidad, privacidad básica y efectos visuales. Todo se puede deshacer; después de reiniciar muestra el antes y después. |
+| Qué ocupa el disco | Disponible | Elegís discos y muestra qué pesa: por tipo, carpetas (Documentos, Videos, Descargas, AppData), archivos más grandes y viejos, juegos, grabaciones, instaladores y copias. Solo lee. |
+| Optimizar | Disponible | Lo que demora el arranque según Windows, programas de inicio, actualizadores de fondo a manual, apps preinstaladas, publicidad, privacidad básica y efectos visuales. Todo se puede deshacer; después de reiniciar muestra el antes y después. |
 | Desinstalar a fondo | Disponible | Desinstalador del programa y después sus restos (carpetas y registro), revisados antes. Los restos van a una carpeta de respaldo, no se borran directo. |
 
 **Ayuda**
@@ -66,10 +67,11 @@ app/
   modules/PruebasManuales.ps1
   modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
   modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1
-  modules/Mantenimiento.ps1 · Desinstalar.ps1 · Ficha.ps1
+  modules/Mantenimiento.ps1 · Desinstalar.ps1 · Espacio.ps1 · Ficha.ps1
   modules/Asistente.ps1 · Red.ps1
   core/Avisos.ps1           notificaciones al terminar tareas largas
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
+  core/Escaner.cs           recorre el disco rápido para Qué ocupa el disco
 ```
 
 Datos (solo en tu PC): `%LOCALAPPDATA%\TallerPC\` → `informes`, `historial`, `manual`, `logs`, `respaldos`.

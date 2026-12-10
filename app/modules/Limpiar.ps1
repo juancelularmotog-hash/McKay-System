@@ -192,6 +192,25 @@ if ($Modo -eq 'Analizar') {
     # El análisis de DISM puede tardar más de 5 minutos en algunas PC: acá no se corre.
     # Se ofrece la limpieza sin marcar; si la elegís, DISM decide qué borrar.
     Add-Item -Id 'componentes' -Grupo 'Windows' -Titulo 'Versiones viejas de componentes de Windows' -Detalle 'Limpieza oficial con DISM: borra versiones reemplazadas por actualizaciones. Tarda de 5 a 20 minutos y después no se pueden desinstalar las actualizaciones ya instaladas.' -Tamano 'variable' -Marcado $false
+    # Archivo de hibernación: en modo reducido ocupa más o menos la mitad y el inicio rápido sigue andando
+    $hib = Get-Item "$env:SystemDrive\hiberfil.sys" -Force -ErrorAction SilentlyContinue
+    if ($hib -and $hib.Length -ge 2GB) {
+        $tipoHib = "$((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -ErrorAction SilentlyContinue).HiberFileType)"
+        if ($tipoHib -ne '1') {
+            Add-Item -Id 'hiber' -Grupo 'Windows' -Titulo 'Achicar el archivo de hibernación' -Detalle ("Hoy ocupa {0}. En modo reducido el inicio rápido de Windows sigue andando, pero desaparece la opción Hibernar del menú de apagado. Se vuelve atrás con: powercfg /h /type full" -f (Format-Tamano $hib.Length)) -Tamano (Format-Tamano ($hib.Length / 2)) -Marcado $false
+        }
+    }
+    # Comprimir los archivos de Windows (función oficial de Microsoft): solo si el disco está justo
+    $libre = Get-EspacioLibre
+    $tamC = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -ErrorAction SilentlyContinue).Size
+    if ($tamC -and ($libre -lt 20GB -or $libre -lt $tamC * 0.15)) {
+        [void](Invoke-Externo 'compact.exe' '/CompactOS:query' -Silencioso)
+        $estado = ($script:SalidaExterna.ToArray()) -join ' '
+        $yaComprimido = $estado -and $estado -notmatch '(?i)\b(not|no)\b'
+        if (-not $yaComprimido) {
+            Add-Item -Id 'compactos' -Grupo 'Windows' -Titulo 'Comprimir los archivos de Windows' -Detalle 'Función oficial de Windows (CompactOS) pensada para discos chicos: comprime Windows y sus programas sin borrar nada. Tarda de 10 a 20 minutos; la PC puede andar apenas más lenta al abrir algunos programas. Se vuelve atrás con: compact /CompactOS:never' -Tamano '2-4 GB' -Marcado $false
+        }
+    }
     $vss = Get-EspacioRestauracion
     if ($vss -and $vss.Disco -gt 0) {
         $limite = $vss.Disco * $LimiteRestauracion / 100
@@ -321,6 +340,16 @@ foreach ($id in $Ids) {
                 Paso "Limitando los puntos de restauración al $LimiteRestauracion %" $total
                 $code = Invoke-Externo 'vssadmin.exe' "resize shadowstorage /for=$env:SystemDrive /on=$env:SystemDrive /maxsize=$LimiteRestauracion%"
                 if ($code -ne 0) { throw "vssadmin terminó con código $code" }
+            }
+            'hiber' {
+                Paso 'Achicando el archivo de hibernación' $total
+                $code = Invoke-Externo 'powercfg.exe' '/h /type reduced'
+                if ($code -ne 0) { throw "powercfg terminó con código $code" }
+            }
+            'compactos' {
+                Paso 'Comprimiendo los archivos de Windows (10 a 20 minutos)' $total
+                $code = Invoke-Externo 'compact.exe' '/CompactOS:always'
+                if ($code -ne 0) { throw "compact terminó con código $code" }
             }
             'componentes' {
                 Paso 'Limpiando componentes viejos de Windows (DISM, unos minutos)' $total

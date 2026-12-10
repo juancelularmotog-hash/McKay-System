@@ -54,6 +54,7 @@ $Menu = @(
     @{ K = 'Asistente';     I = 'E897'; T = '¿Qué le pasa a mi PC?' }
     @{ G = 'Revisar' }
     @{ K = 'Diag';          I = 'E95E'; T = 'Diagnóstico' }
+    @{ K = 'Espacio';       I = 'E8B7'; T = 'Qué ocupa el disco' }
     @{ K = 'Rendimiento';   I = 'EC4A'; T = 'Rendimiento' }
     @{ K = 'Seguridad';     I = 'EA18'; T = 'Seguridad' }
     @{ K = 'Red';           I = 'E701'; T = 'Internet y red' }
@@ -82,6 +83,7 @@ $ModInfo = @{
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
     Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, actualizadores que quedan corriendo de fondo, apps que vienen con Windows y casi nadie usa, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
+    Espacio    = @{ T = 'Qué ocupa el disco'; S = 'Espacio.ps1'; D = 'Elegís qué discos revisar y te muestra qué ocupa lugar: por tipo de archivo, las carpetas más pesadas (también adentro de Documentos, Videos, Descargas y los datos de los programas), los archivos más grandes, los que no cambian hace más de un año, los juegos instalados, las grabaciones de juegos, instaladores olvidados y copias de celulares o máquinas virtuales. Solo mira: no borra nada. Cada cosa tiene un botón para abrirla y decidir vos.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
 }
 # Una línea bajo el título de cada módulo
@@ -98,6 +100,7 @@ $ModSub = @{
     Seguridad = 'Defender, firewall, cambios sospechosos y extensiones.'
     Optimizar = 'Arranque, segundo plano, publicidad y privacidad. Todo se puede deshacer.'
     Drivers = 'Dispositivos con problemas y drivers nuevos, con respaldo antes.'
+    Espacio = 'Te muestra qué ocupa lugar en tus discos. Solo mira: no borra nada.'
 }
 # Nota de tranquilidad al pie del panel de detalle
 $ModNota = @{
@@ -108,6 +111,7 @@ $ModNota = @{
     Reparar = 'Antes de reparar se crea un punto de restauración.'
     Drivers = 'Antes de instalar se respaldan todos tus drivers.'
     Mantenimiento = 'Se aplica en orden y con punto de restauración.'
+    Espacio = 'Esta sección solo mira. Si algo te sobra, abrilo y decidí vos qué hacer.'
 }
 # Palabras para el buscador de arriba
 $Claves = @{
@@ -125,6 +129,7 @@ $Claves = @{
     Reparar = 'reparar arreglar sfc dism chkdsk windows roto dañado'
     Drivers = 'drivers controladores dispositivos placa de video sonido bluetooth bios'
     Ficha = 'ficha tecnica especificaciones vender comprar equipo modelo imprimir'
+    Espacio = 'espacio disco lleno que ocupa pesa pesado carpetas archivos grandes videos juegos documentos descargas grabaciones capturas'
 }
 
 # Ítem de las listas de los módulos (casilla con aviso de cambio para que WPF la actualice)
@@ -382,7 +387,7 @@ $Xaml = @'
               <Border x:Name="t_sh" CornerRadius="7" Background="{{SRF}}" Visibility="Collapsed">
                 <Border.Effect><DropShadowEffect BlurRadius="6" ShadowDepth="1" Direction="270" Opacity="0.10" Color="#101828"/></Border.Effect>
               </Border>
-              <Border x:Name="t_bd" Background="Transparent" CornerRadius="7" Height="31" Padding="10,0">
+              <Border x:Name="t_bd" Background="Transparent" CornerRadius="7" Height="29" Padding="10,0">
                 <ContentPresenter VerticalAlignment="Center"/>
               </Border>
             </Grid>
@@ -1290,6 +1295,18 @@ function Get-TituloPuntaje { param([int]$v)
 # Ícono y colores de un grupo de la lista según de qué se trata
 function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     $g = $Grupo.ToLower()
+    if ($Clave -eq 'Espacio') {
+        if ($g -match 'elegí|elegi|rápido|rapido') { return @((Glifo 'EDA2'), $Tonos.Azul) }
+        if ($g -match 'resumen') { return @((Glifo 'EDA2'), $Tonos.Azul) }
+        if ($g -match 'tipo de archivo') { return @((Glifo 'E8F1'), $Tonos.Azul) }
+        if ($g -match 'grabaciones|videos') { return @((Glifo 'E714'), $Tonos.Violeta) }
+        if ($g -match 'juegos') { return @((Glifo 'E7FC'), $Tonos.Verde) }
+        if ($g -match 'instaladores') { return @((Glifo 'E896'), $Tonos.Azul) }
+        if ($g -match 'copias|virtuales') { return @((Glifo 'E8F1'), $Tonos.Gris) }
+        if ($g -match 'sin cambios') { return @((Glifo 'E823'), $Tonos.Ambar) }
+        if ($g -match 'archivos más grandes|archivos mas grandes') { return @((Glifo 'E8A5'), $Tonos.Violeta) }
+        return @((Glifo 'E8B7'), $Tonos.Azul)
+    }
     if ($g -match 'segur|falla|sin soporte|urgente|peligr') { return @((Glifo 'E7BA'), $Tonos.Rojo) }
     if ($g -match 'driver|placa|dispositivo|bios') { return @((Glifo 'EC7A'), $Tonos.Verde) }
     if ($g -match 'deshacer|anterior|volver|respaldo') { return @((Glifo 'E7A7'), $Tonos.Azul) }
@@ -1329,6 +1346,7 @@ function Open-Destino { param([string]$U)
     if (-not $U) { return }
     if ($U -like 'taller:*') { Go-To $U.Substring(7) }
     elseif ($U -match '^(https?|ms-[\w-]+|windowsdefender):') { Start-Process $U }
+    elseif (Test-Path -LiteralPath $U -PathType Container) { Start-Process explorer.exe "`"$U`"" }
     elseif (Test-Path -LiteralPath $U) { Start-Process explorer.exe "/select,`"$U`"" }
 }
 
@@ -1596,7 +1614,7 @@ function Show-Modulo { param([string]$Clave)
         Set-ModEstado 'inicio'
     }
     $pgModulo.Visibility = 'Visible'
-    if ($Clave -eq 'Asistente' -and -not $script:TrabajoMod -and $script:ModEstado -eq 'inicio') { Start-Modulo 'Analizar' }
+    if (($Clave -eq 'Asistente' -or $Clave -eq 'Espacio') -and -not $script:TrabajoMod -and $script:ModEstado -eq 'inicio') { Start-Modulo 'Analizar' }
 }
 
 # Recalcula el resumen, el texto del botón y el pie cada vez que cambia una casilla
@@ -1612,10 +1630,18 @@ function Update-Seleccion {
     $btnModAplicar.IsEnabled = ($n -gt 0)
     $bxModPie.Visibility = if ($script:ModEstado -eq 'lista' -and $eleg.Count) { 'Visible' } else { 'Collapsed' }
 
-    if (-not @($script:ModItems).Count) {
+    $totales = @($script:ModItems | Where-Object { $_.Id -like 'info:total:*' })
+    if ($script:ModActual -eq 'Espacio' -and $totales.Count) {
+        $b = 0.0; foreach ($i in $totales) { $b += ConvertTo-Bytes $i.Tamano }
+        $txtModResLbl.Text = 'Ocupado en lo que revisaste'; $txtModResNum.Text = Format-Bytes $b
+        $txtModResSub.Text = 'Tocá cada cosa para ver qué es y abrila para decidir vos.'
+    } elseif (-not @($script:ModItems).Count) {
         $txtModResLbl.Text = 'Resultado'; $txtModResNum.Text = 'Todo en orden'; $txtModResSub.Text = 'No hay nada para aplicar.'
     } elseif (-not $eleg.Count) {
         $txtModResLbl.Text = 'Resultado'; $txtModResNum.Text = 'Solo para leer'; $txtModResSub.Text = 'No hay nada para aplicar: revisá la lista de abajo.'
+    } elseif ($script:ModFase -eq 'Elegir' -and $script:ModActual -eq 'Espacio') {
+        $txtModResLbl.Text = 'Elegidos'; $txtModResNum.Text = "$n"; $txtModResSub.Text = 'Un disco entero tarda de 1 a 5 minutos.'
+        $txtModAplicar.Text = 'Revisar lo marcado'
     } elseif ($script:ModFase -eq 'Elegir') {
         $txtModResLbl.Text = 'Elegidos'; $txtModResNum.Text = "$n"; $txtModResSub.Text = "de $($eleg.Count). Después vas a ver qué se hace con cada uno."
         $txtModAplicar.Text = 'Revisar lo marcado'
