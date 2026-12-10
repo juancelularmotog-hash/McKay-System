@@ -425,7 +425,10 @@ $Xaml = @'
             </Border>
             <Border x:Name="bxModProg" Style="{StaticResource Card}" Visibility="Collapsed">
               <StackPanel>
-                <TextBlock x:Name="txtModPaso" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <Grid Margin="0,0,0,10">
+                  <TextBlock x:Name="txtModPaso" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,110,0" TextWrapping="Wrap"/>
+                  <Button x:Name="btnModCancelar" Style="{StaticResource Btn}" Content="Cancelar" HorizontalAlignment="Right" Padding="14,4" Margin="0" FontSize="13"/>
+                </Grid>
                 <ProgressBar x:Name="pbMod"/>
                 <TextBox x:Name="txtModLog" Margin="0,14,0,0" Height="240" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
                          Background="{{SRF2}}" Foreground="{{INK}}" BorderBrush="{{LINE}}" Padding="8"
@@ -736,8 +739,9 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     $script:SyncMod = [hashtable]::Synchronized(@{
         Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
         Paso = 0; Total = 1; Estado = 'Preparando'; Modo = $Modo
-        Items = $null; Resumen = $null; Error = $null; Terminado = $false
+        Items = $null; Resumen = $null; Error = $null; Terminado = $false; Cancelado = $false; PidExterno = 0
     })
+    $btnModCancelar.IsEnabled = $true; $btnModCancelar.Visibility = 'Visible'
     $iss = [initialsessionstate]::CreateDefault()
     $iss.ExecutionPolicy = 'Bypass'
     $rs = [runspacefactory]::CreateRunspace($iss)
@@ -768,6 +772,16 @@ function Complete-Modulo {
     $btnModAnalizar.IsEnabled = $true; $btnModTodos.IsEnabled = $true; $btnModNinguno.IsEnabled = $true; $lstMod.IsEnabled = $true
     $s = $script:SyncMod
     $pbMod.Value = 100
+    $btnModCancelar.Visibility = 'Collapsed'
+    if ($s.Cancelado) {
+        $txtModPaso.Text = 'Cancelado'
+        $txtModFin.Text = 'Cancelado'
+        $txtModFinSub.Text = 'Se detuvo a pedido tuyo. Lo que ya se había hecho queda hecho (está en el registro de abajo); lo que faltaba no se tocó.'
+        $btnModReiniciar.Visibility = 'Collapsed'
+        $bxModFin.Visibility = 'Visible'
+        Write-TallerLog $script:ModActual 'Cancelado por el usuario'
+        return
+    }
     if ($s.Error) {
         $txtModPaso.Text = 'Terminó con un error'
         $txtModFin.Text = 'Algo salió mal'
@@ -821,6 +835,17 @@ $TimerMod.Add_Tick({
     if ($s.Terminado) { $TimerMod.Stop(); Complete-Modulo }
 })
 
+$btnModCancelar.Add_Click({
+    if (-not $script:TrabajoMod) { return }
+    $r = [System.Windows.MessageBox]::Show('¿Cancelar? Lo que ya se hizo queda hecho; el paso que está corriendo se corta.', 'Taller PC', 'YesNo', 'Question')
+    if ($r -ne 'Yes') { return }
+    $btnModCancelar.IsEnabled = $false
+    $txtModPaso.Text = 'Cancelando...'
+    $script:SyncMod.Cancelado = $true
+    $idExt = [int]$script:SyncMod.PidExterno
+    if ($idExt) { Stop-Process -Id $idExt -Force -ErrorAction SilentlyContinue }
+    try { [void]$script:TrabajoMod.PS.BeginStop($null, $null) } catch {}
+})
 $btnModAnalizar.Add_Click({ Start-Modulo 'Analizar' })
 $btnModOtra.Add_Click({ Start-Modulo 'Analizar' })
 $btnModDiag.Add_Click({ Go-To 'Diag' })

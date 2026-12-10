@@ -82,6 +82,7 @@ function Invoke-Externo { param([string]$Exe, [string]$Argumentos, [switch]$Sile
     $p = New-Object System.Diagnostics.Process
     $p.StartInfo = $psi
     [void]$p.Start()
+    if ($Sync) { $Sync.PidExterno = $p.Id }   # para poder cancelarlo desde la app
     $script:SalidaExterna = New-Object System.Collections.Generic.List[string]
     while (-not $p.StandardOutput.EndOfStream) {
         $l = ($p.StandardOutput.ReadLine() -replace "`0", '').TrimEnd()
@@ -93,6 +94,7 @@ function Invoke-Externo { param([string]$Exe, [string]$Argumentos, [switch]$Sile
     }
     $err = $p.StandardError.ReadToEnd()
     $p.WaitForExit()
+    if ($Sync) { $Sync.PidExterno = 0 }
     if ($err.Trim()) { foreach ($l in ($err -split "`r?`n")) { if ($l.Trim()) { $script:SalidaExterna.Add($l); if (-not $Silencioso) { Log "   $l" } } } }
     return $p.ExitCode
 }
