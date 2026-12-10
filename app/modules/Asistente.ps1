@@ -73,6 +73,24 @@ function Traer { param([string]$Modulo, [string]$Patron, [string]$Grupo, [bool]$
     }
 }
 
+# Nombres conocidos de procesos, para que se entienda qué son
+$ProcesosConocidos = @{
+    TiWorker = 'Windows instalando actualizaciones (TiWorker)'; TrustedInstaller = 'Windows instalando actualizaciones (TrustedInstaller)'
+    MsMpEng = 'Antivirus de Windows analizando (MsMpEng)'; MpDefenderCoreService = 'Antivirus de Windows (Defender)'
+    SearchIndexer = 'Windows indexando archivos para la búsqueda'; SearchHost = 'Búsqueda de Windows'
+    svchost = 'Servicios de Windows (svchost)'; System = 'Sistema (drivers y núcleo de Windows)'; dwm = 'Dibujo de ventanas (dwm)'
+    explorer = 'Explorador de Windows'; WmiPrvSE = 'Consultas del sistema (WMI)'; CompatTelRunner = 'Telemetría de compatibilidad de Windows'
+    OneDrive = 'OneDrive sincronizando'; msedge = 'Microsoft Edge'; chrome = 'Google Chrome'; firefox = 'Firefox'
+    'MoUsoCoreWorker' = 'Windows Update buscando actualizaciones'; 'WaaSMedicAgent' = 'Reparador de Windows Update'
+    'Teams' = 'Microsoft Teams'; 'ms-teams' = 'Microsoft Teams'; 'Discord' = 'Discord'; 'Spotify' = 'Spotify'
+}
+$ProcesosTemporales = 'TiWorker|TrustedInstaller|MsMpEng|SearchIndexer|MoUsoCoreWorker|WaaSMedicAgent|CompatTelRunner|WmiPrvSE'
+function Nombre-Proceso { param([string]$N) if ($ProcesosConocidos.ContainsKey($N)) { $ProcesosConocidos[$N] } else { $N } }
+function Nota-Proceso { param([string]$Grupo, $P, [string]$Texto)
+    if ($P.Nombre -match "^($ProcesosTemporales)$") { $Texto = 'Es una tarea de Windows: es normal que consuma un rato y después se calme. Si dura horas, reiniciá.' }
+    Nota $Grupo "$(Nombre-Proceso $P.Nombre) está usando $($P.Cpu) % del procesador" $Texto "$($P.Cpu) %"
+}
+
 # Procesos que más consumen (dos lecturas de 2 segundos, sin depender del idioma de Windows)
 function Get-TopProcesos { param([int]$N = 5)
     $null = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process
@@ -117,11 +135,11 @@ if ($Modo -eq 'Analizar') {
         switch ($s) {
             'lenta' {
                 if (-not $top) { $top = Get-TopProcesos }
-                foreach ($p in ($top.Cpu | Where-Object { $_.Cpu -ge 15 })) { Nota $g "$($p.Nombre) está usando mucho el procesador" 'Si no lo estás usando, cerralo. Si se repite, buscá si se actualizó o tiene un problema.' "$($p.Cpu) %" }
+                foreach ($p in ($top.Cpu | Where-Object { $_.Cpu -ge 15 })) { Nota-Proceso $g $p 'Si no lo estás usando, cerralo. Si se repite, buscá si se actualizó o tiene un problema.' }
                 $os = Get-CimInstance Win32_OperatingSystem
                 $usoRam = [math]::Round((1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize) * 100)
                 if ($usoRam -ge 85) {
-                    $t3 = ($top.Ram | Select-Object -First 3 | ForEach-Object { "$($_.Nombre) ($($_.RamMB) MB)" }) -join ', '
+                    $t3 = ($top.Ram | Select-Object -First 3 | ForEach-Object { "$(Nombre-Proceso $_.Nombre) ($($_.RamMB) MB)" }) -join ', '
                     Nota $g "La memoria RAM está al $usoRam %" "Lo que más ocupa: $t3. Con la RAM llena Windows usa el disco y todo se pone lento. Cerrá pestañas y programas, o sumá RAM." "$usoRam %"
                 }
                 $disco = Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -Filter "Name='_Total'"
@@ -168,7 +186,7 @@ if ($Modo -eq 'Analizar') {
             }
             'calor' {
                 if (-not $top) { $top = Get-TopProcesos }
-                foreach ($p in ($top.Cpu | Where-Object { $_.Cpu -ge 15 })) { Nota $g "$($p.Nombre) mantiene el procesador ocupado" 'El procesador trabajando sin parar es lo que más calienta. Cerralo si no lo usás.' "$($p.Cpu) %" }
+                foreach ($p in ($top.Cpu | Where-Object { $_.Cpu -ge 15 })) { Nota-Proceso $g $p 'El procesador trabajando sin parar es lo que más calienta. Cerralo si no lo usás.' }
                 $thr = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Processor-Power'; Id = 37; StartTime = (Get-Date).AddDays(-14) } -MaxEvents 500 -ErrorAction SilentlyContinue).Count
                 if ($thr) { Nota $g "El procesador tuvo que bajar la velocidad $thr veces en 2 semanas" 'Lo hace para no recalentarse: los disipadores o ventiladores no están enfriando bien. Una limpieza de polvo y cambio de pasta térmica lo arregla.' "$thr veces" }
                 $temp = $null
@@ -230,7 +248,7 @@ if ($Modo -eq 'Analizar') {
                     Remove-Item $xmlPath -Force
                 }
                 if (-not $top) { $top = Get-TopProcesos }
-                foreach ($p in ($top.Cpu | Where-Object { $_.Cpu -ge 10 })) { Nota $g "$($p.Nombre) consume procesador en segundo plano" 'Cada programa activo gasta batería.' "$($p.Cpu) %" }
+                foreach ($p in ($top.Cpu | Where-Object { $_.Cpu -ge 10 })) { Nota-Proceso $g $p 'Cada programa activo gasta batería: si no lo usás, cerralo.' }
                 $plan = ((& powercfg.exe /getactivescheme) -join ' ')
                 if ($plan -match '(?i)8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c|alto rendimiento|high performance|ultimate') { Arreglo 'asis:plan_equilibrado' $g 'Pasar el plan de energía a Equilibrado' 'Alto rendimiento gasta bastante más batería.' $true }
                 Traer 'Optimizar' 'inicio:*' 'Programas que arrancan solos (también gastan batería)'

@@ -830,7 +830,11 @@ function Complete-Modulo {
         $txtModPaso.Text = 'Análisis terminado'
         $bxModProg.Visibility = 'Collapsed'
         $grupo = $null
-        $script:ModItems = @(foreach ($i in @($s.Items)) {
+        $ordenGrupos = New-Object System.Collections.Generic.List[string]
+        foreach ($i in @($s.Items)) { if (-not $ordenGrupos.Contains("$($i.Grupo)")) { $ordenGrupos.Add("$($i.Grupo)") } }
+        $todosItems = @($s.Items)
+        $ordenados = @(foreach ($og in $ordenGrupos) { foreach ($i in $todosItems) { if ("$($i.Grupo)" -eq $og) { $i } } })   # Sort-Object -Stable no existe en PowerShell 5.1
+        $script:ModItems = @(foreach ($i in $ordenados) {
             $it = New-Object TallerPC.Item
             $it.Id = "$($i.Id)"; $it.Grupo = "$($i.Grupo)"; $it.Titulo = "$($i.Titulo)"; $it.Detalle = "$($i.Detalle)"; $it.Tamano = "$($i.Tamano)"; $it.Url = "$($i.Url)"
             $it.VerGrupo = if ($it.Grupo -ne $grupo) { 'Visible' } else { 'Collapsed' }
