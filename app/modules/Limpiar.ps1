@@ -55,6 +55,55 @@ function Get-CacheNavegador { param($Nav)
 }
 $Navegadores += @{ N = 'Firefox'; P = 'firefox'; B = '' }
 
+# Apps comunes: caché que se vuelve a generar sola. Cada una aparece solo si está instalada.
+$pf86 = ${env:ProgramFiles(x86)}
+$AppsCache = @(
+    @{ N = 'Discord';            P = @('Discord');            B = @("$env:APPDATA\discord"); R = @(); M = $true }
+    @{ N = 'Slack';              P = @('slack');              B = @("$env:APPDATA\Slack"); R = @(); M = $true }
+    @{ N = 'Microsoft Teams';    P = @('ms-teams', 'Teams');  B = @("$env:APPDATA\Microsoft\Teams", "$la\Packages\MSTeams_8wekyb3d8bbwe\LocalCache"); R = @(); M = $true }
+    @{ N = 'WhatsApp';           P = @('WhatsApp');           B = @("$la\Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalCache"); R = @(); M = $true }
+    @{ N = 'Visual Studio Code'; P = @('Code');               B = @("$env:APPDATA\Code"); R = @("$env:APPDATA\Code\CachedData", "$env:APPDATA\Code\CachedExtensionVSIXs"); M = $true }
+    @{ N = 'Steam';              P = @('steam', 'steamwebhelper'); B = @("$la\Steam"); R = @("$pf86\Steam\appcache\httpcache", "$pf86\Steam\depotcache"); M = $true }
+    @{ N = 'Epic Games';         P = @('EpicGamesLauncher');  B = @("$la\EpicGamesLauncher\Saved"); R = @(); M = $true }
+    @{ N = 'Spotify';            P = @('Spotify');            B = @("$la\Spotify"); R = @("$la\Spotify\Storage"); M = $false; D = 'Incluye las canciones guardadas para escuchar sin conexión: se vuelven a bajar solas.' }
+    @{ N = 'Telegram';           P = @('Telegram');           B = @(); R = @("$env:APPDATA\Telegram Desktop\tdata\user_data\cache", "$env:APPDATA\Telegram Desktop\tdata\user_data\media_cache"); M = $true; D = 'Fotos y videos de los chats que ya viste: siguen en Telegram y se vuelven a bajar si los abrís.' }
+)
+$NombresCache = '^(?i)(Cache|Cache_Data|Code Cache|GPUCache|DawnCache|DawnGraphiteCache|DawnWebGPUCache|GrShaderCache|ShaderCache|CacheStorage|htmlcache|webcache.*|httpcache)$'
+function Get-CacheApp { param($App)
+    $rutas = New-Object System.Collections.Generic.List[string]
+    foreach ($r in $App.R) { if (Test-Path -LiteralPath $r) { $rutas.Add($r) } }
+    foreach ($b in $App.B) {
+        if (-not (Test-Path -LiteralPath $b)) { continue }
+        # carpetas de caché hasta 5 niveles adentro (las apps hechas con Chromium las repiten por perfil)
+        $pend = New-Object System.Collections.Generic.Queue[object]
+        $pend.Enqueue(@($b, 0))
+        while ($pend.Count) {
+            $x = $pend.Dequeue()
+            foreach ($d in @(Get-ChildItem -LiteralPath $x[0] -Directory -Force -ErrorAction SilentlyContinue)) {
+                if ($d.Name -match $NombresCache) { $rutas.Add($d.FullName) }
+                elseif ($x[1] -lt 5 -and $d.Name -notmatch '^(?i)(User Data|Local Storage|IndexedDB|databases|tdata|Storage|extensions)$') { $pend.Enqueue(@($d.FullName, $x[1] + 1)) }
+            }
+        }
+    }
+    @($rutas | Select-Object -Unique)
+}
+
+# Espacio que ocupan los puntos de restauración en C:
+function Get-EspacioRestauracion {
+    $vol = Get-CimInstance Win32_Volume -Filter "DriveLetter='$env:SystemDrive'" -ErrorAction SilentlyContinue
+    if (-not $vol) { return $null }
+    $ss = @(Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue | Where-Object { "$($_.Volume.DeviceID)" -eq $vol.DeviceID }) | Select-Object -First 1
+    if (-not $ss) { return $null }
+    [pscustomobject]@{ Usado = [double]$ss.UsedSpace; Maximo = [double]$ss.MaxSpace; Disco = [double]$vol.Capacity }
+}
+$LimiteRestauracion = 5   # por ciento del disco
+
+# Carpetas de respaldo que dejan Limpiar y Desinstalar (se pueden borrar pasados 30 días)
+function Get-RespaldosViejos {
+    $base = Join-Path $TallerDatos 'respaldos'
+    @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(limpieza|desinstalados)_' -and $_.CreationTime -lt (Get-Date).AddDays(-30) } | ForEach-Object { $_.FullName })
+}
+
 function RutaExe { param([string]$Cmd)
     if (-not $Cmd) { return $null }
     $c = [Environment]::ExpandEnvironmentVariables($Cmd.Trim())
@@ -74,7 +123,7 @@ $ClavesUninst = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', '
 function RegNativo { param([string]$Ruta) $Ruta -replace '^HKLM:\\', 'HKLM\' -replace '^HKCU:\\', 'HKCU\' }
 
 if ($Modo -eq 'Analizar') {
-    $pasos = 5
+    $pasos = 6
     Paso 'Midiendo temporales, registros y cachés' $pasos
     foreach ($k in $Categorias.Keys) {
         $c = $Categorias[$k]
@@ -103,6 +152,22 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id "nav:$($n.N)" -Grupo 'Navegadores' -Titulo "Caché de $($n.N)" -Detalle $det -Tamano (Format-Tamano $b) -Marcado (-not $abierto)
     }
 
+    Paso 'Midiendo la caché de las apps instaladas' $pasos
+    foreach ($a in $AppsCache) {
+        $rutas = @(Get-CacheApp $a)
+        if (-not $rutas.Count) { continue }
+        $b = Get-TamanoCarpeta -Rutas $rutas
+        Log ("   {0}: {1} de caché" -f $a.N, (Format-Tamano $b))
+        if ($b -lt 50MB) { continue }
+        $abierta = [bool](Get-Process -Name $a.P -ErrorAction SilentlyContinue)
+        $det = if ($abierta) { 'Está abierta: cerrala antes de limpiar, si no se saltea.' } elseif ($a.D) { $a.D } else { 'Se vuelve a generar sola. No toca tus chats, cuentas ni archivos.' }
+        Add-Item -Id "appc:$($a.N)" -Grupo 'Apps' -Titulo "Caché de $($a.N)" -Detalle $det -Tamano (Format-Tamano $b) -Marcado ($a.M -and -not $abierta)
+    }
+    $viejos = @(Get-RespaldosViejos)
+    if ($viejos.Count) {
+        Add-Item -Id 'respaldos' -Grupo 'Apps' -Titulo 'Respaldos viejos de Taller PC' -Detalle ("{0} carpeta(s) con más de 30 días: drivers quitados y restos de programas desinstalados. Si en este tiempo no hizo falta nada, se pueden borrar." -f $viejos.Count) -Tamano (Format-Tamano (Get-TamanoCarpeta -Rutas $viejos)) -Marcado $true
+    }
+
     Paso 'Buscando drivers viejos que ya no se usan' $pasos
     $clases = @{ Display = 'Placa de video'; MEDIA = 'Sonido'; Net = 'Red'; Bluetooth = 'Bluetooth'; System = 'Chipset'; USB = 'USB'; HIDClass = 'Teclado y touchpad'; Camera = 'Cámara'; Image = 'Cámara'; Extension = 'Extensión de driver'; SoftwareComponent = 'Componente'; Mouse = 'Mouse'; Keyboard = 'Teclado'; Monitor = 'Monitor'; Biometric = 'Lector de huellas'; SCSIAdapter = 'Disco'; HDC = 'Disco'; Printer = 'Impresora' }
     $enUso = @{}
@@ -127,6 +192,16 @@ if ($Modo -eq 'Analizar') {
     # El análisis de DISM puede tardar más de 5 minutos en algunas PC: acá no se corre.
     # Se ofrece la limpieza sin marcar; si la elegís, DISM decide qué borrar.
     Add-Item -Id 'componentes' -Grupo 'Windows' -Titulo 'Versiones viejas de componentes de Windows' -Detalle 'Limpieza oficial con DISM: borra versiones reemplazadas por actualizaciones. Tarda de 5 a 20 minutos y después no se pueden desinstalar las actualizaciones ya instaladas.' -Tamano 'variable' -Marcado $false
+    $vss = Get-EspacioRestauracion
+    if ($vss -and $vss.Disco -gt 0) {
+        $limite = $vss.Disco * $LimiteRestauracion / 100
+        $sinTope = $vss.Maximo -ge $vss.Disco
+        if ($sinTope -or $vss.Maximo -gt $vss.Disco * 0.08) {
+            $libera = [math]::Max(0, $vss.Usado - $limite)
+            $tope = if ($sinTope) { 'sin límite' } else { '{0:N0} % del disco' -f (100 * $vss.Maximo / $vss.Disco) }
+            Add-Item -Id 'restauracion' -Grupo 'Windows' -Titulo "Limitar los puntos de restauración al $LimiteRestauracion % del disco" -Detalle ("Hoy ocupan {0} y pueden crecer hasta {1}. Con el límite, Windows borra solo los más viejos cuando no entran; el más nuevo siempre queda." -f (Format-Tamano $vss.Usado), $tope) -Tamano $(if ($libera -gt 0) { Format-Tamano $libera } else { '' }) -Marcado ($libera -gt 0)
+        }
+    }
     if (Test-Path "$env:SystemDrive\Windows.old") {
         $b = Get-TamanoCarpeta "$env:SystemDrive\Windows.old"
         Add-Item -Id 'link:windowsold' -Grupo 'Windows' -Titulo 'Instalación anterior de Windows (Windows.old)' -Detalle 'Se borra desde Configuración > Almacenamiento > Archivos temporales. Después no se puede volver a la versión anterior.' -Tamano (Format-Tamano $b) -Url 'ms-settings:storagesense' -Marcado $false
@@ -230,6 +305,22 @@ foreach ($id in $Ids) {
                     $b = Clear-Carpeta -Rutas @(Get-CacheNavegador $n)
                     Log ("   Liberado: {0}" -f (Format-Tamano $b)) 'Green'
                 }
+            }
+            'appc' {
+                $a = $AppsCache | Where-Object { $_.N -eq $dato } | Select-Object -First 1
+                Paso "Caché de $dato" $total
+                if (Get-Process -Name $a.P -ErrorAction SilentlyContinue) { Log "   $dato está abierta: se saltea. Cerrala y volvé a limpiar." 'Yellow'; $saltado = $true }
+                else { $b = Clear-Carpeta -Rutas @(Get-CacheApp $a); Log ("   Liberado: {0}" -f (Format-Tamano $b)) 'Green' }
+            }
+            'respaldos' {
+                Paso 'Borrando respaldos viejos de Taller PC' $total
+                foreach ($r in (Get-RespaldosViejos)) { Remove-Item -LiteralPath $r -Recurse -Force -ErrorAction SilentlyContinue }
+                Log '   Listo.' 'Green'
+            }
+            'restauracion' {
+                Paso "Limitando los puntos de restauración al $LimiteRestauracion %" $total
+                $code = Invoke-Externo 'vssadmin.exe' "resize shadowstorage /for=$env:SystemDrive /on=$env:SystemDrive /maxsize=$LimiteRestauracion%"
+                if ($code -ne 0) { throw "vssadmin terminó con código $code" }
             }
             'componentes' {
                 Paso 'Limpiando componentes viejos de Windows (DISM, unos minutos)' $total

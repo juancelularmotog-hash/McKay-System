@@ -57,6 +57,7 @@ $Menu = @(
     @{ K = 'Actualizar';  I = 'E895'; T = 'Actualizar' }
     @{ K = 'Limpiar';     I = 'E74D'; T = 'Limpiar' }
     @{ K = 'Optimizar';   I = 'E713'; T = 'Optimizar' }
+    @{ K = 'Desinstalar'; I = 'E738'; T = 'Desinstalar a fondo' }
     @{ G = 'Reparar' }
     @{ K = 'Reparar';     I = 'E90F'; T = 'Reparar Windows' }
     @{ K = 'Drivers';     I = 'EC7A'; T = 'Drivers' }
@@ -81,8 +82,9 @@ $Pronto = @{
 }
 
 $ModInfo = @{
-    Actualizar = @{ T = 'Actualizar programas'; S = 'Actualizar.ps1'; D = 'Busca versiones nuevas de tus programas con winget (incluidos Visual C++, .NET y Java) y actualiza las firmas de Defender. Elegís qué actualizar y lo que desmarcás queda recordado. Windows Update no se toca: de eso ya se encarga Windows. Antes de instalar se crea un punto de restauración.' }
-    Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Solo cosas de Windows, de drivers y de programas: temporales, registros viejos, volcados de errores, drivers viejos que ya no se usan, restos de instaladores de NVIDIA y AMD, cachés y restos de programas desinstalados. Tus archivos (Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive) tienen un candado: nunca se tocan.' }
+    Actualizar = @{ T = 'Actualizar programas'; S = 'Actualizar.ps1'; D = 'Primero lo urgente: programas con fallas de seguridad conocidas o que ya no tienen soporte. Después, componentes que algún programa pidió y no están (Visual C++, .NET, WebView2: nada se instala por las dudas), versiones nuevas de tus programas con winget y firmas de Defender. Si una actualización te trae problemas, desde acá volvés a la versión anterior. Windows Update no se toca: de eso ya se encarga Windows.' }
+    Desinstalar = @{ T = 'Desinstalar a fondo'; S = 'Desinstalar.ps1'; D = 'Elegís programas, revisás qué se va a quitar y recién ahí se aplica: primero su propio desinstalador y después los restos que deja (carpetas y configuración). Nada se borra directo: los restos van a una carpeta de respaldo por si algo hacía falta. Los drivers y componentes que usan otros programas no aparecen.' }
+    Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Solo cosas de Windows, de drivers y de programas: temporales, registros viejos, volcados de errores, drivers viejos que ya no se usan, restos de instaladores de NVIDIA y AMD, caché de navegadores y de apps instaladas (Discord, Teams, Steam...), espacio de puntos de restauración y restos de programas desinstalados. Tus archivos (Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive) tienen un candado: nunca se tocan.' }
     Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
     Mantenimiento = @{ T = 'Mantenimiento completo'; S = 'Mantenimiento.ps1'; D = 'Analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar Windows y Optimizar juntos (3 a 5 minutos) y te deja marcado solo lo recomendado. Revisás la lista, tocás Aplicar y se hace todo en orden, con punto de restauración antes de actualizar.' }
     Asistente  = @{ T = '¿Qué le pasa a mi PC?'; S = 'Asistente.ps1'; D = 'Marcá lo que le pasa a la PC. El asistente hace solo los chequeos de ese problema, te explica lo que encontró y te propone arreglos, de lo más simple a lo más profundo.' }
@@ -91,7 +93,7 @@ $ModInfo = @{
     Portatil   = @{ T = 'Llevar en un pendrive'; S = 'Portatil.ps1'; D = 'Copia Taller PC a un pendrive para revisar las PCs de amigos o familia sin instalar nada. Los informes de cada equipo quedan en el pendrive, en una carpeta por PC.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
-    Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, publicidad y sugerencias de Windows y efectos visuales. Cada cambio queda anotado y se puede deshacer desde acá mismo.' }
+    Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, actualizadores que quedan corriendo de fondo, apps que vienen con Windows y casi nadie usa, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
     Apps       = @{ T = 'Instalar apps'; S = 'Apps.ps1'; D = 'Para una PC nueva o recién formateada: marcás los programas y se instalan solos desde sus fuentes oficiales, sin barras ni publicidad.' }
     Respaldo   = @{ T = 'Respaldo y migración'; S = 'Respaldo.ps1'; D = 'Guarda la lista de programas, los drivers, tus redes Wi-Fi y tus carpetas en un disco externo, con un archivo Restaurar.ps1 que deja todo como estaba en esta PC o en otra.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }

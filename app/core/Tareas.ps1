@@ -230,6 +230,95 @@ function Publish-Items {
     else { $Items | Format-Table Grupo, Titulo, Tamano, Marcado, Id -AutoSize | Out-String -Width 200 | Write-Host }
 }
 
+# --- Programas instalados (los mismos que muestra "Aplicaciones instaladas") ---
+function ConvertTo-Version { param([string]$Texto)
+    if ($Texto -match '\d+(\.\d+){1,3}') { $v = $null; if ([version]::TryParse($matches[0], [ref]$v)) { return $v } }
+    if ($Texto -match '^\s*(\d+)') { return [version]"$($matches[1]).0" }
+    return $null
+}
+
+function Get-ProgramasInstalados {
+    $claves = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+    $res = New-Object System.Collections.Generic.List[object]
+    $vistos = @{}
+    foreach ($k in $claves) {
+        foreach ($e in @(Get-ChildItem $k -ErrorAction SilentlyContinue)) {
+            $p = Get-ItemProperty $e.PSPath -ErrorAction SilentlyContinue
+            $nombre = "$($p.DisplayName)".Trim()
+            if (-not $nombre -or -not $p.UninstallString) { continue }
+            if ($p.SystemComponent -eq 1 -or $p.ParentKeyName -or "$($p.ReleaseType)" -match '(?i)update|hotfix') { continue }
+            $clave = $e.Name   # HKEY_LOCAL_MACHINE\SOFTWARE\...
+            $llave = "$nombre|$($p.DisplayVersion)"
+            if ($vistos.ContainsKey($llave)) { continue }
+            $vistos[$llave] = $true
+            $fecha = $null
+            if ("$($p.InstallDate)" -match '^(\d{4})(\d{2})(\d{2})$') { try { $fecha = Get-Date -Year $matches[1] -Month $matches[2] -Day $matches[3] } catch {} }
+            $res.Add([pscustomobject]@{
+                Nombre = $nombre; Version = "$($p.DisplayVersion)"; Editor = "$($p.Publisher)".Trim()
+                Ubicacion = "$($p.InstallLocation)".Trim().Trim('"').TrimEnd('\')
+                Desinstalar = "$($p.UninstallString)".Trim(); Silencioso = "$($p.QuietUninstallString)".Trim()
+                Icono = "$($p.DisplayIcon)".Trim(); TamanoKB = [double]("0$($p.EstimatedSize)" -replace '[^\d]', ''); Fecha = $fecha; Clave = $clave
+            })
+        }
+    }
+    $res.ToArray()
+}
+
+# Separa "C:\ruta\desinstalar.exe /x algo" en programa y argumentos
+function Split-Comando { param([string]$Comando)
+    $c = [Environment]::ExpandEnvironmentVariables($Comando.Trim())
+    if ($c -match '^"([^"]+)"\s*(.*)$') { return @($matches[1], $matches[2]) }
+    if ($c -match '^(.+?\.exe)\s*(.*)$') { return @($matches[1], $matches[2]) }
+    return @($c, '')
+}
+
+# Desinstala con el desinstalador del propio programa. Los MSI se hacen solos;
+# el resto abre su ventana y la persona sigue los pasos. Devuelve $true si quedó desinstalado.
+function Uninstall-Programa { param($Programa)
+    $ruta = "Registry::$($Programa.Clave)"
+    $u = $Programa.Desinstalar
+    if ($u -match '(?i)msiexec' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
+        Log '   Desinstalando en silencio (instalador de Windows)...'
+        $code = Invoke-Externo 'msiexec.exe' "/x $($matches[1]) /qn /norestart" -Silencioso
+        if ($code -in 3010, 1641) { $script:PideReinicio = $true }
+        Start-Sleep -Seconds 2
+        return -not (Test-Path $ruta)
+    }
+    $cmd = if ($Programa.Silencioso) { $Programa.Silencioso } else { $u }
+    $exe, $argumentos = Split-Comando $cmd
+    if (-not (Test-Path -LiteralPath $exe)) { Log "   No se encontró el desinstalador: $exe" 'Yellow'; return $false }
+    if (-not $Programa.Silencioso) { Log '   Se abre el desinstalador del programa: seguí sus pasos en esa ventana.' 'Yellow' }
+    $inicio = Get-Date
+    try {
+        $proc = if ($argumentos) { Start-Process -FilePath $exe -ArgumentList $argumentos -PassThru } else { Start-Process -FilePath $exe -PassThru }
+        if ($Sync) { $Sync.PidExterno = $proc.Id }
+        $proc.WaitForExit()
+    } catch { Log "   No se pudo abrir el desinstalador: $($_.Exception.Message)" 'Red'; return $false }
+    # Muchos desinstaladores se copian a Temp y siguen desde ahí: esperar a que terminen (máximo 15 minutos)
+    $limite = $inicio.AddMinutes(15)
+    while ((Test-Path $ruta) -and (Get-Date) -lt $limite -and -not ($Sync -and $Sync.Cancelado)) {
+        $vivos = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)^(au_|un_a|un_|unins|uninst|_iu|setup)' -or $_.Path -eq $exe } | Where-Object { try { $_.StartTime -ge $inicio.AddSeconds(-2) } catch { $false } })
+        if (-not $vivos.Count) { break }
+        Start-Sleep -Seconds 2
+    }
+    if ($Sync) { $Sync.PidExterno = 0 }
+    Start-Sleep -Seconds 1
+    return -not (Test-Path $ruta)
+}
+
+# Lleva una carpeta a la carpeta de respaldo (misma estructura de rutas) en lugar de borrarla.
+# Devuelve los bytes movidos. Nunca toca las carpetas personales.
+function Move-AlRespaldo { param([string]$Ruta, [string]$DestinoBase)
+    if (-not (Test-Path -LiteralPath $Ruta)) { return 0 }
+    if (Test-RutaProtegida $Ruta) { Log "   Protegida, no se toca: $Ruta" 'Yellow'; Write-TallerLog 'Desinstalar' "CANDADO: se evitó mover $Ruta"; return 0 }
+    $bytes = Get-TamanoCarpeta $Ruta
+    $dest = Join-Path $DestinoBase ($Ruta -replace ':', '')
+    New-Item -ItemType Directory -Path (Split-Path $dest -Parent) -Force | Out-Null
+    try { Move-Item -LiteralPath $Ruta -Destination $dest -Force -ErrorAction Stop }
+    catch { [void](Invoke-Externo 'robocopy.exe' "`"$Ruta`" `"$dest`" /E /MOVE /R:0 /W:0 /NFL /NDL /NJH /NJS" -Silencioso) }
+    return $bytes
+}
+
 # Corre otro módulo dentro de este (mismo log de la app) y devuelve sus ítems o su resumen.
 # Lo usan el Asistente y el Mantenimiento completo para no repetir código.
 function Invoke-ModuloInterno { param([string]$Nombre, [string]$ModoSub = 'Analizar', [string[]]$IdsSub = @())

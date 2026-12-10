@@ -17,20 +17,21 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.5
+## Qué hay en la versión 1.6
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
 | Diagnóstico | Disponible | Hardware, discos (SMART), batería, RAM, drivers, eventos de 90 días, programas, restos y seguridad. Solo lee. |
 | Puntaje e informe | Disponible | Puntaje por categoría, "qué hacer primero", informe HTML, TXT para IA e historial por equipo. |
 | Pruebas manuales | Disponible | Parlantes, micrófono, cámara, pantalla, teclado, touchpad, cargador y USB. |
-| Actualizar | Disponible | Programas con winget (incluye Visual C++, .NET y Java) y firmas de Defender. Recuerda lo que desmarcás. No toca Windows Update (eso ya lo hace Windows). |
-| Limpiar | Disponible | Solo Windows, drivers y programas: temporales, registros viejos, volcados, drivers viejos sin uso (con respaldo), restos de instaladores de NVIDIA/AMD, cachés de shaders y navegadores, restos de programas desinstalados. **Candado:** nunca toca Escritorio, Documentos, Descargas, Imágenes, Videos, Música ni OneDrive. |
+| Actualizar | Disponible | Programas con fallas de seguridad conocidas o sin soporte, componentes que un programa pidió y faltan (Visual C++, .NET, WebView2; nada se instala por las dudas), versiones nuevas con winget, firmas de Defender y volver a la versión anterior. No toca Windows Update (eso ya lo hace Windows). |
+| Limpiar | Disponible | Solo Windows, drivers y programas: temporales, registros viejos, volcados, drivers viejos sin uso (con respaldo), restos de instaladores de NVIDIA/AMD, cachés de shaders, navegadores y apps instaladas (Discord, Teams, Steam...), límite de espacio para puntos de restauración, restos de programas desinstalados. **Candado:** nunca toca Escritorio, Documentos, Descargas, Imágenes, Videos, Música ni OneDrive. |
 | Reparar Windows | Disponible | Punto de restauración, DISM, SFC, chkdsk, Windows Update, red y Tienda. Marca solo lo que hace falta. |
 | Drivers | Disponible | Respaldo de todos los drivers, drivers de Windows Update, dispositivos con problemas y links al fabricante. |
 | Rendimiento | Disponible | Prueba de velocidad (procesador, RAM y disco) con historial, plan de energía, TRIM, optimización de discos, RAM sin XMP/DOCP y temperatura. |
 | Seguridad | Disponible | Defender, firewall, Control de cuentas, SmartScreen, exclusiones, proxy, hosts, programas sin firma y extensiones de navegadores. Análisis rápido o completo. |
-| Optimizar | Disponible | Programas de inicio, publicidad y sugerencias de Windows y efectos visuales. Todo se puede deshacer. |
+| Optimizar | Disponible | Programas de inicio, actualizadores de fondo a manual, apps preinstaladas, publicidad, privacidad básica y efectos visuales. Todo se puede deshacer; después de reiniciar muestra el antes y después. |
+| Desinstalar a fondo | Disponible | Desinstalador del programa y después sus restos (carpetas y registro), revisados antes. Los restos van a una carpeta de respaldo, no se borran directo. |
 | Instalar apps | Disponible | Catálogo de programas populares que se instalan solos con winget; detecta los que ya tenés. |
 | Respaldo | Disponible | Programas, drivers, redes Wi-Fi y carpetas a un disco externo, con Restaurar.ps1 para dejar todo igual. |
 
@@ -68,7 +69,7 @@ app/
   modules/PruebasManuales.ps1
   modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
   modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1 · Apps.ps1 · Respaldo.ps1
-  modules/Mantenimiento.ps1 · Ficha.ps1 · Portatil.ps1
+  modules/Mantenimiento.ps1 · Desinstalar.ps1 · Ficha.ps1 · Portatil.ps1
   modules/Asistente.ps1 · Red.ps1
   core/Avisos.ps1           notificaciones al terminar tareas largas
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)

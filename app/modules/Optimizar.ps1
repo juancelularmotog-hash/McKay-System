@@ -2,8 +2,10 @@
 <#
     TALLER PC - Módulo Optimizar
     ----------------------------
-    Analizar: programas que arrancan con Windows, publicidad y sugerencias de
-              Windows y efectos visuales.
+    Analizar: programas que arrancan con Windows, actualizadores que quedan
+              corriendo de fondo, apps preinstaladas, publicidad y sugerencias de
+              Windows, privacidad básica y efectos visuales. Si ya optimizaste y
+              reiniciaste, muestra el antes y después (arranque, RAM, procesos).
     Ejecutar: aplica lo marcado y anota cada valor anterior en
               %LOCALAPPDATA%\TallerPC\optimizar.json. La próxima vez que analices,
               aparece la opción "Deshacer" para volver todo como estaba.
@@ -33,12 +35,56 @@ $Ajustes = [ordered]@{
     apps_silenciosas  = @{ G = 'Publicidad y sugerencias de Windows'; T = 'Que Windows no instale apps solo'; D = 'Evita juegos y apps que aparecen instaladas sin pedirlas.'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; N = 'SilentInstalledAppsEnabled'; V = 0; M = $true }
     id_publicidad     = @{ G = 'Publicidad y sugerencias de Windows'; T = 'Desactivar el identificador de publicidad'; D = 'Las apps dejan de usarlo para mostrarte anuncios personalizados.'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo'; N = 'Enabled'; V = 0; M = $true }
     experiencias      = @{ G = 'Publicidad y sugerencias de Windows'; T = 'Sin "experiencias personalizadas"'; D = 'Microsoft deja de usar tus datos de diagnóstico para sugerencias y anuncios.'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy'; N = 'TailoredExperiencesWithDiagnosticDataEnabled'; V = 0; M = $true }
+    telemetria        = @{ G = 'Privacidad básica'; T = 'Datos de diagnóstico al mínimo'; D = 'Windows manda a Microsoft solo lo obligatorio, no el uso detallado de la PC.'; K = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection'; N = 'AllowTelemetry'; V = 1; M = $true }
+    historial         = @{ G = 'Privacidad básica'; T = 'Sin historial de actividad'; D = 'Windows deja de guardar qué programas y archivos abrís para mostrarlos después.'; K = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; N = 'PublishUserActivities'; V = 0; M = $true; Extra = @(@{ K = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; N = 'UploadUserActivities'; V = 0 }) }
+    opiniones         = @{ G = 'Privacidad básica'; T = 'Que Windows no te pida opiniones'; D = 'Se terminan los carteles de "¿Qué tan probable es que recomiendes Windows?".'; K = 'HKCU:\Software\Microsoft\Siuf\Rules'; N = 'NumberOfSIUFInPeriod'; V = 0; M = $true }
+    escritura         = @{ G = 'Privacidad básica'; T = 'No mandar lo que escribís para "mejorar" el teclado'; D = 'Windows deja de juntar ejemplos de lo que tipeás y escribís a mano.'; K = 'HKCU:\Software\Microsoft\InputPersonalization'; N = 'RestrictImplicitTextCollection'; V = 1; M = $true; Extra = @(@{ K = 'HKCU:\Software\Microsoft\InputPersonalization'; N = 'RestrictImplicitInkCollection'; V = 1 }) }
+    bing              = @{ G = 'Privacidad básica'; T = 'Que el buscador del menú Inicio no busque en internet'; D = 'Busca solo en tu PC: es más rápido y no manda lo que buscás a Bing. Queda sin marcar porque a algunos les sirve.'; K = 'HKCU:\Software\Policies\Microsoft\Windows\Explorer'; N = 'DisableSearchBoxSuggestions'; V = 1; M = $false }
     transparencia     = @{ G = 'Efectos visuales'; T = 'Quitar la transparencia de ventanas y barra de tareas'; D = 'Ayuda en equipos con video integrado o poca RAM. Se ve igual pero opaco.'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; N = 'EnableTransparency'; V = 0; M = $false }
     animaciones       = @{ G = 'Efectos visuales'; T = 'Ventanas sin animación al minimizar y maximizar'; D = 'Se siente más ágil en equipos lentos. Se aplica al cerrar sesión.'; K = 'HKCU:\Control Panel\Desktop\WindowMetrics'; N = 'MinAnimate'; V = '0'; M = $false }
 }
 
 # Programas de inicio que casi nunca hace falta que arranquen solos
 $NoEsencial = '(?i)spotify|steam|epic|discord|skype|teams|zoom|utorrent|bittorrent|ccleaner|adobe.*(updat|arm|gc)|acrobat|itunes|ituneshelper|ipod|cortana|edge.*autolaunch|msedge|origin|eadm|ea desktop|battle\.net|ubisoft|riot|ganalytics|opera|brave|googleupdate|dropbox|whatsapp|telegram|lghub|razer|nahimic|wallpaper'
+
+# Apps que vienen con Windows y casi nadie usa. Solo se muestran las que están instaladas.
+$AppsPre = [ordered]@{
+    'Microsoft.BingNews' = 'Noticias'; 'Microsoft.BingWeather' = 'El Tiempo'; 'Microsoft.BingSearch' = 'Búsqueda de Bing'
+    'Microsoft.Getstarted' = 'Recomendaciones (Consejos)'; 'Microsoft.GetHelp' = 'Obtener ayuda'; 'Microsoft.WindowsFeedbackHub' = 'Centro de opiniones'
+    'Microsoft.MicrosoftSolitaireCollection' = 'Microsoft Solitaire Collection (con publicidad)'; 'Microsoft.MicrosoftOfficeHub' = 'Microsoft 365 (acceso a Office)'
+    'Clipchamp.Clipchamp' = 'Clipchamp (editor de video)'; 'Microsoft.People' = 'Contactos'; 'Microsoft.WindowsMaps' = 'Mapas'; 'Microsoft.Todos' = 'Microsoft To Do'
+    'Microsoft.PowerAutomateDesktop' = 'Power Automate'; 'MicrosoftCorporationII.MicrosoftFamily' = 'Microsoft Family'; 'Microsoft.MixedReality.Portal' = 'Portal de realidad mixta'
+    'Microsoft.Microsoft3DViewer' = 'Visor 3D'; 'Microsoft.MSPaint' = 'Paint 3D'; 'Microsoft.ZuneVideo' = 'Películas y TV'; 'Microsoft.SkypeApp' = 'Skype (cerró en 2025)'
+    'Microsoft.549981C3F5F10' = 'Cortana'; 'MicrosoftTeams' = 'Teams (personal)'; 'Microsoft.Windows.DevHome' = 'Dev Home'; 'Microsoft.Copilot' = 'Copilot'
+}
+# Apps de terceros que Windows instala como promoción
+$AppsPromo = '(?i)king\.com|CandyCrush|BubbleWitch|Disney|TikTok|Facebook|Instagram|LinkedIn|AmazonPrimeVideo|McAfee|Twitter|Hulu|Royal ?Revolt|MarchofEmpires|HiddenCity|Booking'
+
+# Servicios que solo buscan actualizaciones: pasan a "manual" (siguen actualizando cuando el programa los llama)
+$Actualizadores = '^(?i)(gupdate|gupdatem|GoogleUpdaterService.*|GoogleUpdaterInternalService.*|edgeupdate|edgeupdatem|MozillaMaintenance|AdobeARMservice|AGSService|AGMService|brave|bravem|BraveUpdate.*|dbupdate|dbupdatem|ZoomCptService|CCleanerPerformanceOptimizerService)$'
+
+$ArchivoMedicion = Join-Path $TallerDatos 'optimizar_medicion.json'
+function Get-Medicion {
+    $os = Get-CimInstance Win32_OperatingSystem
+    $boot = $null; $bootFecha = $null
+    try {
+        $ev = Get-WinEvent -LogName 'Microsoft-Windows-Diagnostics-Performance/Operational' -FilterXPath '*[System[EventID=100]]' -MaxEvents 1 -ErrorAction Stop
+        $x = [xml]$ev.ToXml()
+        $bt = ($x.Event.EventData.Data | Where-Object { $_.Name -eq 'BootTime' } | Select-Object -First 1).'#text'
+        if ($bt) { $boot = [int]$bt; $bootFecha = $ev.TimeCreated.ToString('s') }
+    } catch {}
+    [pscustomobject]@{
+        Fecha = (Get-Date).ToString('s'); Encendida = $os.LastBootUpTime.ToString('s')
+        ArranqueMs = $boot; ArranqueFecha = $bootFecha
+        RamMB = [math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1KB)
+        Procesos = @(Get-Process).Count
+        Inicio = @(Get-ProgramasInicio | Where-Object { $_.Habilitado }).Count
+    }
+}
+function Get-MedicionGuardada {
+    if (Test-Path $ArchivoMedicion) { try { return (Get-Content $ArchivoMedicion -Raw -Encoding UTF8 | ConvertFrom-Json) } catch {} }
+    return $null
+}
 
 function Get-Cambios {
     if (Test-Path $ArchivoCambios) { try { $j = Get-Content $ArchivoCambios -Raw -Encoding UTF8 | ConvertFrom-Json; return @($j | ForEach-Object { $_ }) } catch {} }
@@ -83,7 +129,24 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'deshacer' -Grupo 'Deshacer' -Titulo "Volver atrás los $($prev.Count) cambio(s) que hizo Taller PC" -Detalle ("Hechos el {0}. Si marcás esto, se restaura todo como estaba antes." -f ($prev | Select-Object -Last 1).Fecha) -Marcado $false
     }
 
-    Paso 'Revisando los programas que arrancan con Windows' 3
+    $antes = Get-MedicionGuardada
+    if ($antes) {
+        $ahora = Get-Medicion
+        if ([datetime]$ahora.Encendida -gt [datetime]$antes.Fecha) {
+            if ($antes.ArranqueMs -and $ahora.ArranqueMs -and $ahora.ArranqueFecha -and [datetime]$ahora.ArranqueFecha -gt [datetime]$antes.Fecha) {
+                Add-Item -Id 'info:ad_arranque' -Grupo 'Antes y después' -Titulo ("Arranque de Windows: {0} s antes, {1} s ahora" -f [math]::Round($antes.ArranqueMs / 1000), [math]::Round($ahora.ArranqueMs / 1000)) -Detalle 'Lo mide Windows en cada reinicio, desde que prende hasta que el escritorio responde.'
+            } else {
+                Add-Item -Id 'info:ad_arranque' -Grupo 'Antes y después' -Titulo 'Arranque: todavía sin medición nueva' -Detalle 'Windows lo mide al usar Reiniciar (con Apagar no siempre lo hace). Reiniciá y volvé a esta pantalla.'
+            }
+            Add-Item -Id 'info:ad_inicio' -Grupo 'Antes y después' -Titulo ("Programas que arrancan solos: {0} antes, {1} ahora" -f $antes.Inicio, $ahora.Inicio)
+            Add-Item -Id 'info:ad_ram' -Grupo 'Antes y después' -Titulo ("RAM en uso: {0:N1} GB antes, {1:N1} GB ahora" -f ($antes.RamMB / 1024), ($ahora.RamMB / 1024)) -Detalle 'Aproximado: depende de lo que tengas abierto en cada momento.'
+            Add-Item -Id 'info:ad_proc' -Grupo 'Antes y después' -Titulo ("Procesos corriendo: {0} antes, {1} ahora" -f $antes.Procesos, $ahora.Procesos) -Detalle 'Aproximado, igual que la RAM.'
+        } else {
+            Add-Item -Id 'info:ad_pend' -Grupo 'Antes y después' -Titulo 'Reiniciá la PC para ver el antes y después' -Detalle 'Usá Reiniciar (no Apagar): así Windows mide el arranque. Después volvé a Optimizar y vas a ver la diferencia en el arranque, la RAM y los procesos.'
+        }
+    }
+
+    Paso 'Revisando los programas que arrancan con Windows' 5
     foreach ($p in (Get-ProgramasInicio)) {
         if (-not $p.Habilitado) { continue }
         $marcar = $p.Nombre -match $NoEsencial -or $p.Comando -match $NoEsencial
@@ -93,7 +156,26 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id "inicio:$($p.Apr)|$($p.Nombre)" -Grupo 'Programas que arrancan con Windows' -Titulo $p.Nombre -Detalle ("{0} · {1}{2}" -f $p.Ambito, $cmdCorto, $(if ($esSeg) { ' · Conviene dejarlo (driver o seguridad).' } elseif ($marcar) { ' · Se puede abrir a mano cuando lo uses.' } else { '' })) -Marcado $marcar
     }
 
-    Paso 'Revisando ajustes de Windows' 3
+    Paso 'Revisando actualizadores que quedan corriendo de fondo' 5
+    foreach ($s in @(Get-CimInstance Win32_Service | Where-Object { $_.Name -match $Actualizadores -and $_.StartMode -eq 'Auto' })) {
+        Add-Item -Id "svcupd:$($s.Name)" -Grupo 'Actualizadores en segundo plano' -Titulo $s.DisplayName -Detalle 'Pasa a "manual": el programa se sigue actualizando cuando lo abrís o con su tarea programada, pero el servicio no queda corriendo todo el tiempo.' -Marcado $true
+    }
+
+    Paso 'Revisando apps que vienen con Windows' 5
+    $instaladas = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' })
+    $vistas = @{}
+    foreach ($a in $instaladas) {
+        if ($vistas.ContainsKey($a.Name)) { continue }
+        $nom = $null; $promo = $false
+        if ($AppsPre.Contains($a.Name)) { $nom = $AppsPre[$a.Name] }
+        elseif ($a.Name -match $AppsPromo) { $nom = ($a.Name -split '\.')[-1]; $promo = $true }
+        if (-not $nom) { continue }
+        $vistas[$a.Name] = $true
+        $det = if ($promo) { 'App de promoción que vino con Windows.' } else { 'Vino con Windows.' }
+        Add-Item -Id "appx:$($a.Name)" -Grupo 'Apps que vienen con Windows' -Titulo "Quitar $nom" -Detalle "$det Si la necesitás, se vuelve a instalar gratis desde la Microsoft Store." -Marcado ($a.Name -match '(?i)king\.com|CandyCrush|BubbleWitch')
+    }
+
+    Paso 'Revisando ajustes de Windows' 5
     foreach ($k in $Ajustes.Keys) {
         $a = $Ajustes[$k]
         $actual = (Get-ItemProperty $a.K -Name $a.N -ErrorAction SilentlyContinue).($a.N)
@@ -133,6 +215,17 @@ if ('deshacer' -in $Ids) {
     Write-TallerLog 'Optimizar' "Deshacer: $ok de $($prev.Count)"
 }
 
+# Medición "antes" (si ya hay una sin reiniciar, se conserva la original)
+if ('deshacer' -in $Ids) { Remove-Item $ArchivoMedicion -Force -ErrorAction SilentlyContinue }
+elseif ($Ids.Count) {
+    $previa = Get-MedicionGuardada
+    $os = Get-CimInstance Win32_OperatingSystem
+    if (-not $previa -or $os.LastBootUpTime -gt [datetime]$previa.Fecha) {
+        [IO.File]::WriteAllText($ArchivoMedicion, (Get-Medicion | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($true)))
+    }
+}
+$quitadas = New-Object System.Collections.Generic.List[string]
+
 foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
     $tipo, $dato = $id -split ':', 2
     try {
@@ -151,12 +244,26 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
         } elseif ($tipo -eq 'reg') {
             $a = $Ajustes[$dato]
             Paso $a.T $total
-            if (-not (Test-Path $a.K)) { New-Item -Path $a.K -Force | Out-Null }
-            $antes = (Get-ItemProperty $a.K -Name $a.N -ErrorAction SilentlyContinue).($a.N)
-            if ($a.V -is [string]) { Set-ItemProperty -Path $a.K -Name $a.N -Value $a.V -Type String -ErrorAction Stop }
-            else { Set-ItemProperty -Path $a.K -Name $a.N -Value $a.V -Type DWord -ErrorAction Stop }
-            $cambios.Add([pscustomobject]@{ Fecha = $ahora; Tipo = 'reg'; Clave = $a.K; Nombre = $a.N; Antes = $antes })
+            foreach ($v in @(@{ K = $a.K; N = $a.N; V = $a.V }) + @($a.Extra | Where-Object { $_ })) {
+                if (-not (Test-Path $v.K)) { New-Item -Path $v.K -Force | Out-Null }
+                $antes = (Get-ItemProperty $v.K -Name $v.N -ErrorAction SilentlyContinue).($v.N)
+                if ($v.V -is [string]) { Set-ItemProperty -Path $v.K -Name $v.N -Value $v.V -Type String -ErrorAction Stop }
+                else { Set-ItemProperty -Path $v.K -Name $v.N -Value $v.V -Type DWord -ErrorAction Stop }
+                $cambios.Add([pscustomobject]@{ Fecha = $ahora; Tipo = 'reg'; Clave = $v.K; Nombre = $v.N; Antes = $antes })
+            }
             $res.Add("Listo: $($a.T)")
+        } elseif ($tipo -eq 'svcupd') {
+            Paso "Actualizador a manual: $dato" $total
+            $k = "HKLM:\SYSTEM\CurrentControlSet\Services\$dato"
+            $antes = (Get-ItemProperty $k -Name Start -ErrorAction Stop).Start
+            Set-ItemProperty -Path $k -Name Start -Value 3 -Type DWord -ErrorAction Stop
+            $cambios.Add([pscustomobject]@{ Fecha = $ahora; Tipo = 'reg'; Clave = $k; Nombre = 'Start'; Antes = $antes })
+            $res.Add("Ya no queda corriendo de fondo: $dato")
+        } elseif ($tipo -eq 'appx') {
+            Paso "Quitando la app $dato" $total
+            $pk = @(Get-AppxPackage -Name $dato -ErrorAction SilentlyContinue)
+            foreach ($x in $pk) { Remove-AppxPackage -Package $x.PackageFullName -ErrorAction Stop }
+            $quitadas.Add($dato)
         }
         Write-TallerLog 'Optimizar' "OK: $id"
     } catch {
@@ -165,6 +272,7 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
     }
 }
 
+if ($quitadas.Count) { $res.Add("Apps quitadas: $($quitadas.Count). Si alguna te hace falta, está gratis en la Microsoft Store.") }
 if ($cambios.Count) {
     $todos = New-Object System.Collections.Generic.List[object]
     if ('deshacer' -notin $Ids) { foreach ($c in (Get-Cambios)) { $todos.Add($c) } }
@@ -173,5 +281,5 @@ if ($cambios.Count) {
     $res.Add('Todo quedó anotado: si querés volver atrás, analizá de nuevo y marcá "Deshacer".')
 }
 $txt = ($res.ToArray()) -join "`n"
-if ($Ids | Where-Object { $_ -like 'reg:*' }) { $txt += "`nAlgunos ajustes visuales se notan después de cerrar sesión o reiniciar." }
+if ($Ids | Where-Object { $_ -ne 'deshacer' }) { $txt += "`nReiniciá la PC (Reiniciar, no Apagar) y volvé a Optimizar para ver el antes y después: arranque, RAM y procesos." }
 Set-Resumen -Titulo 'Optimización terminada' -Texto $txt

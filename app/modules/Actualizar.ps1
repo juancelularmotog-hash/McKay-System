@@ -2,11 +2,15 @@
 <#
     TALLER PC - Módulo Actualizar
     -----------------------------
-    Analizar: programas con versión nueva (winget, incluye Visual C++ y .NET)
-              y firmas de Microsoft Defender. Windows Update no se toca: de eso
-              ya se encarga Windows solo.
+    Analizar: programas con fallas de seguridad conocidas o sin soporte,
+              componentes que algún programa pidió y no están (Visual C++, .NET,
+              WebView2: solo si hay evidencia de que faltan), programas con
+              versión nueva (winget), firmas de Defender y la opción de volver a
+              la versión anterior de lo que se actualizó. Windows Update no se
+              toca: de eso ya se encarga Windows solo.
     Ejecutar: instala solo lo marcado. Lo que desmarcás queda recordado y la
-              próxima vez aparece sin marcar.
+              próxima vez aparece sin marcar. Cada actualización queda anotada
+              (versiones.json) para poder volver atrás.
     Consola:  .\Actualizar.ps1            (solo muestra la lista)
               .\Actualizar.ps1 -Modo Ejecutar -Ids 'winget:Google.Chrome','defender'
 #>
@@ -26,13 +30,149 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 
 $winget = Get-WingetPath
 $config = Get-Config
+$ArchivoVersiones = Join-Path $TallerDatos 'versiones.json'
+
+# Programas con fallas de seguridad conocidas: versión mínima segura y su id de winget
+$Inseguros = @(
+    @{ P = '^WinRAR\b'; Min = '7.13'; W = 'RARLab.WinRAR'; D = 'Las versiones anteriores a la 7.13 tienen una falla que ya se usó para meter virus dentro de archivos .rar.' }
+    @{ P = '^7-Zip\b'; Min = '25.01'; W = '7zip.7zip'; D = 'Las versiones anteriores a la 25.01 tienen fallas que se aprovechan con archivos comprimidos armados a propósito.' }
+    @{ P = '^VLC media player'; Min = '3.0.21'; W = 'VideoLAN.VLC'; D = 'Las versiones anteriores a la 3.0.21 tienen una falla que se aprovecha con videos armados a propósito.' }
+)
+# Programas que ya no reciben parches de nadie
+$SinSoporte = @(
+    @{ P = '^Adobe Flash Player'; D = 'Adobe lo dio de baja en 2020: ya no funciona en ningún lado y no recibe parches.'; M = $true }
+    @{ P = '^Adobe Shockwave'; D = 'Sin soporte desde 2019.'; M = $true }
+    @{ P = '^Microsoft Silverlight'; D = 'Sin soporte desde 2021.'; M = $true }
+    @{ P = '^QuickTime\b'; D = 'Apple lo abandonó en Windows en 2016 y tiene fallas que nunca se corrigieron.'; M = $true }
+    @{ P = '^Java(\(TM\))?\s+[67]\b'; D = 'Java 6 y 7 ya no reciben parches de seguridad.'; M = $true }
+    @{ P = '^Adobe (Reader|Acrobat Reader|Acrobat) (X|XI|9|8|7)\b'; D = 'Hace años que no recibe parches. Conviene la versión actual de Adobe Acrobat Reader u otro lector de PDF.'; M = $false }
+    @{ P = '^Skype(\s+version|\s+\d|™|$)'; D = 'Microsoft cerró Skype en mayo de 2025: ya no funciona.'; M = $false }
+    @{ P = '^Python (2\.|3\.[0-9]\.|3\.[0-9] )'; D = 'Esta versión de Python ya no recibe parches. Si no programás, seguramente la instaló otro programa que quizás la siga usando.'; M = $false }
+)
+$OfficeViejo = '^Microsoft Office\b.*\b(2010|2013|2016|2019)\b'
+
+# Componentes que piden los programas: qué archivo falta => paquete de winget
+function Get-ComponentesFaltantes {
+    $res = @{}
+    $desde = (Get-Date).AddDays(-30)
+    $eventos = @()
+    $eventos += @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1023, 1026; StartTime = $desde } -MaxEvents 400 -ErrorAction SilentlyContinue)
+    $eventos += @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'SideBySide'; StartTime = $desde } -MaxEvents 100 -ErrorAction SilentlyContinue)
+    $eventos += @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 26; StartTime = $desde } -MaxEvents 100 -ErrorAction SilentlyContinue)
+    $vc = @{ '140' = '2015+'; '120' = '2013'; '110' = '2012'; '100' = '2010' }
+    foreach ($e in $eventos) {
+        $m = "$($e.Message)"
+        if (-not $m) { continue }
+        # Programa de .NET que no encuentra su versión de .NET
+        if ($m -match "(Microsoft\.(WindowsDesktop|NETCore|AspNetCore)\.App)'?,\s*version\s*'?(\d+)\.\d+[^\(]*\((x64|x86|arm64)\)") {
+            $fam = @{ 'Microsoft.WindowsDesktop.App' = 'DesktopRuntime'; 'Microsoft.NETCore.App' = 'Runtime'; 'Microsoft.AspNetCore.App' = 'AspNetCore' }[$matches[1]]
+            $id = "Microsoft.DotNet.$fam.$($matches[3])"
+            $res["$id|$($matches[4])"] = [pscustomobject]@{ W = $id; Arq = $matches[4]; T = ".NET $($matches[3]) ($($matches[4]))"; Ev = 'Un programa no abrió porque le falta esta versión de .NET.' }
+            continue
+        }
+        # Visual C++ viejo (2005/2008) por SideBySide
+        if ($e.ProviderName -eq 'SideBySide' -and $m -match 'Microsoft\.VC(80|90)\.') {
+            $anio = if ($matches[1] -eq '80') { '2005' } else { '2008' }
+            $arq = if ($m -match 'processorArchitecture="?(amd64|x86)') { if ($matches[1] -eq 'amd64') { 'x64' } else { 'x86' } } else { 'x86' }
+            $res["vc$anio|$arq"] = [pscustomobject]@{ W = "Microsoft.VCRedist.$anio.$arq"; Arq = ''; T = "Visual C++ $anio ($arq)"; Ev = 'Un programa no abrió porque le falta este componente.' }
+            continue
+        }
+        # Archivos de Visual C++ que faltan o fallan (MSVCP140.dll, VCRUNTIME140.dll, MSVCR120.dll...)
+        if ($m -match '(?i)\b(msvcp|vcruntime|msvcr|mfc|vcomp|concrt)(140|120|110|100)(_\d)?\.dll') {
+            $ver = $vc[$matches[2]]
+            $arq = if ($m -match '(?i)\\syswow64\\|\(x86\)') { 'x86' } else { 'x64' }
+            $res["vc$ver|$arq"] = [pscustomobject]@{ W = "Microsoft.VCRedist.$ver.$arq"; Arq = ''; T = "Visual C++ $($ver -replace '\+', '-2022') ($arq)"; Ev = $(if ($e.Id -eq 1000) { 'Un programa se cerró con un error en este componente.' } else { 'Un programa avisó que le falta este componente.' }) }
+        }
+    }
+    $res.Values
+}
+
+function Test-VCInstalado { param([string]$Arq)
+    $k = if ($Arq -eq 'x64') { 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64' } else { 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\X86' }
+    return ((Get-ItemProperty $k -ErrorAction SilentlyContinue).Installed -eq 1)
+}
+
+# Versión instalada según winget (para poder volver atrás después)
+function Get-VersionInstalada { param([string]$Id)
+    [void](Invoke-Externo $winget "list --id `"$Id`" --exact --accept-source-agreements --disable-interactivity" -Silencioso)
+    $lineas = $script:SalidaExterna.ToArray()
+    for ($i = 1; $i -lt $lineas.Count - 1; $i++) {
+        if ($lineas[$i] -notmatch '^-{10,}') { continue }
+        $cols = @([regex]::Matches($lineas[$i - 1], '(?<=^|\s)\S+') | ForEach-Object { $_.Index })
+        $fila = $lineas[$i + 1]
+        if ($fila.Length -gt $cols[1]) { $script:NombreWinget = $fila.Substring(0, $cols[1]).Trim() }
+        if ($cols.Count -lt 3 -or $fila.Length -le $cols[2]) { return $null }
+        $fin = if ($cols.Count -gt 3) { [math]::Min($cols[3], $fila.Length) } else { $fila.Length }
+        $v = $fila.Substring($cols[2], $fin - $cols[2]).Trim()
+        if ($v -match '^\d' -and $v -notmatch '…') { return $v }
+        return $null
+    }
+    return $null
+}
+function Get-Versiones {
+    if (Test-Path $ArchivoVersiones) { try { return @(Get-Content $ArchivoVersiones -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch {} }
+    return @()
+}
+function Save-Versiones { param($Lista)
+    [IO.File]::WriteAllText($ArchivoVersiones, (ConvertTo-Json @($Lista) -Depth 3), (New-Object System.Text.UTF8Encoding($true)))
+}
+
 
 if ($Modo -eq 'Analizar') {
-    # 1. Programas
-    Paso 'Buscando programas con versión nueva (winget)' 2
+    $pasos = 4
+    # 1. Programas con fallas de seguridad o sin soporte
+    Paso 'Buscando programas inseguros o sin soporte' $pasos
+    $instalados = @(Get-ProgramasInstalados)
+    $yaVistos = @{}
+    foreach ($p in $instalados) {
+        foreach ($r in $Inseguros) {
+            if ($p.Nombre -notmatch $r.P -or $yaVistos.ContainsKey($r.W)) { continue }
+            $v = ConvertTo-Version $p.Version
+            if ($v -and $v -lt [version]$r.Min) {
+                $yaVistos[$r.W] = $true
+                Add-Item -Id "fix:$($r.W)" -Grupo 'Con fallas de seguridad conocidas' -Titulo "Actualizar $($p.Nombre)" -Detalle ("Tenés la {0}. {1}" -f $p.Version, $r.D) -Marcado ([bool]$winget)
+            }
+        }
+        foreach ($r in $SinSoporte) {
+            if ($p.Nombre -match $r.P) {
+                Add-Item -Id "quitar:$($p.Clave)" -Grupo 'Sin soporte: conviene desinstalarlos' -Titulo "Desinstalar $($p.Nombre)" -Detalle $r.D -Marcado $r.M
+                break
+            }
+        }
+        if ($p.Nombre -match $OfficeViejo -and -not $yaVistos.ContainsKey('office')) {
+            $yaVistos['office'] = $true
+            Add-Item -Id 'info:office' -Grupo 'Sin soporte: conviene desinstalarlos' -Titulo "$($p.Nombre) ya no recibe parches" -Detalle 'Microsoft dejó de corregir fallas de seguridad de Office 2010, 2013, 2016 y 2019 (los últimos en octubre de 2025). Sigue andando, pero conviene pasar a una versión actual o a LibreOffice (está en Instalar apps).'
+        }
+    }
+
+    # 2. Componentes que algún programa pidió y no están
+    Paso 'Buscando componentes que faltan (Visual C++, .NET, WebView2)' $pasos
+    $faltan = @(Get-ComponentesFaltantes)
+    foreach ($c in $faltan) {
+        $esVC14 = $c.W -like 'Microsoft.VCRedist.2015+*'
+        $hay = $esVC14 -and (Test-VCInstalado ($c.W.Split('.')[-1]))
+        $tit = if ($hay) { "Reparar $($c.T)" } else { "Instalar $($c.T)" }
+        $det = if ($hay) { "$($c.Ev) Está instalado pero puede estar dañado: se reinstala encima." } else { $c.Ev }
+        Add-Item -Id ("comp:{0}|{1}|{2}" -f $c.W, $c.Arq, [int]$hay) -Grupo 'Componentes que pidió un programa' -Titulo $tit -Detalle $det -Marcado ([bool]$winget)
+    }
+    $es64 = [Environment]::Is64BitOperatingSystem
+    foreach ($arq in @(@('x86') + @($(if ($es64) { 'x64' })))) {
+        if (-not $arq) { continue }
+        if (-not (Test-VCInstalado $arq) -and -not @($faltan | Where-Object { $_.W -eq "Microsoft.VCRedist.2015+.$arq" }).Count) {
+            Add-Item -Id "comp:Microsoft.VCRedist.2015+.$arq||0" -Grupo 'Componentes que pidió un programa' -Titulo "Visual C++ 2015-2022 ($arq) no está instalado" -Detalle 'Ningún programa lo pidió todavía, por eso queda sin marcar. Instalalo si algún programa no abre y avisa que falta MSVCP140.dll o VCRUNTIME140.dll.' -Marcado $false
+        }
+    }
+    $wv = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    $hayWV = (Get-ItemProperty "HKLM:\$wv" -ErrorAction SilentlyContinue).pv -or (Get-ItemProperty ('HKCU:\' + ($wv -replace 'WOW6432Node\\', '')) -ErrorAction SilentlyContinue).pv
+    if (-not $hayWV) {
+        Add-Item -Id 'comp:Microsoft.EdgeWebView2Runtime||0' -Grupo 'Componentes que pidió un programa' -Titulo 'WebView2 no está instalado' -Detalle 'Lo usan Teams, el nuevo Outlook y muchas apps para mostrar su contenido. Queda sin marcar: instalalo si alguna app abre en blanco.' -Marcado $false
+    }
+
+    # 3. Programas con versión nueva
+    Paso 'Buscando programas con versión nueva (winget)' $pasos
     if ($winget) {
         $excl = @($config.ExcluidosWinget)
-        $lista = @(Get-WingetActualizaciones $winget)
+        $lista = @(Get-WingetActualizaciones $winget | Where-Object { -not $yaVistos.ContainsKey($_.Id) })
         foreach ($a in $lista) {
             $marcar = $a.Id -notin $excl
             $det = if ($a.Version -match 'Unknown|Desconocid|^<') { "Versión instalada desconocida → $($a.Disponible)" } else { "$($a.Version) → $($a.Disponible)" }
@@ -45,12 +185,20 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'link:winget' -Grupo 'Programas' -Titulo 'Instalar winget (Instalador de aplicación)' -Detalle 'Hace falta para actualizar programas. Se instala gratis desde la Microsoft Store.' -Url 'ms-windows-store://pdp/?productid=9NBLGGH4NNS1' -Marcado $false
     }
 
-    # 3. Defender
-    Paso 'Revisando las firmas de Microsoft Defender' 2
+    # 4. Defender y volver atrás
+    Paso 'Revisando las firmas de Microsoft Defender' $pasos
     $mp = $null; try { $mp = Get-MpComputerStatus -ErrorAction Stop } catch {}
     if ($mp) {
         $edad = [math]::Round(((Get-Date) - $mp.AntivirusSignatureLastUpdated).TotalHours)
         Add-Item -Id 'defender' -Grupo 'Seguridad' -Titulo 'Firmas de Microsoft Defender' -Detalle ("Última actualización hace {0} horas" -f $edad) -Marcado ($edad -ge 12)
+    }
+    if ($winget) {
+        $hace = (Get-Date).AddDays(-60)
+        $ult = @{}
+        foreach ($r in (Get-Versiones)) { try { if ([datetime]$r.Fecha -ge $hace) { $ult[$r.Id] = $r } } catch {} }
+        foreach ($r in $ult.Values) {
+            Add-Item -Id "volver:$($r.Id)|$($r.Antes)" -Grupo 'Volver a la versión anterior' -Titulo ("{0}: volver de la {1} a la {2}" -f $r.Nombre, $r.Despues, $r.Antes) -Detalle ("Se actualizó el {0:dd/MM/yyyy}. Marcalo solo si la versión nueva te trae problemas; después Taller PC no lo vuelve a actualizar hasta que lo marques de nuevo." -f [datetime]$r.Fecha) -Marcado $false
+        }
     }
     Publish-Items
     Write-TallerLog 'Actualizar' ("Análisis: {0} ítem(s)" -f $Items.Count)
@@ -58,7 +206,7 @@ if ($Modo -eq 'Analizar') {
 }
 
 # ===================== EJECUTAR =====================
-$total = @($Ids | Where-Object { $_ -like 'winget:*' }).Count + [int]('defender' -in $Ids) + 1
+$total = @($Ids | Where-Object { $_ -notlike 'info:*' }).Count + 1
 $ok = 0; $mal = 0; $reinicio = $false
 
 # Recordar lo que el usuario desmarcó (y olvidar lo que volvió a marcar)
@@ -66,19 +214,79 @@ $excl = @(@($config.ExcluidosWinget) + @($Desmarcados | Where-Object { $_ -like 
 $config | Add-Member -NotePropertyName ExcluidosWinget -NotePropertyValue $excl -Force
 Save-Config $config
 
-Paso 'Creando punto de restauración' $total
-[void](New-PuntoRestauracion 'Taller PC - antes de actualizar')
+if (@($Ids | Where-Object { $_ -ne 'defender' -and $_ -notlike 'info:*' }).Count) {
+    Paso 'Creando punto de restauración' $total
+    [void](New-PuntoRestauracion 'Taller PC - antes de actualizar')
+}
 
-foreach ($id in ($Ids | Where-Object { $_ -like 'winget:*' })) {
-    $pkg = $id.Substring(7)
+$wargs = '--exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity'
+$versiones = New-Object System.Collections.Generic.List[object]
+foreach ($v in (Get-Versiones)) { $versiones.Add($v) }
+
+# 0 = OK; -1978335189 = ya está al día; 3010 / 1641 / -1978335215 = OK pero pide reiniciar
+function Resultado { param([int]$Code, [string]$Que)
+    if ($Code -in 0, -1978335189) { $script:ok++; Log "   Listo: $Que" 'Green'; return $true }
+    if ($Code -in 3010, 1641, -1978335215) { $script:ok++; $script:reinicio = $true; Log "   Listo (pide reiniciar): $Que" 'Green'; return $true }
+    $script:mal++; Log ("   No se pudo: {0} (código {1})." -f $Que, $Code) 'Red'; return $false
+}
+
+# 1. Sin soporte: se desinstalan con su propio desinstalador
+if (@($Ids | Where-Object { $_ -like 'quitar:*' }).Count) { $instalados = @(Get-ProgramasInstalados) }
+foreach ($id in ($Ids | Where-Object { $_ -like 'quitar:*' })) {
+    $p = $instalados | Where-Object { $_.Clave -eq $id.Substring(7) } | Select-Object -First 1
+    if (-not $p) { continue }
+    Paso "Desinstalando $($p.Nombre)" $total
+    if (Uninstall-Programa $p) { $ok++; Log '   Desinstalado.' 'Green' } else { $mal++; Log '   Sigue instalado (¿se canceló en su ventana?).' 'Yellow' }
+    Write-TallerLog 'Actualizar' "Sin soporte, desinstalar $($p.Nombre)"
+}
+
+# 2. Componentes que faltan o están dañados
+foreach ($id in ($Ids | Where-Object { $_ -like 'comp:*' })) {
+    $pkg, $arq, $forzar = $id.Substring(5) -split '\|'
+    Paso "Instalando $pkg" $total
+    $extra = ''
+    if ($arq) { $extra += " --architecture $arq" }
+    if ($forzar -eq '1') { $extra += ' --force' }
+    [void](Resultado (Invoke-Externo $winget "install --id `"$pkg`" $wargs$extra") $pkg)
+    Write-TallerLog 'Actualizar' "Componente $pkg"
+}
+
+# 3. Actualizaciones (las de seguridad primero), anotando la versión anterior
+foreach ($id in @(@($Ids | Where-Object { $_ -like 'fix:*' }) + @($Ids | Where-Object { $_ -like 'winget:*' }))) {
+    $pkg = ($id -split ':', 2)[1]
     Paso "Actualizando $pkg" $total
-    $code = Invoke-Externo $winget "upgrade --id `"$pkg`" --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"
-    # 0 = OK; -1978335189 = ya está actualizado; -1978335215 / 3010 = OK con reinicio
-    if ($code -in 0, -1978335189) { $ok++; Log "   Listo: $pkg" 'Green' }
-    elseif ($code -in 3010, 1641, -1978335215) { $ok++; $reinicio = $true; Log "   Listo (pide reiniciar): $pkg" 'Green' }
-    else { $mal++; Log ("   No se pudo actualizar {0} (código {1})." -f $pkg, $code) 'Red' }
+    $script:NombreWinget = ''
+    $antes = Get-VersionInstalada $pkg
+    $nom = if ($script:NombreWinget) { $script:NombreWinget } else { $pkg }
+    $code = Invoke-Externo $winget "upgrade --id `"$pkg`" $wargs"
+    if ($id -like 'fix:*' -and $code -notin 0, -1978335189, 3010, 1641, -1978335215) {
+        Log '   winget no lo reconoce como instalado: se instala la versión nueva encima.'
+        $code = Invoke-Externo $winget "install --id `"$pkg`" $wargs"
+    }
+    if (Resultado $code $pkg) {
+        $despues = Get-VersionInstalada $pkg
+        if ($antes -and $despues -and $antes -ne $despues) {
+            $versiones.Add([pscustomobject]@{ Id = $pkg; Nombre = $nom; Antes = $antes; Despues = $despues; Fecha = (Get-Date).ToString('s') })
+        }
+    }
     Write-TallerLog 'Actualizar' ("{0}: código {1}" -f $pkg, $code)
 }
+
+# 4. Volver a la versión anterior
+foreach ($id in ($Ids | Where-Object { $_ -like 'volver:*' })) {
+    $pkg, $ver = $id.Substring(7) -split '\|', 2
+    Paso "Volviendo $pkg a la versión $ver" $total
+    $code = Invoke-Externo $winget "install --id `"$pkg`" --version `"$ver`" --force $wargs"
+    if (Resultado $code "$pkg $ver") {
+        $excl = @(@($config.ExcluidosWinget) + $pkg | Select-Object -Unique)
+        $config | Add-Member -NotePropertyName ExcluidosWinget -NotePropertyValue $excl -Force
+        Save-Config $config
+        foreach ($r in @($versiones | Where-Object { $_.Id -eq $pkg })) { [void]$versiones.Remove($r) }
+        Log '   Queda sin marcar en las próximas actualizaciones.'
+    } else { Log '   Puede que esa versión ya no esté disponible en winget.' 'Yellow' }
+}
+$hace = (Get-Date).AddDays(-60)
+Save-Versiones @($versiones | Where-Object { try { [datetime]$_.Fecha -ge $hace } catch { $false } })
 
 if ('defender' -in $Ids) {
     Paso 'Actualizando firmas de Defender' $total

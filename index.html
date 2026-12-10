@@ -95,7 +95,7 @@ nav a.l:hover{color:#fff}
       <a class="btn" href="https://github.com/juancelularmotog-hash/taller-pc"><svg class="i"><use href="#i-git"/></svg>Ver el código</a>
     </div>
     <div class="cmd"><code id="one"><b>irm</b> https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 <b>| iex</b></code><button type="button" id="cp"><svg class="i"><use href="#i-copy"/></svg>Copiar</button></div>
-    <div class="req">O pegá este comando en PowerShell: descarga, instala y abre la app. Windows 10 y 11, versión 1.5.</div>
+    <div class="req">O pegá este comando en PowerShell: descarga, instala y abre la app. Windows 10 y 11, versión 1.6.</div>
   </div>
 
 <style>
@@ -170,7 +170,7 @@ nav a.l:hover{color:#fff}
 <section class="band" id="modulos">
   <div class="in">
     <h2>Todo en un solo programa</h2>
-    <p class="lead">Cada módulo hace una cosa y la hace a fondo. Los de análisis solo leen; los que cambian algo muestran antes la lista exacta y esperan tu confirmación. La versión 1.5 suma el candado de carpetas personales y la limpieza de drivers viejos.</p>
+    <p class="lead">Cada módulo hace una cosa y la hace a fondo. Los de análisis solo leen; los que cambian algo muestran antes la lista exacta y esperan tu confirmación. La versión 1.6 suma el candado de carpetas personales y la limpieza de drivers viejos.</p>
     <div id="grps"></div>
   </div>
 </section>
@@ -309,9 +309,10 @@ const grps=[
   ["gauge","Rendimiento","Prueba de velocidad de procesador, RAM y disco, temperatura y arranque. Detecta RAM sin DOCP/XMP, planes de energía y discos sin TRIM.",1,1],
   ["shield","Seguridad","Defender, firewall, exclusiones raras, programas que arrancan solos sin firma, extensiones del navegador, proxy y archivo hosts.",1,1]]],
  ["Mantener",[
-  ["sync","Actualizar programas","Tus programas con winget (Chrome, Discord, Visual C++, .NET, Java...) y las firmas de Defender. Elegís qué actualizar; lo que desmarcás queda recordado.",0,1],
-  ["broom","Limpiar","Solo cosas de Windows y drivers: temporales, registros, volcados, drivers viejos sin uso, restos de instaladores de NVIDIA y AMD. Tus carpetas personales tienen un candado: nunca se tocan.",0,1],
-  ["gauge","Optimizar","Programas de inicio por impacto, servicios rotos, efectos visuales, modo juego y plan de energía. Todo con botón de deshacer.",0,1]]],
+  ["sync","Actualizar programas","Primero lo urgente: programas con fallas de seguridad conocidas o sin soporte. Componentes que un programa pidió y faltan (nada se instala por las dudas), versiones nuevas con winget y vuelta a la versión anterior si algo sale mal.",0,1],
+  ["broom","Limpiar","Solo cosas de Windows, drivers y apps: temporales, volcados, drivers viejos sin uso, restos de NVIDIA y AMD, caché de apps instaladas y espacio de puntos de restauración. Tus carpetas personales tienen un candado: nunca se tocan.",0,1],
+  ["gauge","Optimizar","Programas de inicio, actualizadores de fondo, apps preinstaladas que nadie usa, publicidad y privacidad básica. Todo con botón de deshacer y un antes y después del arranque.",0,1],
+  ["box","Desinstalar a fondo","El desinstalador del programa y después sus restos. Revisás todo antes, y lo que se quita va a una carpeta de respaldo por si hacía falta.",0,1]]],
  ["Reparar",[
   ["wrench","Reparar Windows","Escalera de reparación: punto de restauración, DISM, SFC, chkdsk, red, Windows Update y Tienda. Se detiene cuando el problema se resuelve.",0,1],
   ["chip","Drivers","Respalda los drivers actuales, busca en Windows Update y te lleva a la página exacta de tu placa o notebook en la web del fabricante.",0,1]]],
