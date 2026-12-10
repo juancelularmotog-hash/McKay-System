@@ -216,7 +216,7 @@ if ($Modo -eq 'Analizar') {
         $limite = $vss.Disco * $LimiteRestauracion / 100
         $sinTope = $vss.Maximo -ge $vss.Disco
         if ($sinTope -or $vss.Maximo -gt $vss.Disco * 0.08) {
-            $libera = [math]::Max(0, $vss.Usado - $limite)
+            $libera = [math]::Max([double]0, [double]($vss.Usado - $limite))
             $tope = if ($sinTope) { 'sin límite' } else { '{0:N0} % del disco' -f (100 * $vss.Maximo / $vss.Disco) }
             Add-Item -Id 'restauracion' -Grupo 'Windows' -Titulo "Limitar los puntos de restauración al $LimiteRestauracion % del disco" -Detalle ("Hoy ocupan {0} y pueden crecer hasta {1}. Con el límite, Windows borra solo los más viejos cuando no entran; el más nuevo siempre queda." -f (Format-Tamano $vss.Usado), $tope) -Tamano $(if ($libera -gt 0) { Format-Tamano $libera } else { '' }) -Marcado ($libera -gt 0)
         }
@@ -395,7 +395,7 @@ foreach ($id in $Ids) {
 }
 
 $libreDespues = Get-EspacioLibre
-$ganado = [math]::Max(0, $libreDespues - $libreAntes)
+$ganado = [math]::Max([double]0, [double]$libreDespues - [double]$libreAntes)
 $txt = "Liberaste {0} en {1}. Ahora hay {2} libres." -f (Format-Tamano $ganado), $env:SystemDrive, (Format-Tamano $libreDespues)
 if ($mal) { $txt += " $mal tarea(s) no se pudieron hacer (ver el registro)." }
 if (Test-Path $respaldo) { $txt += " Copia de respaldo de lo quitado: $respaldo" }

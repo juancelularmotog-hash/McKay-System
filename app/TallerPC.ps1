@@ -1401,7 +1401,7 @@ function Update-Disco {
         $d = New-Object System.IO.DriveInfo ($env:SystemDrive.TrimEnd(':'))
         $txtDiscoLibre.Text = Format-Bytes $d.AvailableFreeSpace
         $txtDiscoTotal.Text = 'de ' + (Format-Bytes $d.TotalSize)
-        Set-Barra $cDiscoA $cDiscoB (100 * ($d.TotalSize - $d.AvailableFreeSpace) / [math]::Max(1, $d.TotalSize))
+        Set-Barra $cDiscoA $cDiscoB (100 * ($d.TotalSize - $d.AvailableFreeSpace) / [math]::Max([double]1, [double]$d.TotalSize))
     } catch {}
     $b = $Win.FindName('bdgBLimpiar')
     $txtDiscoLink.Text = if ($b -and $b.Visibility -eq 'Visible') { "$($bdgLimpiar.Text) se pueden liberar" } else { 'Ver qué se puede limpiar' }

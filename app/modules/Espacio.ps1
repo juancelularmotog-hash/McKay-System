@@ -130,7 +130,7 @@ foreach ($obj in $objetivos) {
     $seg = [int]((Get-Date) - $ini).TotalSeconds
     Log ("   {0}: {1} en {2:N0} archivos y {3:N0} carpetas ({4} s)." -f $obj, (Format-Tamano $e.Total), $e.Archivos, $e.Carpetas, $seg)
     $granTotal += $e.Total
-    $base = [double][math]::Max(1, $e.Total)
+    $base = [double][math]::Max([double]1, [double]$e.Total)
 
     Paso "Ordenando lo que encontró en $obj" $total
     $sinAcc = if ($e.SinAcceso) { " · {0:N0} carpetas de Windows no se pueden leer (es normal)" -f $e.SinAcceso } else { '' }
@@ -225,7 +225,7 @@ foreach ($obj in $objetivos) {
     }
 
     # Donde se junta el espacio (lo que no apareció arriba)
-    $min = [math]::Max(500MB, $base * 0.01)
+    $min = [math]::Max([double]500MB, [double]($base * 0.01))
     foreach ($c in @($e.Destacadas([long]$min, 20, 2))) {
         if ($mostradas.Contains($c.Ruta.TrimEnd('\'))) { continue }
         $p = Get-Pista $c.Ruta
