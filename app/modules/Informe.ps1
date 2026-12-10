@@ -32,57 +32,57 @@ function Ocultar { param([string]$Texto, [string[]]$Sensibles)
 # ---------------------------------------------------------------------
 function New-InformeTxt { param($R)
     $p = $R.Puntaje
-    $L = New-Object System.Collections.Generic.List[string]
-    $L.Add('#' * 78)
-    $L.Add("  INFORME DE DIAGNÓSTICO DE PC  -  Taller PC $($R.Version)")
-    $L.Add(('  Generado: {0:yyyy-MM-dd HH:mm}   Duración: {1} min   Modo: {2}' -f $R.Fecha, $R.DuracionMin, $(if ($R.Completo) { 'Completo' } else { 'Normal' })))
-    $L.Add(('  Como administrador: {0}   Pruebas manuales: {1}   Datos personales ocultos: {2}' -f $(if ($R.Admin) { 'Sí' } else { 'No' }), $(if ($R.Manual) { 'Sí' } else { 'No' }), $(if ($R.Anonimizado) { 'Sí' } else { 'No' })))
-    $L.Add('#' * 78)
-    $L.Add('')
-    $L.Add('INSTRUCCIONES PARA LA IA QUE ANALICE ESTE INFORME')
-    $L.Add('Sos un técnico en reparación de computadoras. Este informe lo generó un programa de solo lectura en una PC')
-    $L.Add('con Windows. Ya trae un puntaje y una lista de prioridades automáticas; usalos como punto de partida, pero')
-    $L.Add('corregilos si el detalle técnico muestra otra cosa. Respondé en español, en lenguaje claro:')
-    $L.Add('1. Veredicto: ¿el equipo está APTO, APTO CON OBSERVACIONES o NO APTO? Explicá por qué en pocas líneas.')
-    $L.Add('2. Problemas, del más grave al menos grave: qué significa cada uno, qué riesgo tiene y qué hacer.')
-    $L.Add('3. Drivers y BIOS: con el modelo exacto y las versiones listadas, cuáles conviene actualizar.')
-    $L.Add('4. Programas y restos: qué conviene desinstalar o limpiar. No recomiendes quitar drivers, Visual C++ ni .NET.')
-    $L.Add('5. Hardware: batería, disco, RAM y procesador, y si conviene alguna mejora (más RAM, SSD, batería).')
-    $L.Add('6. Qué no se puede saber con este informe (temperaturas, daños físicos, pruebas de estrés) y cómo verificarlo.')
-    $L.Add('No inventes datos que no estén en el informe; si algo falta, decilo. "[OCULTO]" son datos ocultados por privacidad.')
-    $L.Add('Niveles: FALLA = problema serio | REVISAR = conviene atenderlo | MEJORA = limpieza u optimización opcional |')
-    $L.Add('         INFO = dato a tener en cuenta | OK = sin problemas.')
-    $L.Add('')
-    $L.Add('=' * 78)
-    $L.Add(('  PUNTAJE DE SALUD: {0}/100 ({1})' -f $p.Total, $p.Estado))
-    $L.Add("  VEREDICTO: $($p.Veredicto)")
-    $L.Add(('  Fallas: {0} | Para revisar: {1} | Mejoras: {2} | Info: {3} | OK: {4}' -f $p.Cuenta.FALLA, $p.Cuenta.REVISAR, $p.Cuenta.MEJORA, $p.Cuenta.INFO, $p.Cuenta.OK))
-    $L.Add(('  Por categoría: ' + (($p.Categorias | ForEach-Object { '{0} {1}' -f $_.Nombre, $_.Valor }) -join ' | ')))
-    $L.Add('=' * 78)
-    $L.Add('')
-    $L.Add('EQUIPO')
-    $L.Add(('{0} ({1}) | Placa: {2} | {3} | {4} GB de RAM | {5}' -f $R.Equipo.Modelo, $R.Equipo.Tipo, $R.Equipo.Placa, $R.Equipo.Procesador, $R.Equipo.RAM_GB, $R.Equipo.Windows))
-    $L.Add('')
-    $L.Add('QUÉ HACER PRIMERO')
+    $Lst = New-Object System.Collections.Generic.List[string]
+    $Lst.Add('#' * 78)
+    $Lst.Add("  INFORME DE DIAGNÓSTICO DE PC  -  Taller PC $($R.Version)")
+    $Lst.Add(('  Generado: {0:yyyy-MM-dd HH:mm}   Duración: {1} min   Modo: {2}' -f $R.Fecha, $R.DuracionMin, $(if ($R.Completo) { 'Completo' } else { 'Normal' })))
+    $Lst.Add(('  Como administrador: {0}   Pruebas manuales: {1}   Datos personales ocultos: {2}' -f $(if ($R.Admin) { 'Sí' } else { 'No' }), $(if ($R.Manual) { 'Sí' } else { 'No' }), $(if ($R.Anonimizado) { 'Sí' } else { 'No' })))
+    $Lst.Add('#' * 78)
+    $Lst.Add('')
+    $Lst.Add('INSTRUCCIONES PARA LA IA QUE ANALICE ESTE INFORME')
+    $Lst.Add('Sos un técnico en reparación de computadoras. Este informe lo generó un programa de solo lectura en una PC')
+    $Lst.Add('con Windows. Ya trae un puntaje y una lista de prioridades automáticas; usalos como punto de partida, pero')
+    $Lst.Add('corregilos si el detalle técnico muestra otra cosa. Respondé en español, en lenguaje claro:')
+    $Lst.Add('1. Veredicto: ¿el equipo está APTO, APTO CON OBSERVACIONES o NO APTO? Explicá por qué en pocas líneas.')
+    $Lst.Add('2. Problemas, del más grave al menos grave: qué significa cada uno, qué riesgo tiene y qué hacer.')
+    $Lst.Add('3. Drivers y BIOS: con el modelo exacto y las versiones listadas, cuáles conviene actualizar.')
+    $Lst.Add('4. Programas y restos: qué conviene desinstalar o limpiar. No recomiendes quitar drivers, Visual C++ ni .NET.')
+    $Lst.Add('5. Hardware: batería, disco, RAM y procesador, y si conviene alguna mejora (más RAM, SSD, batería).')
+    $Lst.Add('6. Qué no se puede saber con este informe (temperaturas, daños físicos, pruebas de estrés) y cómo verificarlo.')
+    $Lst.Add('No inventes datos que no estén en el informe; si algo falta, decilo. "[OCULTO]" son datos ocultados por privacidad.')
+    $Lst.Add('Niveles: FALLA = problema serio | REVISAR = conviene atenderlo | MEJORA = limpieza u optimización opcional |')
+    $Lst.Add('         INFO = dato a tener en cuenta | OK = sin problemas.')
+    $Lst.Add('')
+    $Lst.Add('=' * 78)
+    $Lst.Add(('  PUNTAJE DE SALUD: {0}/100 ({1})' -f $p.Total, $p.Estado))
+    $Lst.Add("  VEREDICTO: $($p.Veredicto)")
+    $Lst.Add(('  Fallas: {0} | Para revisar: {1} | Mejoras: {2} | Info: {3} | OK: {4}' -f $p.Cuenta.FALLA, $p.Cuenta.REVISAR, $p.Cuenta.MEJORA, $p.Cuenta.INFO, $p.Cuenta.OK))
+    $Lst.Add(('  Por categoría: ' + (($p.Categorias | ForEach-Object { '{0} {1}' -f $_.Nombre, $_.Valor }) -join ' | ')))
+    $Lst.Add('=' * 78)
+    $Lst.Add('')
+    $Lst.Add('EQUIPO')
+    $Lst.Add(('{0} ({1}) | Placa: {2} | {3} | {4} GB de RAM | {5}' -f $R.Equipo.Modelo, $R.Equipo.Tipo, $R.Equipo.Placa, $R.Equipo.Procesador, $R.Equipo.RAM_GB, $R.Equipo.Windows))
+    $Lst.Add('')
+    $Lst.Add('QUÉ HACER PRIMERO')
     $i = 0
-    foreach ($h in $p.Prioridades) { $i++; $L.Add(('{0,2}. [{1}] {2}: {3} {4}' -f $i, $h.Nivel, $h.Componente, $h.Detalle, $(if ($h.Accion) { "=> $($h.Accion)" } else { '' })).TrimEnd()) }
-    if (-not $i) { $L.Add('Nada urgente.') }
-    $L.Add('')
-    $L.Add('RESUMEN POR COMPONENTE')
+    foreach ($h in $p.Prioridades) { $i++; $Lst.Add(('{0,2}. [{1}] {2}: {3} {4}' -f $i, $h.Nivel, $h.Componente, $h.Detalle, $(if ($h.Accion) { "=> $($h.Accion)" } else { '' })).TrimEnd()) }
+    if (-not $i) { $Lst.Add('Nada urgente.') }
+    $Lst.Add('')
+    $Lst.Add('RESUMEN POR COMPONENTE')
     foreach ($n in 'FALLA', 'REVISAR', 'MEJORA', 'INFO', 'OK') {
-        foreach ($h in @($R.Hallazgos | Where-Object { $_.Nivel -eq $n })) { $L.Add(('[{0,-7}] {1}: {2}' -f $h.Nivel, $h.Componente, $h.Detalle)) }
+        foreach ($h in @($R.Hallazgos | Where-Object { $_.Nivel -eq $n })) { $Lst.Add(('[{0,-7}] {1}: {2}' -f $h.Nivel, $h.Componente, $h.Detalle)) }
     }
-    $L.Add('')
-    $L.Add('#' * 78)
-    $L.Add('  DETALLE COMPLETO')
-    $L.Add('#' * 78)
+    $Lst.Add('')
+    $Lst.Add('#' * 78)
+    $Lst.Add('  DETALLE COMPLETO')
+    $Lst.Add('#' * 78)
     foreach ($s in $R.Secciones) {
-        $L.Add(''); $L.Add('=' * 78); $L.Add("  $($s.Titulo)"); $L.Add('=' * 78)
-        foreach ($l in $s.Lineas) { $L.Add($l) }
+        $Lst.Add(''); $Lst.Add('=' * 78); $Lst.Add("  $($s.Titulo)"); $Lst.Add('=' * 78)
+        foreach ($linea in $s.Lineas) { $Lst.Add($linea) }
     }
-    $L.Add(''); $L.Add('=' * 78); $L.Add('  LIMITACIONES DE ESTE INFORME'); $L.Add('=' * 78)
-    foreach ($l in (Get-Limitaciones)) { $L.Add("- $l") }
-    return ($L -join "`r`n")
+    $Lst.Add(''); $Lst.Add('=' * 78); $Lst.Add('  LIMITACIONES DE ESTE INFORME'); $Lst.Add('=' * 78)
+    foreach ($lim in (Get-Limitaciones)) { $Lst.Add("- $lim") }
+    return ($Lst -join "`r`n")
 }
 
 function Get-Limitaciones {
@@ -164,7 +164,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     $p  = $R.Puntaje
     $sb = New-Object System.Text.StringBuilder
     $A  = { param([string]$s) [void]$sb.Append($s) }
-    $T  = { param($s) HE (& $O $s) }   # texto ocultado si corresponde y escapado para HTML
+    $Tx  = { param($s) HE (& $O $s) }   # texto ocultado si corresponde y escapado para HTML
 
     & $A '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     & $A ('<title>Diagnóstico {0:yyyy-MM-dd HH:mm} - Taller PC</title><style>' -f $R.Fecha)
@@ -174,7 +174,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     # Encabezado
     $modo = if ($R.Completo) { 'completo' } else { 'normal' }
     & $A '<header class="top"><div class="in"><h1>Informe de diagnóstico</h1>'
-    & $A ('<p>{0} · {1:dd/MM/yyyy HH:mm} · análisis {2} de {3} min{4}</p></div></header>' -f (& $T $R.Equipo.Modelo), $R.Fecha, $modo, $R.DuracionMin, $(if (-not $R.Admin) { ' · sin permisos de administrador (datos parciales)' } else { '' }))
+    & $A ('<p>{0} · {1:dd/MM/yyyy HH:mm} · análisis {2} de {3} min{4}</p></div></header>' -f (& $Tx $R.Equipo.Modelo), $R.Fecha, $modo, $R.DuracionMin, $(if (-not $R.Admin) { ' · sin permisos de administrador (datos parciales)' } else { '' }))
     & $A '<main class="wrap">'
 
     # Puntaje + categorías
@@ -189,7 +189,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     }
     & $A '</div></div></div>'
     $e = $R.Equipo
-    & $A ('<p class="eq">{0} · {1} · {2} GB de RAM · {3}</p></div>' -f (& $T $e.Placa), (HE $e.Procesador), $e.RAM_GB, (HE $e.Windows))
+    & $A ('<p class="eq">{0} · {1} · {2} GB de RAM · {3}</p></div>' -f (& $Tx $e.Placa), (HE $e.Procesador), $e.RAM_GB, (HE $e.Windows))
     & $A '<div class="card"><h2>Salud por categoría</h2>'
     foreach ($c in $p.Categorias) {
         & $A ('<div class="cat"><span>{0}</span><div class="bar"><i style="width:{1}%;background:{2}"></i></div><span>{1}</span></div>' -f (HE $c.Nombre), $c.Valor, (ColorValor $c.Valor))
@@ -201,8 +201,8 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     if (@($p.Prioridades).Count) {
         & $A '<ol class="pri">'
         foreach ($h in $p.Prioridades) {
-            & $A ('<li><span class="lv" style="background:{0}">{1}</span><strong>{2}{3}</strong><p>{4}</p>' -f (ColorNivel $h.Nivel), $h.Nivel, (& $T $h.Componente), $(if ($h.Modulo) { '<span class="mod">Módulo ' + (HE $h.Modulo) + '</span>' } else { '' }), (& $T $h.Detalle))
-            if ($h.Accion) { & $A ('<p class="ac"><b>Qué hacer:</b> {0}</p>' -f (& $T $h.Accion)) } else { & $A '<p></p>' }
+            & $A ('<li><span class="lv" style="background:{0}">{1}</span><strong>{2}{3}</strong><p>{4}</p>' -f (ColorNivel $h.Nivel), $h.Nivel, (& $Tx $h.Componente), $(if ($h.Modulo) { '<span class="mod">Módulo ' + (HE $h.Modulo) + '</span>' } else { '' }), (& $Tx $h.Detalle))
+            if ($h.Accion) { & $A ('<p class="ac"><b>Qué hacer:</b> {0}</p>' -f (& $Tx $h.Accion)) } else { & $A '<p></p>' }
             & $A '</li>'
         }
         & $A '</ol>'
@@ -213,21 +213,21 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     $puntos = @(@($Historial | Sort-Object { $_.Fecha }) | ForEach-Object { [pscustomobject]@{ Fecha = "$($_.Fecha)"; Total = [int]$_.Total } })
     $puntos += [pscustomobject]@{ Fecha = $R.Fecha.ToString('yyyy-MM-dd HH:mm'); Total = [int]$p.Total }
     if ($puntos.Count -ge 2) {
-        $puntos = @($puntos | Select-Object -Last 12)
-        $W = 1000; $H = 170; $ml = 36; $mr = 20; $mt = 16; $mb = 30
-        $dx = ($W - $ml - $mr) / [math]::Max(1, $puntos.Count - 1)
-        $Y = { param($v) $mt + ($H - $mt - $mb) * (1 - $v / 100) }
+        $ultimos = @($puntos | Select-Object -Last 12)
+        $Ancho = 1000; $Alto = 170; $ml = 36; $mr = 20; $mt = 16; $mb = 30
+        $dx = ($Ancho - $ml - $mr) / [math]::Max(1, $ultimos.Count - 1)
+        $Y = { param($v) $mt + ($Alto - $mt - $mb) * (1 - $v / 100) }
         & $A '<section class="card evo"><h2>Evolución del puntaje</h2>'
-        & $A (F '<svg viewBox="0 0 {0} {1}" preserveAspectRatio="none" role="img" aria-label="Puntaje en los últimos análisis">' $W $H)
-        foreach ($g in 0, 50, 100) { & $A (F '<line x1="{0}" x2="{1}" y1="{2:0.0}" y2="{2:0.0}" stroke="var(--line)"/><text x="0" y="{3:0.0}">{4}</text>' $ml ($W - $mr) (& $Y $g) ((& $Y $g) + 4) $g) }
-        $pts = @(foreach ($i in 0..($puntos.Count - 1)) { F '{0:0.0},{1:0.0}' ($ml + $i * $dx) (& $Y $puntos[$i].Total) })
+        & $A (F '<svg viewBox="0 0 {0} {1}" preserveAspectRatio="none" role="img" aria-label="Puntaje en los últimos análisis">' $Ancho $Alto)
+        foreach ($g in 0, 50, 100) { & $A (F '<line x1="{0}" x2="{1}" y1="{2:0.0}" y2="{2:0.0}" stroke="var(--line)"/><text x="0" y="{3:0.0}">{4}</text>' $ml ($Ancho - $mr) (& $Y $g) ((& $Y $g) + 4) $g) }
+        $pts = @(foreach ($i in 0..($ultimos.Count - 1)) { F '{0:0.0},{1:0.0}' ($ml + $i * $dx) (& $Y $ultimos[$i].Total) })
         & $A ('<polyline fill="none" stroke="var(--acc)" stroke-width="3" points="{0}"/>' -f ($pts -join ' '))
-        for ($i = 0; $i -lt $puntos.Count; $i++) {
-            $x = $ml + $i * $dx; $yv = & $Y $puntos[$i].Total
+        for ($i = 0; $i -lt $ultimos.Count; $i++) {
+            $x = $ml + $i * $dx; $yv = & $Y $ultimos[$i].Total
             & $A (F '<circle cx="{0:0.0}" cy="{1:0.0}" r="5" fill="var(--acc)"/>' $x $yv)
-            if ($i -eq 0 -or $i -eq $puntos.Count - 1 -or $puntos.Count -le 6) {
-                $anc = if ($i -eq 0) { 'start' } elseif ($i -eq $puntos.Count - 1) { 'end' } else { 'middle' }
-                & $A (F '<text x="{0:0.0}" y="{1}" text-anchor="{2}">{3} ({4})</text>' $x ($H - 8) $anc ("$($puntos[$i].Fecha)".Substring(0, 10)) $puntos[$i].Total)
+            if ($i -eq 0 -or $i -eq $ultimos.Count - 1 -or $ultimos.Count -le 6) {
+                $anc = if ($i -eq 0) { 'start' } elseif ($i -eq $ultimos.Count - 1) { 'end' } else { 'middle' }
+                & $A (F '<text x="{0:0.0}" y="{1}" text-anchor="{2}">{3} ({4})</text>' $x ($Alto - 8) $anc ("$($ultimos[$i].Fecha)".Substring(0, 10)) $ultimos[$i].Total)
             }
         }
         & $A '</svg></section>'
@@ -239,7 +239,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
         $hs = @($R.Hallazgos | Where-Object { $_.Categoria -eq $c } | Sort-Object @{ e = { $OrdenNivel["$($_.Nivel)"] } })
         if (-not $hs.Count) { continue }
         & $A ('<h3 class="catt">{0}</h3><table>' -f $c)
-        foreach ($h in $hs) { & $A ('<tr><td><span class="lv" style="background:{0}">{1}</span></td><td>{2}</td><td>{3}</td></tr>' -f (ColorNivel $h.Nivel), $h.Nivel, (& $T $h.Componente), (& $T $h.Detalle)) }
+        foreach ($h in $hs) { & $A ('<tr><td><span class="lv" style="background:{0}">{1}</span></td><td>{2}</td><td>{3}</td></tr>' -f (ColorNivel $h.Nivel), $h.Nivel, (& $Tx $h.Componente), (& $Tx $h.Detalle)) }
         & $A '</table>'
     }
     & $A '</section>'
@@ -247,7 +247,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     # Detalle técnico
     & $A '<section class="card"><h2>Detalle técnico</h2>'
     foreach ($s in $R.Secciones) {
-        & $A ('<details><summary>{0}</summary><pre>{1}</pre></details>' -f (& $T $s.Titulo), (& $T (($s.Lineas | ForEach-Object { $_ }) -join "`n").Trim("`n")))
+        & $A ('<details><summary>{0}</summary><pre>{1}</pre></details>' -f (& $Tx $s.Titulo), (& $Tx (($s.Lineas | ForEach-Object { $_ }) -join "`n").Trim("`n")))
     }
     & $A '</section>'
 
@@ -270,7 +270,7 @@ function Save-Diagnostico { param($Resultado, [string[]]$Sensibles, [string]$Sal
     if (-not $Salida) { $Salida = Join-Path $TallerDatos 'informes' }
     if (-not (Test-Path $Salida)) { New-Item -ItemType Directory -Path $Salida -Force | Out-Null }
     $anon = [bool]$Resultado.Anonimizado
-    $sens = @($Sensibles)
+    $sens = $Sensibles
     # Sin GetNewClosure: así el bloque ve las funciones del script (Ocultar) y,
     # por el alcance dinámico de PowerShell, también $anon y $sens.
     $O = { param($t) if ($anon) { Ocultar "$t" $sens } else { "$t" } }

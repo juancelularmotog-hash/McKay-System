@@ -50,12 +50,12 @@ $Menu = @(
     @{ K = 'Rendimiento'; I = 'EC4A'; T = 'Rendimiento'; P = 1 }
     @{ K = 'Seguridad';   I = 'EA18'; T = 'Seguridad';   P = 1 }
     @{ G = 'Mantener' }
-    @{ K = 'Actualizar';  I = 'E895'; T = 'Actualizar';  P = 1 }
-    @{ K = 'Limpiar';     I = 'E74D'; T = 'Limpiar';     P = 1 }
+    @{ K = 'Actualizar';  I = 'E895'; T = 'Actualizar' }
+    @{ K = 'Limpiar';     I = 'E74D'; T = 'Limpiar' }
     @{ K = 'Optimizar';   I = 'E713'; T = 'Optimizar';   P = 1 }
     @{ G = 'Reparar' }
-    @{ K = 'Reparar';     I = 'E90F'; T = 'Reparar Windows'; P = 1 }
-    @{ K = 'Drivers';     I = 'EC7A'; T = 'Drivers';     P = 1 }
+    @{ K = 'Reparar';     I = 'E90F'; T = 'Reparar Windows' }
+    @{ K = 'Drivers';     I = 'EC7A'; T = 'Drivers' }
     @{ G = 'Equipo nuevo' }
     @{ K = 'Apps';        I = 'E719'; T = 'Instalar apps'; P = 1 }
     @{ K = 'Respaldo';    I = 'E74E'; T = 'Respaldo';    P = 1 }
@@ -71,6 +71,38 @@ $Pronto = @{
     Drivers     = @('Drivers', 'Encuentra los drivers que faltan o están viejos y te lleva al lugar correcto.', @('Respaldo de todos los drivers antes de tocar nada', 'Drivers disponibles en Windows Update', 'Link directo a la página de tu placa o notebook', 'BIOS: versión instalada contra la del fabricante'))
     Apps        = @('Instalar apps', 'Para una PC nueva o recién formateada: marcás y se instalan solas.', @('Lista de programas populares (Chrome, 7-Zip, VLC, Discord, Steam...)', 'Instalación silenciosa con winget', 'Perfiles guardados para repetir en otra PC'))
     Respaldo    = @('Respaldo y migración', 'Guarda lo necesario para dejar otra PC igual en minutos.', @('Lista de programas instalados para reinstalarlos', 'Drivers, redes Wi-Fi y configuración', 'Copia de tus carpetas a un disco externo'))
+}
+
+$ModInfo = @{
+    Actualizar = @{ T = 'Actualizar todo'; S = 'Actualizar.ps1'; D = 'Programas (incluidos Visual C++ y .NET), Windows Update y firmas de Defender. Primero se analiza; después elegís qué instalar. Antes de instalar se crea un punto de restauración.' }
+    Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Temporales, cachés, papelera y restos de programas desinstalados. Muestra cuánto libera cada cosa antes de borrar. Nunca toca tus documentos, fotos ni descargas.' }
+    Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
+    Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
+}
+
+# Ítem de las listas de los módulos (casilla con aviso de cambio para que WPF la actualice)
+if (-not ('TallerPC.Item' -as [type])) {
+    Add-Type -TypeDefinition @'
+namespace TallerPC {
+    public class Item : System.ComponentModel.INotifyPropertyChanged {
+        public string Id { get; set; }
+        public string Grupo { get; set; }
+        public string Titulo { get; set; }
+        public string Detalle { get; set; }
+        public string Tamano { get; set; }
+        public string Url { get; set; }
+        public string VerGrupo { get; set; }
+        public string VerCheck { get; set; }
+        public string VerBoton { get; set; }
+        private bool marcado;
+        public bool Marcado {
+            get { return marcado; }
+            set { marcado = value; if (PropertyChanged != null) PropertyChanged(this, new System.ComponentModel.PropertyChangedEventArgs("Marcado")); }
+        }
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+    }
+}
+'@
 }
 
 $navXaml = foreach ($m in $Menu) {
@@ -352,6 +384,68 @@ $Xaml = @'
           </StackPanel>
         </ScrollViewer>
 
+        <!-- MÓDULO (Actualizar, Limpiar, Reparar, Drivers) -->
+        <ScrollViewer x:Name="pgModulo" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+          <StackPanel Margin="32,28,32,24">
+            <TextBlock x:Name="txtModTit" Style="{StaticResource H1}"/>
+            <TextBlock x:Name="txtModDesc" Style="{StaticResource Mute}" Margin="0,4,0,18"/>
+            <WrapPanel Margin="0,0,0,16">
+              <Button x:Name="btnModAnalizar" Style="{StaticResource BtnAcc}" Content="Analizar" Padding="22,10" Margin="0,0,8,8"/>
+              <Button x:Name="btnModAplicar" Style="{StaticResource BtnAcc}" Content="Aplicar lo marcado" Padding="22,10" Margin="0,0,8,8" Visibility="Collapsed"/>
+              <TextBlock x:Name="txtModSel" Style="{StaticResource Mute}" VerticalAlignment="Center" Margin="8,0,0,8"/>
+            </WrapPanel>
+            <Border x:Name="bxModLista" Style="{StaticResource Card}" Visibility="Collapsed">
+              <StackPanel>
+                <WrapPanel>
+                  <Button x:Name="btnModTodos" Style="{StaticResource Btn}" Content="Marcar todo" Padding="10,4" FontSize="13" Margin="0,0,8,4"/>
+                  <Button x:Name="btnModNinguno" Style="{StaticResource Btn}" Content="Desmarcar todo" Padding="10,4" FontSize="13" Margin="0,0,8,4"/>
+                </WrapPanel>
+                <ItemsControl x:Name="lstMod">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel>
+                        <TextBlock Text="{Binding Grupo}" Visibility="{Binding VerGrupo}" FontWeight="SemiBold" Foreground="{{MUTE}}" FontSize="13" Margin="0,16,0,2"/>
+                        <Border BorderBrush="{{LINE}}" BorderThickness="0,0,0,1" Padding="0,9">
+                          <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <CheckBox IsChecked="{Binding Marcado, Mode=TwoWay}" Visibility="{Binding VerCheck}" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                            <StackPanel Grid.Column="1">
+                              <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                              <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" TextWrapping="Wrap" FontSize="13"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding Tamano}" Foreground="{{MUTE}}" Margin="12,0,8,0" VerticalAlignment="Top"/>
+                            <Button Grid.Column="3" Style="{StaticResource Btn}" Content="Abrir" Tag="{Binding Url}" Visibility="{Binding VerBoton}" Padding="12,4" Margin="0" FontSize="13" VerticalAlignment="Top"/>
+                          </Grid>
+                        </Border>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+            <Border x:Name="bxModProg" Style="{StaticResource Card}" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock x:Name="txtModPaso" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <ProgressBar x:Name="pbMod"/>
+                <TextBox x:Name="txtModLog" Margin="0,14,0,0" Height="240" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                         Background="{{SRF2}}" Foreground="{{INK}}" BorderBrush="{{LINE}}" Padding="8"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
+              </StackPanel>
+            </Border>
+            <Border x:Name="bxModFin" Style="{StaticResource Card}" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock x:Name="txtModFin" FontSize="22" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+                <TextBlock x:Name="txtModFinSub" Style="{StaticResource Mute}" Margin="0,6,0,16"/>
+                <WrapPanel>
+                  <Button x:Name="btnModReiniciar" Style="{StaticResource BtnAcc}" Content="Reiniciar ahora" Margin="0,0,8,8" Visibility="Collapsed"/>
+                  <Button x:Name="btnModOtra" Style="{StaticResource Btn}" Content="Analizar de nuevo" Margin="0,0,8,8"/>
+                  <Button x:Name="btnModDiag" Style="{StaticResource Btn}" Content="Correr el diagnóstico para comparar" Margin="0,0,8,8"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
         <!-- MÓDULOS QUE LLEGAN EN LA PRÓXIMA ETAPA -->
         <ScrollViewer x:Name="pgPronto" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
           <StackPanel Margin="32,28,32,24">
@@ -452,7 +546,13 @@ function Open-Archivo { param([string]$Ruta)
 }
 
 function Show-Pagina { param([string]$Clave)
-    foreach ($p in $pgInicio, $pgDiag, $pgPronto, $pgAcerca) { $p.Visibility = 'Collapsed' }
+    if ($script:TrabajoMod -and $ModInfo.ContainsKey($Clave) -and $Clave -ne $script:ModActual) {
+        [System.Windows.MessageBox]::Show("Esperá a que termine $($ModInfo[$script:ModActual].T) antes de abrir otro módulo.", 'Taller PC') | Out-Null
+        $Win.FindName("nav$($script:ModActual)").IsChecked = $true
+        return
+    }
+    foreach ($p in $pgInicio, $pgDiag, $pgPronto, $pgAcerca, $pgModulo) { $p.Visibility = 'Collapsed' }
+    if ($ModInfo.ContainsKey($Clave)) { Show-Modulo $Clave; return }
     switch ($Clave) {
         'Inicio' { $pgInicio.Visibility = 'Visible' }
         'Diag'   { $pgDiag.Visibility = 'Visible'; Update-Manual }
@@ -525,6 +625,7 @@ $Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Timer.Interval = [TimeSpan]::FromMilliseconds(250)
 
 function Start-Diagnostico {
+    if ($script:TrabajoMod) { [System.Windows.MessageBox]::Show('Esperá a que termine el módulo que está trabajando.', 'Taller PC') | Out-Null; return }
     $btnIniciar.IsEnabled = $false
     $rbNormal.IsEnabled = $false; $rbCompleto.IsEnabled = $false; $chkAnon.IsEnabled = $false
     $bxProgreso.Visibility = 'Visible'; $bxFin.Visibility = 'Collapsed'
@@ -596,6 +697,160 @@ $Timer.Add_Tick({
     if ($s.Terminado) { $Timer.Stop(); Complete-Diagnostico }
 })
 
+# --- Módulos de mantenimiento (analizar / aplicar) -------------------------
+$script:ModActual = ''
+$script:TrabajoMod = $null
+$script:SyncMod = $null
+$script:ModItems = @()
+$TimerMod = New-Object System.Windows.Threading.DispatcherTimer
+$TimerMod.Interval = [TimeSpan]::FromMilliseconds(250)
+
+function Show-Modulo { param([string]$Clave)
+    if ($Clave -ne $script:ModActual) {
+        $script:ModActual = $Clave
+        $txtModTit.Text = $ModInfo[$Clave].T
+        $txtModDesc.Text = $ModInfo[$Clave].D
+        foreach ($c in $bxModLista, $bxModProg, $bxModFin, $btnModAplicar) { $c.Visibility = 'Collapsed' }
+        $txtModSel.Text = ''
+        $btnModAnalizar.Content = 'Analizar'
+        $lstMod.ItemsSource = $null
+    }
+    $pgModulo.Visibility = 'Visible'
+}
+
+function Update-Seleccion {
+    $elegibles = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' })
+    $n = @($elegibles | Where-Object { $_.Marcado }).Count
+    $txtModSel.Text = if ($elegibles.Count) { "$n de $($elegibles.Count) marcados" } else { 'No hay nada para aplicar: todo en orden.' }
+    $btnModAplicar.IsEnabled = ($n -gt 0)
+    $btnModAplicar.Visibility = if ($elegibles.Count) { 'Visible' } else { 'Collapsed' }
+}
+
+function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$Desmarcados = @())
+    if ($script:Trabajo) { [System.Windows.MessageBox]::Show('Esperá a que termine el diagnóstico.', 'Taller PC') | Out-Null; return }
+    $btnModAnalizar.IsEnabled = $false; $btnModAplicar.IsEnabled = $false
+    $btnModTodos.IsEnabled = $false; $btnModNinguno.IsEnabled = $false; $lstMod.IsEnabled = $false
+    $bxModProg.Visibility = 'Visible'; $bxModFin.Visibility = 'Collapsed'
+    if ($Modo -eq 'Analizar') { $bxModLista.Visibility = 'Collapsed'; $btnModAplicar.Visibility = 'Collapsed'; $txtModSel.Text = '' }
+    $txtModLog.Clear(); $pbMod.Value = 0; $txtModPaso.Text = 'Preparando...'
+    $script:SyncMod = [hashtable]::Synchronized(@{
+        Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
+        Paso = 0; Total = 1; Estado = 'Preparando'; Modo = $Modo
+        Items = $null; Resumen = $null; Error = $null; Terminado = $false
+    })
+    $iss = [initialsessionstate]::CreateDefault()
+    $iss.ExecutionPolicy = 'Bypass'
+    $rs = [runspacefactory]::CreateRunspace($iss)
+    $rs.ApartmentState = 'STA'
+    $rs.Open()
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    [void]$ps.AddScript({
+        param($Ruta, $Modo, $Ids, $Desm, $Sync)
+        try { & $Ruta -Modo $Modo -Ids $Ids -Desmarcados $Desm -Sync $Sync | Out-Null }
+        catch { $Sync.Error = '{0} | {1}' -f $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' ') }
+        finally { $Sync.Terminado = $true }
+    })
+    [void]$ps.AddArgument((Join-Path $AppDir ('modules\' + $ModInfo[$script:ModActual].S)))
+    [void]$ps.AddArgument($Modo)
+    [void]$ps.AddArgument([string[]]@($Ids))
+    [void]$ps.AddArgument([string[]]@($Desmarcados))
+    [void]$ps.AddArgument($script:SyncMod)
+    $script:TrabajoMod = @{ PS = $ps; RS = $rs; H = $ps.BeginInvoke(); Inicio = Get-Date }
+    Write-TallerLog $script:ModActual ("{0} iniciado ({1} ítem(s))" -f $Modo, @($Ids).Count)
+    $TimerMod.Start()
+}
+
+function Complete-Modulo {
+    try { [void]$script:TrabajoMod.PS.EndInvoke($script:TrabajoMod.H) } catch {}
+    try { $script:TrabajoMod.PS.Dispose(); $script:TrabajoMod.RS.Close() } catch {}
+    $script:TrabajoMod = $null
+    $btnModAnalizar.IsEnabled = $true; $btnModTodos.IsEnabled = $true; $btnModNinguno.IsEnabled = $true; $lstMod.IsEnabled = $true
+    $s = $script:SyncMod
+    $pbMod.Value = 100
+    if ($s.Error) {
+        $txtModPaso.Text = 'Terminó con un error'
+        $txtModFin.Text = 'Algo salió mal'
+        $txtModFinSub.Text = "Detalle: $($s.Error)"
+        $btnModReiniciar.Visibility = 'Collapsed'
+        $bxModFin.Visibility = 'Visible'
+        Write-TallerLog $script:ModActual "ERROR: $($s.Error)"
+        return
+    }
+    if ($s.Modo -eq 'Analizar') {
+        $txtModPaso.Text = 'Análisis terminado'
+        $bxModProg.Visibility = 'Collapsed'
+        $grupo = $null
+        $script:ModItems = @(foreach ($i in @($s.Items)) {
+            $it = New-Object TallerPC.Item
+            $it.Id = "$($i.Id)"; $it.Grupo = "$($i.Grupo)"; $it.Titulo = "$($i.Titulo)"; $it.Detalle = "$($i.Detalle)"; $it.Tamano = "$($i.Tamano)"; $it.Url = "$($i.Url)"
+            $it.VerGrupo = if ($it.Grupo -ne $grupo) { 'Visible' } else { 'Collapsed' }
+            $grupo = $it.Grupo
+            $esLink = [bool]$it.Url
+            $esInfo = $it.Id -like 'info:*'
+            $it.VerBoton = if ($esLink) { 'Visible' } else { 'Collapsed' }
+            $it.VerCheck = if ($esLink -or $esInfo) { 'Hidden' } else { 'Visible' }
+            $it.Marcado = [bool]$i.Marcado -and -not $esLink -and -not $esInfo
+            $it
+        })
+        $lstMod.ItemsSource = $script:ModItems
+        $bxModLista.Visibility = if ($script:ModItems.Count) { 'Visible' } else { 'Collapsed' }
+        $btnModAnalizar.Content = 'Analizar de nuevo'
+        Update-Seleccion
+    } else {
+        $r = $s.Resumen
+        $txtModPaso.Text = 'Terminado'
+        $txtModFin.Text = if ($r) { $r.Titulo } else { 'Terminado' }
+        $txtModFinSub.Text = if ($r) { $r.Texto + $(if ($r.Reinicio) { "`n`nHace falta reiniciar la PC para terminar." } else { '' }) } else { '' }
+        $btnModReiniciar.Visibility = if ($r -and $r.Reinicio) { 'Visible' } else { 'Collapsed' }
+        $bxModLista.Visibility = 'Collapsed'; $btnModAplicar.Visibility = 'Collapsed'; $txtModSel.Text = ''
+        $bxModFin.Visibility = 'Visible'
+    }
+}
+
+$TimerMod.Add_Tick({
+    $s = $script:SyncMod
+    if (-not $s) { return }
+    $linea = $null
+    $sb = New-Object System.Text.StringBuilder
+    while ($s.Log.TryDequeue([ref]$linea)) { [void]$sb.AppendLine($linea) }
+    if ($sb.Length) { $txtModLog.AppendText($sb.ToString()); $txtModLog.ScrollToEnd() }
+    $pbMod.Value = [math]::Min(99, 100 * $s.Paso / [math]::Max(1, $s.Total))
+    $seg = [int]((Get-Date) - $script:TrabajoMod.Inicio).TotalSeconds
+    $txtModPaso.Text = '{0}   ·   paso {1} de {2}   ·   {3}:{4:00}' -f $s.Estado, $s.Paso, $s.Total, [math]::Floor($seg / 60), ($seg % 60)
+    if ($s.Terminado) { $TimerMod.Stop(); Complete-Modulo }
+})
+
+$btnModAnalizar.Add_Click({ Start-Modulo 'Analizar' })
+$btnModOtra.Add_Click({ Start-Modulo 'Analizar' })
+$btnModDiag.Add_Click({ Go-To 'Diag' })
+$btnModTodos.Add_Click({ foreach ($i in $script:ModItems) { if ($i.VerCheck -eq 'Visible') { $i.Marcado = $true } }; Update-Seleccion })
+$btnModNinguno.Add_Click({ foreach ($i in $script:ModItems) { $i.Marcado = $false }; Update-Seleccion })
+$btnModAplicar.Add_Click({
+    $sel = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and $_.Marcado })
+    $des = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and -not $_.Marcado })
+    if (-not $sel.Count) { return }
+    $lista = ($sel | Select-Object -First 10 | ForEach-Object { "  • $($_.Titulo)" }) -join "`n"
+    if ($sel.Count -gt 10) { $lista += "`n  • y $($sel.Count - 10) más" }
+    $msg = "$($ModInfo[$script:ModActual].T): se va a aplicar esto ($($sel.Count)):`n`n$lista`n`nTodo queda en el registro de acciones. ¿Seguir?"
+    $r = [System.Windows.MessageBox]::Show($msg, 'Taller PC', 'YesNo', 'Question')
+    if ($r -ne 'Yes') { return }
+    Start-Modulo 'Ejecutar' @($sel | ForEach-Object { $_.Id }) @($des | ForEach-Object { $_.Id })
+})
+$btnModReiniciar.Add_Click({
+    $r = [System.Windows.MessageBox]::Show('Guardá lo que tengas abierto. ¿Reiniciar la PC ahora?', 'Taller PC', 'YesNo', 'Warning')
+    if ($r -eq 'Yes') { Write-TallerLog 'App' 'Reinicio pedido por el usuario'; Restart-Computer -Force }
+})
+$lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
+    param($s, $e)
+    $src = $e.OriginalSource
+    if ($src -is [System.Windows.Controls.CheckBox]) { Update-Seleccion; return }
+    $u = "$($src.Tag)"
+    if (-not $u) { return }
+    if ($u -match '^(https?|ms-[\w-]+):') { Start-Process $u }
+    elseif (Test-Path -LiteralPath $u) { Start-Process explorer.exe "/select,`"$u`"" }
+})
+
 # --- Eventos ---------------------------------------------------------------
 foreach ($m in $Menu) { if ($m.K) { $Win.FindName("nav$($m.K)").Add_Checked({ Show-Pagina $this.Tag }) } }
 $navAcerca.Add_Checked({ Show-Pagina 'Acerca' })
@@ -656,6 +911,11 @@ $btnInstalarAct.Add_Click({
 $Win.Add_Activated({ if ($pgDiag.Visibility -eq 'Visible') { Update-Manual } })
 $Win.Add_Closing({
     param($s, $e)
+    if ($script:TrabajoMod) {
+        $r = [System.Windows.MessageBox]::Show("$($ModInfo[$script:ModActual].T) todavía está trabajando. Cerrar a la mitad puede dejar algo sin terminar. ¿Cerrar igual?", 'Taller PC', 'YesNo', 'Warning')
+        if ($r -ne 'Yes') { $e.Cancel = $true; return }
+        try { $script:TrabajoMod.PS.Stop() } catch {}
+    }
     if ($script:Trabajo) {
         $r = [System.Windows.MessageBox]::Show('El diagnóstico todavía está corriendo. ¿Cerrar igual?', 'Taller PC', 'YesNo', 'Question')
         if ($r -ne 'Yes') { $e.Cancel = $true; return }

@@ -17,15 +17,20 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.0
+## Qué hay en la versión 1.1
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
 | Diagnóstico | Disponible | Hardware, discos (SMART), batería, RAM, drivers, eventos de 90 días, programas, restos y seguridad. Solo lee. |
 | Puntaje e informe | Disponible | Puntaje por categoría, "qué hacer primero", informe HTML, TXT para IA e historial por equipo. |
 | Pruebas manuales | Disponible | Parlantes, micrófono, cámara, pantalla, teclado, touchpad, cargador y USB. |
-| Actualizar, Limpiar, Reparar, Drivers | Próxima etapa | Con confirmación antes de cada cambio y punto de restauración. |
-| Rendimiento, Seguridad, Optimizar, Instalar apps, Respaldo | Después | |
+| Actualizar | Disponible | Programas con winget (incluye Visual C++ y .NET), Windows Update y firmas de Defender. Recuerda lo que desmarcás. |
+| Limpiar | Disponible | Temporales, cachés, navegadores, papelera, componentes de Windows y restos de programas (con copia de respaldo). Lista los archivos gigantes. |
+| Reparar Windows | Disponible | Punto de restauración, DISM, SFC, chkdsk, Windows Update, red y Tienda. Marca solo lo que hace falta. |
+| Drivers | Disponible | Respaldo de todos los drivers, drivers de Windows Update, dispositivos con problemas y links al fabricante. |
+| Rendimiento, Seguridad, Optimizar, Instalar apps, Respaldo | Próxima etapa | |
+
+Todos los módulos de mantenimiento funcionan en dos pasos: **Analizar** (no cambia nada) y **Aplicar lo marcado** (con confirmación y registro).
 
 ## Cómo funciona el puntaje
 
@@ -45,9 +50,11 @@ app/
   modules/Puntaje.ps1       puntaje de salud
   modules/Informe.ps1       informe HTML, TXT e historial
   modules/PruebasManuales.ps1
+  modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
+  core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
 ```
 
-Datos (solo en tu PC): `%LOCALAPPDATA%\TallerPC\` → `informes`, `historial`, `manual`, `logs`.
+Datos (solo en tu PC): `%LOCALAPPDATA%\TallerPC\` → `informes`, `historial`, `manual`, `logs`, `respaldos`.
 
 ## Seguridad
 

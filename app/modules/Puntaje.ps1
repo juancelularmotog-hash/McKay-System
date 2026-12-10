@@ -19,10 +19,12 @@ function Get-EstadoPuntaje { param([int]$Valor)
     if ($Valor -ge 85) { 'Excelente' } elseif ($Valor -ge 70) { 'Bueno' } elseif ($Valor -ge 50) { 'Regular' } else { 'Malo' }
 }
 
-function Get-Puntaje { param($Hallazgos)
-    $Hallazgos = @($Hallazgos)
+function Get-Puntaje { param($Lista)
+    # Copia a un arreglo nuevo (reasignar el parámetro rompe en PowerShell 5.1)
+    $todos = New-Object System.Collections.Generic.List[object]
+    foreach ($h in $Lista) { $todos.Add($h) }
     $cats = @(foreach ($c in $PesoCategoria.Keys) {
-        $hs  = @($Hallazgos | Where-Object { $_.Categoria -eq $c })
+        $hs  = @($todos | Where-Object { $_.Categoria -eq $c })
         $pen = 0
         foreach ($h in $hs) { $pen += [int]$PesoNivel["$($h.Nivel)"] }
         [pscustomobject]@{
@@ -39,7 +41,7 @@ function Get-Puntaje { param($Hallazgos)
     $total = [int][math]::Round($total)
 
     $cuenta = [ordered]@{}
-    foreach ($n in 'FALLA', 'REVISAR', 'MEJORA', 'INFO', 'OK') { $cuenta[$n] = @($Hallazgos | Where-Object { $_.Nivel -eq $n }).Count }
+    foreach ($n in 'FALLA', 'REVISAR', 'MEJORA', 'INFO', 'OK') { $cuenta[$n] = @($todos | Where-Object { $_.Nivel -eq $n }).Count }
     if ($cuenta['FALLA'] -gt 0 -and $total -gt 69) { $total = 69 }
 
     $veredicto = if ($cuenta['FALLA']) { 'CON PROBLEMAS: hay fallas que conviene resolver antes de confiar en el equipo.' }
@@ -47,7 +49,7 @@ function Get-Puntaje { param($Hallazgos)
                  else { 'APTO: no se encontraron problemas.' }
 
     # Qué hacer primero: lo más grave arriba; a igual gravedad, la categoría que más pesa
-    $prio = @($Hallazgos |
+    $prio = @($todos |
         Where-Object { $_.Nivel -in 'FALLA', 'REVISAR', 'MEJORA' -or ($_.Nivel -eq 'INFO' -and $_.Modulo) } |
         Sort-Object @{ e = { $OrdenNivel["$($_.Nivel)"] } }, @{ e = { $PesoCategoria["$($_.Categoria)"] }; Descending = $true } |
         Select-Object -First 10)

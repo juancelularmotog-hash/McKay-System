@@ -25,6 +25,14 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Puntaje.ps1')
 . (Join-Path $PSScriptRoot 'Informe.ps1')
 
+# Si una prueba falla, se anota la línea exacta en el registro y el análisis sigue con la próxima
+trap {
+    $msg = '{0} | {1}' -f $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' ')
+    Write-TallerLog 'Diagnóstico' "ERROR: $msg"
+    if ($Sync) { $Sync.Error = $msg }
+    continue
+}
+
 
 $Inicio    = Get-Date
 $ScriptDir = Split-Path -Parent $PSCommandPath
@@ -1130,10 +1138,10 @@ $Resultado = [pscustomobject]@{
     Manual      = [bool]$Manual
     Equipo      = $Equipo
     Puntaje     = $Puntaje
-    Hallazgos   = @($Hallazgos)
-    Secciones   = @($Secciones)
+    Hallazgos   = $Hallazgos.ToArray()
+    Secciones   = $Secciones.ToArray()
 }
-try { $Archivos = Save-Diagnostico -Resultado $Resultado -Sensibles @($Sensibles) -Salida $Salida }
+try { $Archivos = Save-Diagnostico -Resultado $Resultado -Sensibles $Sensibles.ToArray() -Salida $Salida }
 catch { throw "Al guardar el informe: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)" }
 Write-TallerLog 'Diagnóstico' ("Puntaje {0} ({1}). Informe: {2}" -f $Puntaje.Total, $Puntaje.Estado, $Archivos.Html)
 

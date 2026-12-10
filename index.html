@@ -95,7 +95,7 @@ nav a.l:hover{color:#fff}
       <a class="btn" href="https://github.com/juancelularmotog-hash/taller-pc"><svg class="i"><use href="#i-git"/></svg>Ver el código</a>
     </div>
     <div class="cmd"><code id="one"><b>irm</b> https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 <b>| iex</b></code><button type="button" id="cp"><svg class="i"><use href="#i-copy"/></svg>Copiar</button></div>
-    <div class="req">O pegá este comando en PowerShell: descarga, instala y abre la app. Windows 10 y 11, versión 1.0.</div>
+    <div class="req">O pegá este comando en PowerShell: descarga, instala y abre la app. Windows 10 y 11, versión 1.1.</div>
   </div>
 
 <style>
@@ -170,7 +170,7 @@ nav a.l:hover{color:#fff}
 <section class="band" id="modulos">
   <div class="in">
     <h2>Diez módulos, un solo programa</h2>
-    <p class="lead">Cada módulo hace una cosa y la hace a fondo. Los de análisis solo leen; los que cambian algo muestran antes la lista exacta y esperan tu confirmación. La versión 1.0 trae el Diagnóstico completo; el resto llega por etapas.</p>
+    <p class="lead">Cada módulo hace una cosa y la hace a fondo. Los de análisis solo leen; los que cambian algo muestran antes la lista exacta y esperan tu confirmación. La versión 1.1 trae Diagnóstico, Actualizar, Limpiar, Reparar Windows y Drivers; el resto llega en la próxima etapa.</p>
     <div id="grps"></div>
   </div>
 </section>
@@ -309,17 +309,17 @@ const grps=[
   ["gauge","Rendimiento","Prueba de velocidad de procesador, RAM y disco, temperatura y arranque. Detecta RAM sin DOCP/XMP, planes de energía y discos sin TRIM.",1],
   ["shield","Seguridad","Defender, firewall, exclusiones raras, programas que arrancan solos sin firma, extensiones del navegador, proxy y archivo hosts.",1]]],
  ["Mantener",[
-  ["sync","Actualizar todo","Programas con winget, Windows Update, apps de la Tienda y firmas de Defender. Elegís qué actualizar y podés excluir programas.",0],
-  ["broom","Limpiar","Muestra cuánto libera cada categoría antes de borrar. Temporales, cachés, Windows.old, restos de programas y archivos gigantes olvidados.",0],
+  ["sync","Actualizar todo","Programas con winget, Windows Update, apps de la Tienda y firmas de Defender. Elegís qué actualizar y podés excluir programas.",0,1],
+  ["broom","Limpiar","Muestra cuánto libera cada categoría antes de borrar. Temporales, cachés, Windows.old, restos de programas y archivos gigantes olvidados.",0,1],
   ["gauge","Optimizar","Programas de inicio por impacto, servicios rotos, efectos visuales, modo juego y plan de energía. Todo con botón de deshacer.",0]]],
  ["Reparar",[
-  ["wrench","Reparar Windows","Escalera de reparación: punto de restauración, DISM, SFC, chkdsk, red, Windows Update y Tienda. Se detiene cuando el problema se resuelve.",0],
-  ["chip","Drivers","Respalda los drivers actuales, busca en Windows Update y te lleva a la página exacta de tu placa o notebook en la web del fabricante.",0]]],
+  ["wrench","Reparar Windows","Escalera de reparación: punto de restauración, DISM, SFC, chkdsk, red, Windows Update y Tienda. Se detiene cuando el problema se resuelve.",0,1],
+  ["chip","Drivers","Respalda los drivers actuales, busca en Windows Update y te lleva a la página exacta de tu placa o notebook en la web del fabricante.",0,1]]],
  ["Equipo nuevo o formateado",[
   ["box","Instalar apps","Marcás de una lista (Chrome, 7-Zip, VLC, Discord, Steam y más) y se instalan solas con winget. Ideal después de formatear.",0],
   ["save","Respaldo y migración","Guarda la lista de programas, drivers, redes Wi-Fi y tus carpetas para dejar otra PC igual en minutos.",0]]]
 ];
-document.getElementById("grps").innerHTML=grps.map(g=>`<div class="grp"><h3>${g[0]}</h3><div class="mods">${g[1].map(m=>`<article class="mod"><span class="ic">${ic(m[0])}</span><h4>${m[1]}</h4><p>${m[2]}</p><span class="t ${m[4]?"r":(m[3]?"r":"c")}">${m[4]?"Disponible, solo lectura":(m[3]?"Próximamente, solo lectura":"Próximamente, pregunta antes de cambiar")}</span></article>`).join("")}</div></div>`).join("");
+document.getElementById("grps").innerHTML=grps.map(g=>`<div class="grp"><h3>${g[0]}</h3><div class="mods">${g[1].map(m=>`<article class="mod"><span class="ic">${ic(m[0])}</span><h4>${m[1]}</h4><p>${m[2]}</p><span class="t ${m[4]?"r":(m[3]?"r":"c")}">${m[4]?(m[3]?"Disponible, solo lectura":"Disponible, pregunta antes de cambiar"):(m[3]?"Próximamente, solo lectura":"Próximamente, pregunta antes de cambiar")}</span></article>`).join("")}</div></div>`).join("");
 
 const bd=[["Salud total",58,84],["Windows",44,90],["Espacio en C:",4,31],["Arranque",62,79]];
 document.getElementById("bd").innerHTML=bd.map(b=>`<div class="bd"><span style="text-align:left">${b[0]}</span><div class="track"><i style="left:${b[1]}%;width:${b[2]-b[1]}%"></i><b style="left:${b[1]}%;background:var(--line);border:2px solid var(--mute)"></b><b style="left:${b[2]}%;background:var(--acc)"></b></div><span>${b[1]} → <strong>${b[2]}</strong>${b[0].startsWith("Espacio")?" %":""}</span></div>`).join("");

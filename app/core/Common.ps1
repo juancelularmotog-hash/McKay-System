@@ -3,7 +3,7 @@
     TALLER PC - funciones compartidas por la app y los módulos
 #>
 
-$TallerVersion = '1.0.1'
+$TallerVersion = '1.1.0'
 $TallerRepo    = 'juancelularmotog-hash/taller-pc'
 $TallerWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
 $TallerDatos   = Join-Path $env:LOCALAPPDATA 'TallerPC'
@@ -50,8 +50,8 @@ function Save-PruebasManuales { param($Resultados, $Notas)
     $obj = [pscustomobject]@{
         FechaISO   = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
         Fecha      = (Get-Date).ToString('yyyy-MM-dd HH:mm')
-        Resultados = @($Resultados)
-        Notas      = @($Notas)
+        Resultados = $Resultados.ToArray()
+        Notas      = $Notas.ToArray()
     }
     $f = Join-Path $TallerDatos 'manual\ultimo.json'
     [IO.File]::WriteAllText($f, ($obj | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding($true)))
