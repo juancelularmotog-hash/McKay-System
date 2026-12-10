@@ -209,3 +209,16 @@ function Publish-Items {
     if ($Sync) { $Sync.Items = $Items.ToArray() }
     else { $Items | Format-Table Grupo, Titulo, Tamano, Marcado, Id -AutoSize | Out-String -Width 200 | Write-Host }
 }
+
+# Corre otro módulo dentro de este (mismo log de la app) y devuelve sus ítems o su resumen.
+# Lo usan el Asistente y el Mantenimiento completo para no repetir código.
+function Invoke-ModuloInterno { param([string]$Nombre, [string]$ModoSub = 'Analizar', [string[]]$IdsSub = @())
+    $s = $Sync
+    if (-not $s) { $s = [hashtable]::Synchronized(@{ Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]' }) }
+    $s.Items = $null; $s.Resumen = $null
+    $ruta = Join-Path (Join-Path $TallerAppDir 'modules') "$Nombre.ps1"
+    & $ruta -Modo $ModoSub -Ids $IdsSub -Sync $s | Out-Null
+    $r = [pscustomobject]@{ Items = @($s.Items); Resumen = $s.Resumen }
+    $s.Items = $null; $s.Resumen = $null
+    $r
+}

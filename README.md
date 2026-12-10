@@ -17,7 +17,7 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.3
+## Qué hay en la versión 1.4
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
@@ -33,6 +33,11 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Optimizar | Disponible | Programas de inicio, publicidad y sugerencias de Windows, efectos visuales y modo juego. Todo se puede deshacer. |
 | Instalar apps | Disponible | Catálogo de programas populares que se instalan solos con winget; detecta los que ya tenés. |
 | Respaldo | Disponible | Programas, drivers, redes Wi-Fi y carpetas a un disco externo, con Restaurar.ps1 para dejar todo igual. |
+
+**Ayuda**
+
+- **¿Qué le pasa a mi PC?:** asistente por síntomas (anda lenta, internet, sonido, calor, cuelgues, pantallazo azul, arranque lento, espacio, batería). Hace los chequeos de ese problema, explica qué encontró (incluye el significado de los códigos de pantallazo azul más comunes) y propone arreglos propios y de los otros módulos.
+- **Internet y red:** velocidad (servidores de Cloudflare, 4 conexiones), ping, pérdida de paquetes y variación hasta el router y hasta internet, señal/banda/canal del Wi-Fi, redes vecinas en tu canal y prueba de DNS (actual vs. Cloudflare, Google y Quad9) con cambio y vuelta atrás. Guarda el historial.
 
 **Herramientas**
 
@@ -65,6 +70,7 @@ app/
   modules/Actualizar.ps1 · Limpiar.ps1 · Reparar.ps1 · Drivers.ps1
   modules/Rendimiento.ps1 · Seguridad.ps1 · Optimizar.ps1 · Apps.ps1 · Respaldo.ps1
   modules/Mantenimiento.ps1 · Automatico.ps1 · Ficha.ps1 · Portatil.ps1
+  modules/Asistente.ps1 · Red.ps1
   core/Avisos.ps1           notificaciones y tarea semanal
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
 ```

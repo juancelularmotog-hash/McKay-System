@@ -48,9 +48,11 @@ $Menu = @(
     @{ G = 'Analizar' }
     @{ K = 'Inicio';      I = 'E80F'; T = 'Inicio' }
     @{ K = 'Mantenimiento'; I = 'E945'; T = 'Mantenimiento completo' }
+    @{ K = 'Asistente';   I = 'E897'; T = '¿Qué le pasa a mi PC?' }
     @{ K = 'Diag';        I = 'E95E'; T = 'Diagnóstico' }
     @{ K = 'Rendimiento'; I = 'EC4A'; T = 'Rendimiento' }
     @{ K = 'Seguridad';   I = 'EA18'; T = 'Seguridad' }
+    @{ K = 'Red';         I = 'E701'; T = 'Internet y red' }
     @{ G = 'Mantener' }
     @{ K = 'Actualizar';  I = 'E895'; T = 'Actualizar' }
     @{ K = 'Limpiar';     I = 'E74D'; T = 'Limpiar' }
@@ -83,6 +85,8 @@ $ModInfo = @{
     Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Temporales, cachés, papelera y restos de programas desinstalados. Muestra cuánto libera cada cosa antes de borrar. Nunca toca tus documentos, fotos ni descargas.' }
     Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
     Mantenimiento = @{ T = 'Mantenimiento completo'; S = 'Mantenimiento.ps1'; D = 'Analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar Windows y Optimizar juntos (3 a 5 minutos) y te deja marcado solo lo recomendado. Revisás la lista, tocás Aplicar y se hace todo en orden, con punto de restauración antes de actualizar.' }
+    Asistente  = @{ T = '¿Qué le pasa a mi PC?'; S = 'Asistente.ps1'; D = 'Marcá lo que le pasa a la PC. El asistente hace solo los chequeos de ese problema, te explica lo que encontró y te propone arreglos, de lo más simple a lo más profundo.' }
+    Red        = @{ T = 'Internet y red'; S = 'Red.ps1'; D = 'Mide la velocidad, la estabilidad y la señal del Wi-Fi, compara servidores DNS y revisa si tu canal está saturado. Tarda 1 a 2 minutos; no uses internet mientras mide. Guarda cada medición para comparar.' }
     Ficha      = @{ T = 'Ficha técnica'; S = 'Ficha.ps1'; D = 'Una página para imprimir o mandar con todo el equipo: procesador, RAM, discos con su salud y horas de uso, batería con su historial de capacidad, licencia de Windows y el último puntaje. Ideal para vender o comprar una PC usada.' }
     Portatil   = @{ T = 'Llevar en un pendrive'; S = 'Portatil.ps1'; D = 'Copia Taller PC a un pendrive para revisar las PCs de amigos o familia sin instalar nada. Los informes de cada equipo quedan en el pendrive, en una carpeta por PC.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
@@ -327,6 +331,7 @@ $Xaml = @'
 
             <StackPanel x:Name="spAcciones" Orientation="Horizontal" Margin="0,0,0,16" Visibility="Collapsed">
               <Button x:Name="btnMantener" Style="{StaticResource BtnAcc}" Content="Mantenimiento completo en un clic"/>
+              <Button x:Name="btnAyuda" Style="{StaticResource Btn}" Content="¿Qué le pasa a mi PC?"/>
               <Button x:Name="btnAnalizar" Style="{StaticResource Btn}" Content="Analizar de nuevo"/>
               <Button x:Name="btnAbrirUltimo" Style="{StaticResource Btn}" Content="Abrir el último informe"/>
             </StackPanel>
@@ -728,6 +733,7 @@ $Timer.Add_Tick({
 
 # --- Módulos de mantenimiento (analizar / aplicar) -------------------------
 $script:ModActual = ''
+$script:ModFase = ''
 $script:TrabajoMod = $null
 $script:SyncMod = $null
 $script:ModItems = @()
@@ -744,8 +750,10 @@ function Show-Modulo { param([string]$Clave)
         $btnModAnalizar.Content = 'Analizar'
         $lstMod.ItemsSource = $null
         $script:ModItems = @()
+        $script:ModFase = ''
     }
     $pgModulo.Visibility = 'Visible'
+    if ($Clave -eq 'Asistente' -and -not $script:TrabajoMod -and -not @($script:ModItems).Count) { Start-Modulo 'Analizar' }
 }
 
 function Update-Seleccion {
@@ -766,7 +774,7 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     $script:SyncMod = [hashtable]::Synchronized(@{
         Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
         Paso = 0; Total = 1; Estado = 'Preparando'; Modo = $Modo
-        Items = $null; Resumen = $null; Error = $null; Terminado = $false; Cancelado = $false; PidExterno = 0
+        Items = $null; Resumen = $null; Error = $null; Terminado = $false; Cancelado = $false; PidExterno = 0; Fase = ''
     })
     $btnModCancelar.IsEnabled = $true; $btnModCancelar.Visibility = 'Visible'
     $iss = [initialsessionstate]::CreateDefault()
@@ -836,7 +844,9 @@ function Complete-Modulo {
         })
         $lstMod.ItemsSource = $script:ModItems
         $bxModLista.Visibility = if ($script:ModItems.Count) { 'Visible' } else { 'Collapsed' }
-        $btnModAnalizar.Content = 'Analizar de nuevo'
+        $btnModAnalizar.Content = if ($s.Fase -eq 'Elegir') { 'Empezar de nuevo' } else { 'Analizar de nuevo' }
+        $script:ModFase = "$($s.Fase)"
+        $btnModAplicar.Content = if ($s.Fase -eq 'Elegir') { 'Revisar lo marcado' } else { 'Aplicar lo marcado' }
         Update-Seleccion
     } else {
         $r = $s.Resumen
@@ -880,6 +890,11 @@ $btnModDiag.Add_Click({ Go-To 'Diag' })
 $btnModTodos.Add_Click({ foreach ($i in $script:ModItems) { if ($i.VerCheck -eq 'Visible') { $i.Marcado = $true } }; Update-Seleccion })
 $btnModNinguno.Add_Click({ foreach ($i in $script:ModItems) { $i.Marcado = $false }; Update-Seleccion })
 $btnModAplicar.Add_Click({
+    if ($script:ModFase -eq 'Elegir') {
+        $ele = @($script:ModItems | Where-Object { $_.Marcado } | ForEach-Object { $_.Id })
+        if ($ele.Count) { Start-Modulo 'Analizar' $ele }
+        return
+    }
     $sel = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and $_.Marcado })
     $des = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and -not $_.Marcado })
     if (-not $sel.Count) { return }
@@ -900,7 +915,8 @@ $lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, 
     if ($src -is [System.Windows.Controls.CheckBox]) { Update-Seleccion; return }
     $u = "$($src.Tag)"
     if (-not $u) { return }
-    if ($u -match '^(https?|ms-[\w-]+|windowsdefender):') { Start-Process $u }
+    if ($u -like 'taller:*') { Go-To $u.Substring(7) }
+    elseif ($u -match '^(https?|ms-[\w-]+|windowsdefender):') { Start-Process $u }
     elseif (Test-Path -LiteralPath $u) { Start-Process explorer.exe "/select,`"$u`"" }
 })
 
@@ -910,6 +926,7 @@ $navAcerca.Add_Checked({ Show-Pagina 'Acerca'; Update-Auto })
 
 $btnAnalizarVacio.Add_Click({ Go-To 'Diag' })
 $btnAnalizar.Add_Click({ Go-To 'Diag' })
+$btnAyuda.Add_Click({ Go-To 'Asistente' })
 $btnMantener.Add_Click({
     Go-To 'Mantenimiento'
     if ($script:ModActual -eq 'Mantenimiento' -and -not $script:TrabajoMod -and -not $script:ModItems.Count) { Start-Modulo 'Analizar' }

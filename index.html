@@ -95,7 +95,7 @@ nav a.l:hover{color:#fff}
       <a class="btn" href="https://github.com/juancelularmotog-hash/taller-pc"><svg class="i"><use href="#i-git"/></svg>Ver el código</a>
     </div>
     <div class="cmd"><code id="one"><b>irm</b> https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 <b>| iex</b></code><button type="button" id="cp"><svg class="i"><use href="#i-copy"/></svg>Copiar</button></div>
-    <div class="req">O pegá este comando en PowerShell: descarga, instala y abre la app. Windows 10 y 11, versión 1.3.</div>
+    <div class="req">O pegá este comando en PowerShell: descarga, instala y abre la app. Windows 10 y 11, versión 1.4.</div>
   </div>
 
 <style>
@@ -170,7 +170,7 @@ nav a.l:hover{color:#fff}
 <section class="band" id="modulos">
   <div class="in">
     <h2>Todo en un solo programa</h2>
-    <p class="lead">Cada módulo hace una cosa y la hace a fondo. Los de análisis solo leen; los que cambian algo muestran antes la lista exacta y esperan tu confirmación. La versión 1.3 trae los diez módulos, mantenimiento en un clic y automático, ficha técnica y modo pendrive.</p>
+    <p class="lead">Cada módulo hace una cosa y la hace a fondo. Los de análisis solo leen; los que cambian algo muestran antes la lista exacta y esperan tu confirmación. La versión 1.4 suma el asistente "¿Qué le pasa a mi PC?" y la prueba de internet y red.</p>
     <div id="grps"></div>
   </div>
 </section>
@@ -315,6 +315,9 @@ const grps=[
  ["Reparar",[
   ["wrench","Reparar Windows","Escalera de reparación: punto de restauración, DISM, SFC, chkdsk, red, Windows Update y Tienda. Se detiene cuando el problema se resuelve.",0,1],
   ["chip","Drivers","Respalda los drivers actuales, busca en Windows Update y te lleva a la página exacta de tu placa o notebook en la web del fabricante.",0,1]]],
+ ["Ayuda",[
+  ["pulse","¿Qué le pasa a mi PC?","Marcás el síntoma (anda lenta, no hay internet, no se escucha, se calienta, pantallazo azul...) y el asistente revisa solo eso, te explica qué encontró y propone los arreglos.",0,1],
+  ["sync","Internet y red","Velocidad de bajada y subida, ping, estabilidad, señal y canal del Wi-Fi, y prueba de DNS para elegir el más rápido.",0,1]]],
  ["Herramientas",[
   ["wrench","Mantenimiento completo","Analiza todos los módulos juntos, deja marcado solo lo recomendado y lo aplica en orden con un clic.",0,1],
   ["sync","Mantenimiento automático","Una vez por semana: firmas de Defender, temporales viejos y diagnóstico. Te avisa con una notificación si algo necesita atención.",1,1],
