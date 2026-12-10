@@ -17,7 +17,7 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.6
+## Qué hay en la versión 1.7
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
