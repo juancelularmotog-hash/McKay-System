@@ -81,8 +81,8 @@ $Pronto = @{
 }
 
 $ModInfo = @{
-    Actualizar = @{ T = 'Actualizar todo'; S = 'Actualizar.ps1'; D = 'Programas (incluidos Visual C++ y .NET), Windows Update y firmas de Defender. Primero se analiza; después elegís qué instalar. Antes de instalar se crea un punto de restauración.' }
-    Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Temporales, cachés, papelera y restos de programas desinstalados. Muestra cuánto libera cada cosa antes de borrar. Nunca toca tus documentos, fotos ni descargas.' }
+    Actualizar = @{ T = 'Actualizar programas'; S = 'Actualizar.ps1'; D = 'Busca versiones nuevas de tus programas con winget (incluidos Visual C++, .NET y Java) y actualiza las firmas de Defender. Elegís qué actualizar y lo que desmarcás queda recordado. Windows Update no se toca: de eso ya se encarga Windows. Antes de instalar se crea un punto de restauración.' }
+    Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Solo cosas de Windows, de drivers y de programas: temporales, registros viejos, volcados de errores, drivers viejos que ya no se usan, restos de instaladores de NVIDIA y AMD, cachés y restos de programas desinstalados. Tus archivos (Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive) tienen un candado: nunca se tocan.' }
     Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
     Mantenimiento = @{ T = 'Mantenimiento completo'; S = 'Mantenimiento.ps1'; D = 'Analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar Windows y Optimizar juntos (3 a 5 minutos) y te deja marcado solo lo recomendado. Revisás la lista, tocás Aplicar y se hace todo en orden, con punto de restauración antes de actualizar.' }
     Asistente  = @{ T = '¿Qué le pasa a mi PC?'; S = 'Asistente.ps1'; D = 'Marcá lo que le pasa a la PC. El asistente hace solo los chequeos de ese problema, te explica lo que encontró y te propone arreglos, de lo más simple a lo más profundo.' }

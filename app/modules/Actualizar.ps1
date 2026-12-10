@@ -2,8 +2,9 @@
 <#
     TALLER PC - Módulo Actualizar
     -----------------------------
-    Analizar: programas con versión nueva (winget, incluye Visual C++ y .NET),
-              actualizaciones de Windows y firmas de Microsoft Defender.
+    Analizar: programas con versión nueva (winget, incluye Visual C++ y .NET)
+              y firmas de Microsoft Defender. Windows Update no se toca: de eso
+              ya se encarga Windows solo.
     Ejecutar: instala solo lo marcado. Lo que desmarcás queda recordado y la
               próxima vez aparece sin marcar.
     Consola:  .\Actualizar.ps1            (solo muestra la lista)
@@ -28,7 +29,7 @@ $config = Get-Config
 
 if ($Modo -eq 'Analizar') {
     # 1. Programas
-    Paso 'Buscando programas con versión nueva (winget)' 3
+    Paso 'Buscando programas con versión nueva (winget)' 2
     if ($winget) {
         $excl = @($config.ExcluidosWinget)
         $lista = @(Get-WingetActualizaciones $winget)
@@ -44,20 +45,8 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'link:winget' -Grupo 'Programas' -Titulo 'Instalar winget (Instalador de aplicación)' -Detalle 'Hace falta para actualizar programas. Se instala gratis desde la Microsoft Store.' -Url 'ms-windows-store://pdp/?productid=9NBLGGH4NNS1' -Marcado $false
     }
 
-    # 2. Windows Update
-    Paso 'Buscando actualizaciones de Windows' 3
-    try {
-        $wu = @(Get-WUPendientes 'Software' | Where-Object { $_.Title -notmatch '(?i)Security Intelligence|inteligencia de seguridad|KB2267602' })
-        foreach ($u in $wu) {
-            $mb = [double]$u.MaxDownloadSize
-            $opc = -not $u.AutoSelectOnWebSites   # opcionales (vista previa, etc.) vienen sin marcar
-            Add-Item -Id "wu:$($u.Identity.UpdateID)" -Grupo 'Windows Update' -Titulo $u.Title -Detalle $(if ($opc) { 'Opcional' } else { 'Recomendada' }) -Tamano (Format-Tamano $mb) -Marcado (-not $opc)
-        }
-        Log ("   {0} actualización(es) de Windows pendiente(s)." -f $wu.Count)
-    } catch { Log "   No se pudo consultar Windows Update: $($_.Exception.Message)" 'Yellow' }
-
     # 3. Defender
-    Paso 'Revisando las firmas de Microsoft Defender' 3
+    Paso 'Revisando las firmas de Microsoft Defender' 2
     $mp = $null; try { $mp = Get-MpComputerStatus -ErrorAction Stop } catch {}
     if ($mp) {
         $edad = [math]::Round(((Get-Date) - $mp.AntivirusSignatureLastUpdated).TotalHours)
@@ -69,7 +58,7 @@ if ($Modo -eq 'Analizar') {
 }
 
 # ===================== EJECUTAR =====================
-$total = @($Ids | Where-Object { $_ -like 'winget:*' }).Count + [int](@($Ids | Where-Object { $_ -like 'wu:*' }).Count -gt 0) + [int]('defender' -in $Ids) + 1
+$total = @($Ids | Where-Object { $_ -like 'winget:*' }).Count + [int]('defender' -in $Ids) + 1
 $ok = 0; $mal = 0; $reinicio = $false
 
 # Recordar lo que el usuario desmarcó (y olvidar lo que volvió a marcar)
@@ -89,17 +78,6 @@ foreach ($id in ($Ids | Where-Object { $_ -like 'winget:*' })) {
     elseif ($code -in 3010, 1641, -1978335215) { $ok++; $reinicio = $true; Log "   Listo (pide reiniciar): $pkg" 'Green' }
     else { $mal++; Log ("   No se pudo actualizar {0} (código {1})." -f $pkg, $code) 'Red' }
     Write-TallerLog 'Actualizar' ("{0}: código {1}" -f $pkg, $code)
-}
-
-$wuIds = @($Ids | Where-Object { $_ -like 'wu:*' } | ForEach-Object { $_.Substring(3) })
-if ($wuIds.Count) {
-    Paso 'Instalando actualizaciones de Windows' $total
-    try {
-        $r = Install-WUActualizaciones $wuIds
-        $ok += $r.Ok; $mal += $r.Error
-        if ($r.Reinicio) { $reinicio = $true }
-        Write-TallerLog 'Actualizar' ("Windows Update: {0} bien, {1} con error" -f $r.Ok, $r.Error)
-    } catch { $mal += $wuIds.Count; Log "   Error de Windows Update: $($_.Exception.Message)" 'Red' }
 }
 
 if ('defender' -in $Ids) {

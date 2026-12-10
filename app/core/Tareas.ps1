@@ -51,14 +51,34 @@ function Get-TamanoCarpeta { param([string[]]$Rutas, [int]$DiasMin = 0, [string]
     return $total
 }
 
+# CANDADO: carpetas personales que Taller PC nunca borra, pase lo que pase
+$RutasProtegidas = @(
+    [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'), [Environment]::GetFolderPath('MyPictures'),
+    [Environment]::GetFolderPath('MyVideos'), [Environment]::GetFolderPath('MyMusic'), (Join-Path $env:USERPROFILE 'Downloads'),
+    (Join-Path $env:USERPROFILE 'Desktop'), (Join-Path $env:USERPROFILE 'Documents'), (Join-Path $env:USERPROFILE 'Pictures'),
+    $env:OneDrive, $env:OneDriveConsumer, $env:OneDriveCommercial
+) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') + '\' } | Select-Object -Unique
+
+function Test-RutaProtegida { param([string]$Ruta)
+    $r = $Ruta.TrimEnd('\') + '\'
+    foreach ($p in $RutasProtegidas) {
+        if ($r.StartsWith($p, [StringComparison]::OrdinalIgnoreCase)) { return $true }   # adentro de una carpeta personal
+        if ($p.StartsWith($r, [StringComparison]::OrdinalIgnoreCase)) { return $true }   # contiene una carpeta personal (ej. todo el perfil)
+    }
+    return $false
+}
+
 # Borra el contenido de carpetas; lo que está en uso se saltea. Devuelve los bytes liberados.
+# Nunca entra a las carpetas personales (ver $RutasProtegidas).
 function Clear-Carpeta { param([string[]]$Rutas, [int]$DiasMin = 0, [string]$Filtro = '*')
     $limite = (Get-Date).AddDays(-$DiasMin)
     $liberado = 0.0
     foreach ($r in $Rutas) {
         if (-not (Test-Path -LiteralPath $r)) { continue }
+        if (Test-RutaProtegida $r) { Log "   Protegida, no se toca: $r" 'Yellow'; Write-TallerLog 'Limpiar' "CANDADO: se evitó borrar en $r"; continue }
         foreach ($f in (Get-ChildItem -LiteralPath $r -Recurse -Force -File -Filter $Filtro -ErrorAction SilentlyContinue)) {
             if ($DiasMin -gt 0 -and $f.LastWriteTime -ge $limite) { continue }
+            if (Test-RutaProtegida $f.FullName) { continue }
             $len = $f.Length
             try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; $liberado += $len } catch {}
         }

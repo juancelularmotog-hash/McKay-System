@@ -17,15 +17,15 @@ Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "T
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
-## Qué hay en la versión 1.4
+## Qué hay en la versión 1.5
 
 | Módulo | Estado | Qué hace |
 |---|---|---|
 | Diagnóstico | Disponible | Hardware, discos (SMART), batería, RAM, drivers, eventos de 90 días, programas, restos y seguridad. Solo lee. |
 | Puntaje e informe | Disponible | Puntaje por categoría, "qué hacer primero", informe HTML, TXT para IA e historial por equipo. |
 | Pruebas manuales | Disponible | Parlantes, micrófono, cámara, pantalla, teclado, touchpad, cargador y USB. |
-| Actualizar | Disponible | Programas con winget (incluye Visual C++ y .NET), Windows Update y firmas de Defender. Recuerda lo que desmarcás. |
-| Limpiar | Disponible | Temporales, cachés, navegadores, papelera, componentes de Windows y restos de programas (con copia de respaldo). Lista los archivos gigantes. |
+| Actualizar | Disponible | Programas con winget (incluye Visual C++, .NET y Java) y firmas de Defender. Recuerda lo que desmarcás. No toca Windows Update (eso ya lo hace Windows). |
+| Limpiar | Disponible | Solo Windows, drivers y programas: temporales, registros viejos, volcados, drivers viejos sin uso (con respaldo), restos de instaladores de NVIDIA/AMD, cachés de shaders y navegadores, restos de programas desinstalados. **Candado:** nunca toca Escritorio, Documentos, Descargas, Imágenes, Videos, Música ni OneDrive. |
 | Reparar Windows | Disponible | Punto de restauración, DISM, SFC, chkdsk, Windows Update, red y Tienda. Marca solo lo que hace falta. |
 | Drivers | Disponible | Respaldo de todos los drivers, drivers de Windows Update, dispositivos con problemas y links al fabricante. |
 | Rendimiento | Disponible | Prueba de velocidad (procesador, RAM y disco) con historial, plan de energía, TRIM, optimización de discos, RAM sin XMP/DOCP y temperatura. |

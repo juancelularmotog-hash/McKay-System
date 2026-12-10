@@ -2,12 +2,15 @@
 <#
     TALLER PC - Módulo Limpiar
     --------------------------
-    Analizar: mide cuánto ocupa cada categoría (temporales, cachés, papelera...)
-              y busca restos de programas desinstalados. No borra nada.
-    Ejecutar: borra solo lo marcado. Lo que está en uso se saltea.
-              Antes de quitar restos del registro, servicios o tareas, guarda
-              una copia en %LOCALAPPDATA%\TallerPC\respaldos para poder volver atrás.
-    Nunca toca tus documentos, fotos ni descargas.
+    Solo limpia cosas de Windows, de drivers y de programas: temporales, cachés,
+    registros viejos, volcados de errores, drivers viejos que ya no se usan y
+    restos de programas desinstalados.
+    NUNCA toca tus archivos: Escritorio, Documentos, Descargas, Imágenes, Videos,
+    Música y OneDrive tienen un candado en el código (core\Tareas.ps1) que impide
+    borrar ahí aunque algo falle.
+    Analizar: mide cada cosa y no borra nada.
+    Ejecutar: borra solo lo marcado; lo que está en uso se saltea. Antes de quitar
+              drivers o restos del registro guarda una copia en TallerPC\respaldos.
 #>
 [CmdletBinding()]
 param(
@@ -25,13 +28,16 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 # --- Qué se puede limpiar ----------------------------------------------------
 $la = $env:LOCALAPPDATA
 $Categorias = [ordered]@{
-    temp_usuario = @{ T = 'Archivos temporales de tu usuario'; D = 'Temporales de programas con más de un día.'; R = @($env:TEMP); Dias = 1; M = $true }
-    temp_windows = @{ T = 'Archivos temporales de Windows'; D = 'Carpeta Temp de Windows, archivos con más de un día.'; R = @("$env:windir\Temp"); Dias = 1; M = $true }
-    wu_cache     = @{ T = 'Descargas viejas de Windows Update'; D = 'Instaladores de actualizaciones ya aplicadas. Windows los vuelve a bajar si hicieran falta.'; R = @("$env:windir\SoftwareDistribution\Download"); Dias = 0; M = $true }
-    do_cache     = @{ T = 'Caché de Optimización de distribución'; D = 'Copias de actualizaciones que Windows comparte con otras PC.'; R = @("$env:windir\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"); Dias = 0; M = $true }
-    wer          = @{ T = 'Informes de errores de Windows'; D = 'Reportes de fallas ya enviados o en cola.'; R = @("$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue", "$la\Microsoft\Windows\WER"); Dias = 0; M = $true }
-    dumps        = @{ T = 'Volcados de memoria'; D = 'Archivos que deja Windows después de un pantallazo azul o un cierre de programa.'; R = @("$env:windir\Minidump", "$la\CrashDumps"); Dias = 0; M = $true }
-    miniaturas   = @{ T = 'Caché de miniaturas'; D = 'Vistas previas de fotos y videos. Se vuelven a generar solas (las carpetas tardan un poco la primera vez).'; R = @("$la\Microsoft\Windows\Explorer"); Dias = 0; M = $false; Filtro = 'thumbcache_*.db' }
+    temp_windows = @{ G = 'Windows'; T = 'Archivos temporales de Windows'; D = 'Carpeta Temp de Windows, archivos con más de un día.'; R = @("$env:windir\Temp"); Dias = 1; M = $true }
+    wu_cache     = @{ G = 'Windows'; T = 'Descargas viejas de Windows Update'; D = 'Instaladores de actualizaciones ya aplicadas. Windows los vuelve a bajar si hicieran falta.'; R = @("$env:windir\SoftwareDistribution\Download"); Dias = 0; M = $true }
+    do_cache     = @{ G = 'Windows'; T = 'Caché de Optimización de distribución'; D = 'Copias de actualizaciones que Windows comparte con otras PC.'; R = @("$env:windir\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"); Dias = 0; M = $true }
+    logs         = @{ G = 'Windows'; T = 'Registros viejos de Windows'; D = 'Archivos de registro de instalaciones y reparaciones con más de 30 días.'; R = @("$env:windir\Logs\CBS", "$env:windir\Logs\DISM", "$env:windir\Logs\MoSetup", "$env:windir\Logs\WindowsUpdate"); Dias = 30; M = $true }
+    wer          = @{ G = 'Windows'; T = 'Informes de errores de Windows'; D = 'Reportes de fallas ya enviados o en cola.'; R = @("$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue", "$la\Microsoft\Windows\WER"); Dias = 0; M = $true }
+    dumps        = @{ G = 'Windows'; T = 'Volcados de errores'; D = 'Archivos que deja Windows después de un pantallazo azul, un cuelgue del driver de video o un cierre de programa.'; R = @("$env:windir\Minidump", "$env:windir\LiveKernelReports", "$la\CrashDumps"); Dias = 0; M = $true }
+    temp_usuario = @{ G = 'Programas'; T = 'Archivos temporales de programas'; D = 'Carpeta Temp de tu usuario (no son tus documentos): archivos con más de un día.'; R = @($env:TEMP); Dias = 1; M = $true }
+    miniaturas   = @{ G = 'Programas'; T = 'Caché de miniaturas'; D = 'Vistas previas de fotos y videos. Se vuelven a generar solas (las carpetas tardan un poco la primera vez).'; R = @("$la\Microsoft\Windows\Explorer"); Dias = 0; M = $false; Filtro = 'thumbcache_*.db' }
+    instaladores = @{ G = 'Drivers y placa de video'; T = 'Instaladores de drivers ya usados'; D = 'Carpetas que dejan los instaladores de NVIDIA y AMD (C:\NVIDIA, C:\AMD) y drivers descargados viejos. El driver instalado no se toca.'; R = @("$env:SystemDrive\NVIDIA", "$env:SystemDrive\AMD", "$env:ProgramData\NVIDIA Corporation\Downloader"); Dias = 0; M = $true }
+    shaders      = @{ G = 'Drivers y placa de video'; T = 'Caché de shaders de la placa de video'; D = 'Se vuelve a generar sola: los juegos pueden tardar un poco más la primera vez. Sirve si un juego anda raro después de actualizar el driver.'; R = @("$la\D3DSCache", "$la\NVIDIA\DXCache", "$la\NVIDIA\GLCache", "$la\NVIDIA\OptixCache", "$la\AMD\DxCache", "$la\AMD\DxcCache", "$la\AMD\GLCache", "$la\AMD\VkCache", "$la\Intel\ShaderCache"); Dias = 0; M = $false }
 }
 
 # Navegadores: caché de cada perfil (solo con el navegador cerrado)
@@ -69,18 +75,20 @@ function RegNativo { param([string]$Ruta) $Ruta -replace '^HKLM:\\', 'HKLM\' -re
 
 if ($Modo -eq 'Analizar') {
     $pasos = 5
-    Paso 'Midiendo archivos temporales y cachés' $pasos
+    Paso 'Midiendo temporales, registros y cachés' $pasos
     foreach ($k in $Categorias.Keys) {
         $c = $Categorias[$k]
         $filtro = if ($c.Filtro) { $c.Filtro } else { '*' }
         $b = Get-TamanoCarpeta -Rutas $c.R -DiasMin $c.Dias -Filtro $filtro
-        if ($b -ge 1MB) { Add-Item -Id "cat:$k" -Grupo 'Temporales y cachés' -Titulo $c.T -Detalle $c.D -Tamano (Format-Tamano $b) -Marcado $c.M; Log ("   {0}: {1}" -f $c.T, (Format-Tamano $b)) }
+        if ($b -ge 1MB) { Add-Item -Id "cat:$k" -Grupo $c.G -Titulo $c.T -Detalle $c.D -Tamano (Format-Tamano $b) -Marcado $c.M; Log ("   {0}: {1}" -f $c.T, (Format-Tamano $b)) }
     }
+    $md = Get-Item "$env:windir\MEMORY.DMP" -Force -ErrorAction SilentlyContinue
+    if ($md) { Add-Item -Id 'memorydump' -Grupo 'Windows' -Titulo 'Volcado completo de memoria (MEMORY.DMP)' -Detalle ("Lo dejó un pantallazo azul del {0:dd/MM/yyyy}. Solo sirve para analizar ese error." -f $md.LastWriteTime) -Tamano (Format-Tamano $md.Length) -Marcado $true }
     # Papelera
     try {
         $rb = (New-Object -ComObject Shell.Application).NameSpace(10)
         $tam = 0.0; foreach ($i in $rb.Items()) { $tam += [double]$i.ExtendedProperty('Size') }
-        if ($rb.Items().Count) { Add-Item -Id 'papelera' -Grupo 'Temporales y cachés' -Titulo 'Papelera de reciclaje' -Detalle ("{0} elemento(s). Revisala antes si no estás seguro." -f $rb.Items().Count) -Tamano (Format-Tamano $tam) -Marcado $false }
+        if ($rb.Items().Count) { Add-Item -Id 'papelera' -Grupo 'Programas' -Titulo 'Papelera de reciclaje' -Detalle ("{0} elemento(s). Son archivos que borraste vos: revisala antes, porque una vez vaciada no se recuperan." -f $rb.Items().Count) -Tamano (Format-Tamano $tam) -Marcado $false }
     } catch {}
 
     Paso 'Midiendo la caché de los navegadores' $pasos
@@ -94,6 +102,26 @@ if ($Modo -eq 'Analizar') {
         $det = if ($abierto) { 'Está abierto: cerralo antes de limpiar, si no se saltea.' } else { 'No borra contraseñas, historial ni pestañas: solo la caché.' }
         Add-Item -Id "nav:$($n.N)" -Grupo 'Navegadores' -Titulo "Caché de $($n.N)" -Detalle $det -Tamano (Format-Tamano $b) -Marcado (-not $abierto)
     }
+
+    Paso 'Buscando drivers viejos que ya no se usan' $pasos
+    $clases = @{ Display = 'Placa de video'; MEDIA = 'Sonido'; Net = 'Red'; Bluetooth = 'Bluetooth'; System = 'Chipset'; USB = 'USB'; HIDClass = 'Teclado y touchpad'; Camera = 'Cámara'; Image = 'Cámara'; Extension = 'Extensión de driver'; SoftwareComponent = 'Componente'; Mouse = 'Mouse'; Keyboard = 'Teclado'; Monitor = 'Monitor'; Biometric = 'Lector de huellas'; SCSIAdapter = 'Disco'; HDC = 'Disco'; Printer = 'Impresora' }
+    $enUso = @{}
+    foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver)) { if ($d.InfName) { $enUso["$($d.InfName)".ToLower()] = $true } }
+    $paquetes = @(Get-WindowsDriver -Online -ErrorAction SilentlyContinue | Where-Object { -not $_.Inbox -and "$($_.Driver)" -like 'oem*.inf' -and $_.OriginalFileName })
+    $nViejos = 0
+    foreach ($grp in ($paquetes | Group-Object { '{0}|{1}' -f (Split-Path $_.OriginalFileName -Leaf).ToLower(), $_.ProviderName })) {
+        if ($grp.Count -lt 2) { continue }
+        $orden = @($grp.Group | Sort-Object @{ e = { $v = $null; if ([version]::TryParse("$($_.Version)", [ref]$v)) { $v } else { [version]'0.0' } }; Descending = $true }, @{ e = { $_.Date }; Descending = $true })
+        $actual = $orden[0]
+        foreach ($viejo in ($orden | Select-Object -Skip 1)) {
+            if ($enUso.ContainsKey("$($viejo.Driver)".ToLower())) { continue }
+            $clase = if ($clases.ContainsKey("$($viejo.ClassName)")) { $clases["$($viejo.ClassName)"] } else { "$($viejo.ClassName)" }
+            $tamD = Get-TamanoCarpeta (Split-Path $viejo.OriginalFileName -Parent)
+            Add-Item -Id "driver:$($viejo.Driver)" -Grupo 'Drivers y placa de video' -Titulo ("Driver viejo de {0} ({1}): versión {2}" -f $viejo.ProviderName, $clase, $viejo.Version) -Detalle ("Del {0:dd/MM/yyyy}. Ya tenés la versión {1} y esta no la usa ningún dispositivo. Se guarda una copia antes de quitarla." -f $viejo.Date, $actual.Version) -Tamano (Format-Tamano $tamD) -Marcado $true
+            $nViejos++
+        }
+    }
+    Log ("   {0} driver(s) viejo(s) que ya no se usan." -f $nViejos)
 
     Paso 'Revisando Windows' $pasos
     # El análisis de DISM puede tardar más de 5 minutos en algunas PC: acá no se corre.
@@ -142,13 +170,6 @@ if ($Modo -eq 'Analizar') {
         }
     }
 
-    Paso 'Buscando archivos gigantes en tus carpetas' $pasos
-    $carpetas = @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:USERPROFILE 'Downloads'), [Environment]::GetFolderPath('MyDocuments'), [Environment]::GetFolderPath('MyVideos'))
-    $grandes = @(foreach ($c in $carpetas) { Get-ChildItem -LiteralPath $c -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -ge 500MB } }) | Sort-Object Length -Descending | Select-Object -First 10
-    foreach ($g in $grandes) {
-        Add-Item -Id "link:archivo" -Grupo 'Archivos grandes (revisalos vos: Taller PC no los borra)' -Titulo $g.Name -Detalle ("{0} · modificado el {1:dd/MM/yyyy}" -f $g.DirectoryName, $g.LastWriteTime) -Tamano (Format-Tamano $g.Length) -Url $g.FullName -Marcado $false
-    }
-
     Publish-Items
     Write-TallerLog 'Limpiar' ("Análisis: {0} ítem(s)" -f $Items.Count)
     return
@@ -181,6 +202,26 @@ foreach ($id in $Ids) {
                 Log ("   Liberado: {0}" -f (Format-Tamano $b)) 'Green'
             }
             'papelera' { Paso 'Vaciando la papelera' $total; Clear-RecycleBin -Force -ErrorAction Stop; Log '   Papelera vacía.' 'Green' }
+            'memorydump' {
+                Paso 'Borrando el volcado completo de memoria' $total
+                Remove-Item "$env:windir\MEMORY.DMP" -Force -ErrorAction Stop
+                Log '   Borrado.' 'Green'
+            }
+            'driver' {
+                Paso "Quitando driver viejo ($dato)" $total
+                $pkg = Get-WindowsDriver -Online -Driver $dato -ErrorAction SilentlyContinue | Select-Object -First 1
+                $carpetaPkg = if ($pkg -and $pkg.OriginalFileName) { Split-Path $pkg.OriginalFileName -Parent } else { $null }
+                if (-not $carpetaPkg -or -not (Test-Path $carpetaPkg)) {
+                    $f = Get-ChildItem "$env:windir\System32\DriverStore\FileRepository" -Directory | Where-Object { Test-Path (Join-Path $_.FullName $dato) } | Select-Object -First 1
+                    if ($f) { $carpetaPkg = $f.FullName }
+                }
+                # copia de respaldo del paquete antes de quitarlo
+                $destDrv = Join-Path $respaldo ('drivers\' + $dato)
+                if ($carpetaPkg -and (Test-Path $carpetaPkg)) { New-Item -ItemType Directory -Path $destDrv -Force | Out-Null; Copy-Item -Path (Join-Path $carpetaPkg '*') -Destination $destDrv -Recurse -Force -ErrorAction Stop }
+                $code = Invoke-Externo 'pnputil.exe' "/delete-driver $dato"
+                if ($code -ne 0) { Log '   Windows no lo dejó quitar (lo usa algún dispositivo): queda como está.' 'Yellow'; Remove-Item $destDrv -Recurse -Force -ErrorAction SilentlyContinue; $saltado = $true }
+                else { Log '   Quitado (con copia de respaldo).' 'Green' }
+            }
             'nav' {
                 Paso "Caché de $dato" $total
                 $n = $Navegadores | Where-Object { $_.N -eq $dato } | Select-Object -First 1
