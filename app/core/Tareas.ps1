@@ -18,8 +18,16 @@ function Log { param([string]$Texto = '', [string]$Color = 'Gray')
     if ($Sync) { $Sync.Log.Enqueue($Texto) } else { Write-Host $Texto -ForegroundColor $Color }
 }
 
+# Lo que no se pudo hacer al aplicar: aparece en la pantalla final, con el motivo
+$Avisos = New-Object System.Collections.Generic.List[string]
+function Add-Aviso { param([string]$Motivo, [string]$Que = '')
+    if (-not $Que) { $Que = $script:PasoActual }
+    $Avisos.Add(("{0}: {1}" -f $Que, $Motivo))
+}
+
 function Paso { param([string]$Titulo, [int]$Total = 0)
     $script:PasoN++
+    $script:PasoActual = $Titulo
     if ($Sync) { $Sync.Paso = $script:PasoN; if ($Total) { $Sync.Total = $Total }; $Sync.Estado = $Titulo }
     Log ''
     Log ">> $Titulo" 'Cyan'
@@ -218,7 +226,8 @@ function Get-EspacioLibre { (Get-PSDrive ($env:SystemDrive.TrimEnd(':'))).Free }
 
 # Resumen final que ve el usuario
 function Set-Resumen { param([string]$Titulo, [string]$Texto, [bool]$Reinicio = $false)
-    if ($Sync) { $Sync.Resumen = [pscustomobject]@{ Titulo = $Titulo; Texto = $Texto; Reinicio = $Reinicio } }
+    if ($Sync) { $Sync.Resumen = [pscustomobject]@{ Titulo = $Titulo; Texto = $Texto; Reinicio = $Reinicio; Avisos = $Avisos.ToArray() } }
+    foreach ($a in $Avisos) { Log "   No se pudo: $a" 'Yellow' }
     Log ''
     Log "== $Titulo" 'Green'
     Log $Texto

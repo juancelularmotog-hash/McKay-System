@@ -245,6 +245,6 @@ foreach ($id in (@($Ids | Where-Object { $_ -notlike 'dns:*' }) + @($dnsElegido 
             $res.Add('Red reparada (Winsock, TCP/IP y DNS). Reiniciá para terminar.')
         }
         Write-TallerLog 'Red' "OK: $id"
-    } catch { $res.Add("${id}: no se pudo ($($_.Exception.Message)).") }
+    } catch { Add-Aviso $_.Exception.Message }
 }
 Set-Resumen -Titulo 'Red: listo' -Texto (($res.ToArray()) -join "`n") -Reinicio $reinicio

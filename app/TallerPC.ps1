@@ -1777,6 +1777,7 @@ function Set-ModFin { param([string]$Tipo, [string]$Titulo, [string]$Texto, [boo
     switch ($Tipo) {
         'ok'     { $bdModFinIco.Background = Pincel $Pal.OKT; $txtModFinIco.Foreground = Pincel $Pal.OK; $txtModFinIco.Text = Glifo 'E73E' }
         'cancel' { $bdModFinIco.Background = Pincel $Pal.GRAYT; $txtModFinIco.Foreground = Pincel $Pal.MUTE; $txtModFinIco.Text = Glifo 'E711' }
+        'aviso'  { $bdModFinIco.Background = Pincel $Pal.WARNT; $txtModFinIco.Foreground = Pincel $Pal.WARN; $txtModFinIco.Text = Glifo 'E7BA' }
         default  { $bdModFinIco.Background = Pincel $Pal.BADT; $txtModFinIco.Foreground = Pincel $Pal.BAD; $txtModFinIco.Text = Glifo 'E7BA' }
     }
     $txtModFin.Text = $Titulo
@@ -1873,7 +1874,15 @@ function Complete-Modulo {
         $r = $s.Resumen
         $tit = if ($r) { "$($r.Titulo)" } else { 'Terminado' }
         $txt = if ($r) { "$($r.Texto)" } else { '' }
-        Set-ModFin 'ok' $tit $txt ([bool]($r -and $r.Reinicio))
+        $avisosFin = @(); if ($r -and $r.Avisos) { $avisosFin = @($r.Avisos) }
+        if ($avisosFin.Count) {
+            # Algo no se pudo: se dice en el título, con ícono amarillo, y se lista qué y por qué
+            $tit = "$tit, pero $($avisosFin.Count) cosa(s) no se pudieron hacer"
+            $txt = ("No se pudo:`n" + (($avisosFin | ForEach-Object { "  • $_" }) -join "`n") + "`n`n" + $txt).Trim()
+            Set-ModFin 'aviso' $tit $txt ([bool]$r.Reinicio)
+        } else {
+            Set-ModFin 'ok' $tit $txt ([bool]($r -and $r.Reinicio))
+        }
         if ($script:ModActual -eq 'Limpiar') { Set-Badge 'Limpiar' '' }
         if ($script:ModActual -eq 'Actualizar') { Set-Badge 'Actualizar' '' }
         if (-not $Win.IsActive -and $r) { Show-Aviso -Titulo "Taller PC: $tit" -Texto (($txt -split "`n")[0]) }

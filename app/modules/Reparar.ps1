@@ -122,7 +122,7 @@ foreach ($paso in $elegidos) {
         }
         Write-TallerLog 'Reparar' "OK: $paso"
     } catch {
-        $res.Add("${paso}: error ($($_.Exception.Message)).")
+        Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'
         Write-TallerLog 'Reparar' "ERROR en ${paso}: $($_.Exception.Message)"
     }

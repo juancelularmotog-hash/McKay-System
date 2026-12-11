@@ -286,7 +286,7 @@ foreach ($id in $propios) {
         elseif ($id -eq 'asis:plan_equilibrado') { Paso 'Pasando a Equilibrado' $total; [void](Invoke-Externo 'powercfg.exe' '/setactive 381b4222-f694-41f0-9685-ff5bb260df2e'); $res.Add('Plan de energía: Equilibrado.') }
         elseif ($id -eq 'asis:hibernacion_off') { Paso 'Desactivando la hibernación' $total; [void](Invoke-Externo 'powercfg.exe' '/h off'); $res.Add('Hibernación desactivada (se liberó el espacio de hiberfil.sys).') }
         Write-TallerLog 'Asistente' "OK: $id"
-    } catch { $res.Add("${id}: no se pudo ($($_.Exception.Message)).") }
+    } catch { Add-Aviso $_.Exception.Message }
 }
 foreach ($m in @('Seguridad', 'Limpiar', 'Optimizar', 'Rendimiento', 'Drivers', 'Reparar')) {
     $mios = @($Ids | Where-Object { $_ -like "$m|*" } | ForEach-Object { $_.Substring($m.Length + 1) })

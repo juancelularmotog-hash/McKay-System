@@ -411,7 +411,7 @@ if ('deshacer' -in $Ids) {
                 else { Set-ItemProperty -Path $c.Clave -Name $c.Nombre -Value $c.Antes -ErrorAction Stop }
             }
             $ok++
-        } catch { Log "   No se pudo deshacer $($c.Nombre): $($_.Exception.Message)" 'Yellow' }
+        } catch { Log "   No se pudo deshacer $($c.Nombre): $($_.Exception.Message)" 'Yellow'; Add-Aviso $_.Exception.Message "Deshacer $($c.Nombre)" }
     }
     Remove-Item $ArchivoCambios -Force -ErrorAction SilentlyContinue
     $res.Add("Deshecho: $ok de $($prev.Count) cambio(s) volvieron como estaban.")
@@ -473,10 +473,9 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
                     Disable-ScheduledTask -TaskPath $ruta -TaskName $nombre -ErrorAction Stop | Out-Null
                     $cambios.Add([pscustomobject]@{ Fecha = $ahora; Tipo = 'tarea'; Clave = $ruta; Nombre = $nombre; Antes = 'Ready' })
                     $okT++
-                } catch { Log "   $nombre`: $($_.Exception.Message)" 'Yellow' }
+                } catch { Log "   $nombre`: $($_.Exception.Message)" 'Yellow'; Add-Aviso 'Windows no dejó desactivarla.' "Tarea $($nombre -replace '\{[0-9A-Fa-f-]{36}\}', '')" }
             }
-            if (-not $okT -and $lista.Count) { throw 'Windows no dejó desactivarla.' }
-            $res.Add($(if ($tipo -eq 'tarea') { "Tarea desactivada: $((($dato -split '\|', 2)[1]) -replace '\{[0-9A-Fa-f-]{36}\}', '')" } else { "Tareas de Windows desactivadas: $okT" }))
+            if ($okT) { $res.Add($(if ($tipo -eq 'tarea') { "Tarea desactivada: $((($dato -split '\|', 2)[1]) -replace '\{[0-9A-Fa-f-]{36}\}', '')" } else { "Tareas de Windows desactivadas: $okT" })) }
         } elseif ($tipo -eq 'bgapp') {
             Paso "Sin permiso de segundo plano: $(($dato -split '_')[0])" $total
             $k = Join-Path $ClaveFondo $dato
@@ -495,7 +494,7 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
         }
         Write-TallerLog 'Optimizar' "OK: $id"
     } catch {
-        $res.Add("${id}: no se pudo ($($_.Exception.Message)).")
+        Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'
     }
 }

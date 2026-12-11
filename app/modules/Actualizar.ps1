@@ -227,7 +227,7 @@ foreach ($v in (Get-Versiones)) { $versiones.Add($v) }
 function Resultado { param([int]$Code, [string]$Que)
     if ($Code -in 0, -1978335189) { $script:ok++; Log "   Listo: $Que" 'Green'; return $true }
     if ($Code -in 3010, 1641, -1978335215) { $script:ok++; $script:reinicio = $true; Log "   Listo (pide reiniciar): $Que" 'Green'; return $true }
-    $script:mal++; Log ("   No se pudo: {0} (código {1})." -f $Que, $Code) 'Red'; return $false
+    $script:mal++; Log ("   No se pudo: {0} (código {1})." -f $Que, $Code) 'Red'; Add-Aviso "el instalador terminó con el código $Code." $Que; return $false
 }
 
 # 1. Sin soporte: se desinstalan con su propio desinstalador
@@ -236,7 +236,7 @@ foreach ($id in ($Ids | Where-Object { $_ -like 'quitar:*' })) {
     $p = $instalados | Where-Object { $_.Clave -eq $id.Substring(7) } | Select-Object -First 1
     if (-not $p) { continue }
     Paso "Desinstalando $($p.Nombre)" $total
-    if (Uninstall-Programa $p) { $ok++; Log '   Desinstalado.' 'Green' } else { $mal++; Log '   Sigue instalado (¿se canceló en su ventana?).' 'Yellow' }
+    if (Uninstall-Programa $p) { $ok++; Log '   Desinstalado.' 'Green' } else { $mal++; Log '   Sigue instalado (¿se canceló en su ventana?).' 'Yellow'; Add-Aviso 'sigue instalado (¿se canceló en su ventana?).' }
     Write-TallerLog 'Actualizar' "Sin soporte, desinstalar $($p.Nombre)"
 }
 
@@ -291,7 +291,7 @@ Save-Versiones @($versiones | Where-Object { try { [datetime]$_.Fecha -ge $hace 
 if ('defender' -in $Ids) {
     Paso 'Actualizando firmas de Defender' $total
     try { Update-MpSignature -ErrorAction Stop; $ok++; Log '   Firmas actualizadas.' 'Green' }
-    catch { $mal++; Log "   No se pudieron actualizar: $($_.Exception.Message)" 'Red' }
+    catch { $mal++; Log "   No se pudieron actualizar: $($_.Exception.Message)" 'Red'; Add-Aviso $_.Exception.Message }
 }
 
 $txt = "Se actualizaron $ok elemento(s)."

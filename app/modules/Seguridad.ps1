@@ -174,7 +174,7 @@ foreach ($id in $lista) {
         }
         Write-TallerLog 'Seguridad' "OK: $id"
     } catch {
-        $res.Add("${id}: no se pudo ($($_.Exception.Message)).")
+        Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'
         Write-TallerLog 'Seguridad' "ERROR en ${id}: $($_.Exception.Message)"
     }

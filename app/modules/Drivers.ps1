@@ -106,7 +106,7 @@ if ($hacerRespaldo) {
         $res.Add("Respaldo: $n driver(s) guardados en $dest")
         Log "   $n driver(s) respaldados." 'Green'
         Write-TallerLog 'Drivers' "Respaldo de $n drivers en $dest"
-    } catch { $res.Add("Respaldo: no se pudo ($($_.Exception.Message))."); Log "   Error: $($_.Exception.Message)" 'Red' }
+    } catch { Add-Aviso $_.Exception.Message 'Copia de respaldo de los drivers'; Log "   Error: $($_.Exception.Message)" 'Red' }
 }
 
 if ($wuIds.Count) {
@@ -118,7 +118,7 @@ if ($wuIds.Count) {
         $res.Add(("Drivers: {0} instalado(s), {1} con error." -f $r.Ok, $r.Error))
         if ($r.Reinicio) { $reinicio = $true }
         Write-TallerLog 'Drivers' ("Windows Update: {0} bien, {1} con error" -f $r.Ok, $r.Error)
-    } catch { $res.Add("Drivers: error de Windows Update ($($_.Exception.Message))."); Log "   Error: $($_.Exception.Message)" 'Red' }
+    } catch { Add-Aviso $_.Exception.Message 'Drivers desde Windows Update'; Log "   Error: $($_.Exception.Message)" 'Red' }
 }
 
 if ('rescan' -in $Ids) {

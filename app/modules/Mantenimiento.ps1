@@ -84,8 +84,9 @@ foreach ($m in $Orden) {
     if ($r.Resumen) {
         $resumenes.Add("$($Nombres[$m]): " + ("$($r.Resumen.Texto)" -replace "`r?`n", ' · '))
         if ($r.Resumen.Reinicio) { $reinicio = $true }
+        foreach ($av in @($r.Resumen.Avisos | Where-Object { $_ })) { $Avisos.Add("$($Nombres[$m]) · $av") }
     }
 }
 Write-TallerLog 'Mantenimiento' 'Mantenimiento completo terminado'
 Set-Resumen -Titulo 'Mantenimiento completo terminado' -Texto (($resumenes.ToArray()) -join "`n`n") -Reinicio $reinicio
-if ($Sync) { $Sync.Resumen = [pscustomobject]@{ Titulo = 'Mantenimiento completo terminado'; Texto = (($resumenes.ToArray()) -join "`n`n"); Reinicio = $reinicio } }
+if ($Sync) { $Sync.Resumen = [pscustomobject]@{ Titulo = 'Mantenimiento completo terminado'; Texto = (($resumenes.ToArray()) -join "`n`n"); Reinicio = $reinicio; Avisos = $Avisos.ToArray() } }

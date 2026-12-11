@@ -207,7 +207,7 @@ foreach ($id in $Ids) {
         }
         Write-TallerLog 'Rendimiento' "OK: $id"
     } catch {
-        $res.Add("${id}: error ($($_.Exception.Message)).")
+        Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'
         Write-TallerLog 'Rendimiento' "ERROR en ${id}: $($_.Exception.Message)"
     }

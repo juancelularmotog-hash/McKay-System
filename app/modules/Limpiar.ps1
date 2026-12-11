@@ -360,6 +360,7 @@ foreach ($id in $Ids) {
                 if ($code -ne 0) {
                     Log '   Windows no lo dejó quitar (lo usa algún dispositivo): queda como está y no se vuelve a ofrecer.' 'Yellow'
                     Remove-Item $destDrv -Recurse -Force -ErrorAction SilentlyContinue; $saltado = $true
+                    Add-Aviso 'Windows no lo deja quitar porque lo está usando. No se va a volver a ofrecer.'
                     Add-Content -Path $ArchivoDriversEnUso -Value $dato -ErrorAction SilentlyContinue
                 }
                 else { Log '   Quitado (con copia de respaldo).' 'Green' }
@@ -367,7 +368,7 @@ foreach ($id in $Ids) {
             'nav' {
                 Paso "Caché de $dato" $total
                 $n = $Navegadores | Where-Object { $_.N -eq $dato } | Select-Object -First 1
-                if (Get-Process $n.P -ErrorAction SilentlyContinue) { Log "   $dato está abierto: se saltea. Cerralo y volvé a limpiar." 'Yellow'; $saltado = $true }
+                if (Get-Process $n.P -ErrorAction SilentlyContinue) { Log "   $dato está abierto: se saltea. Cerralo y volvé a limpiar." 'Yellow'; $saltado = $true; Add-Aviso 'estaba abierto. Cerralo y volvé a limpiar.' }
                 else {
                     $b = Clear-Carpeta -Rutas @(Get-CacheNavegador $n)
                     Log ("   Liberado: {0}" -f (Format-Tamano $b)) 'Green'
@@ -376,7 +377,7 @@ foreach ($id in $Ids) {
             'appc' {
                 $a = $AppsCache | Where-Object { $_.N -eq $dato } | Select-Object -First 1
                 Paso "Caché de $dato" $total
-                if (Get-Process -Name $a.P -ErrorAction SilentlyContinue) { Log "   $dato está abierta: se saltea. Cerrala y volvé a limpiar." 'Yellow'; $saltado = $true }
+                if (Get-Process -Name $a.P -ErrorAction SilentlyContinue) { Log "   $dato está abierta: se saltea. Cerrala y volvé a limpiar." 'Yellow'; $saltado = $true; Add-Aviso 'estaba abierta. Cerrala y volvé a limpiar.' }
                 else { $b = Clear-Carpeta -Rutas @(Get-CacheApp $a); Log ("   Liberado: {0}" -f (Format-Tamano $b)) 'Green' }
             }
             'respaldos' {
@@ -455,6 +456,7 @@ foreach ($id in $Ids) {
     } catch {
         $mal++
         Log "   No se pudo: $($_.Exception.Message)" 'Red'
+        Add-Aviso $_.Exception.Message
         Write-TallerLog 'Limpiar' "ERROR en ${id}: $($_.Exception.Message)"
     }
 }
@@ -462,7 +464,6 @@ foreach ($id in $Ids) {
 $libreDespues = Get-EspacioLibre
 $ganado = [math]::Max([double]0, [double]$libreDespues - [double]$libreAntes)
 $txt = "Liberaste {0} en {1}. Ahora hay {2} libres." -f (Format-Tamano $ganado), $env:SystemDrive, (Format-Tamano $libreDespues)
-if ($mal) { $txt += " $mal tarea(s) no se pudieron hacer (ver el registro)." }
 if (Test-Path $respaldo) { $txt += " Copia de respaldo de lo quitado: $respaldo" }
 Write-TallerLog 'Limpiar' $txt
 Set-Resumen -Titulo 'Limpieza terminada' -Texto $txt
