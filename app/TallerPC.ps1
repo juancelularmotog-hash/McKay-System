@@ -737,10 +737,10 @@ $Xaml = @'
               <Border x:Name="t_tsh" CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0" Visibility="Hidden">
                 <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270" Opacity="0.12" Color="#101828"/></Border.Effect>
               </Border>
-              <Border x:Name="t_tb" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+              <Border x:Name="t_tb" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="12,10">
                 <Grid>
                   <ContentPresenter/>
-                  <Border x:Name="t_tchk" Width="22" Height="22" CornerRadius="11" Background="{{ACC}}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+                  <Border x:Name="t_tchk" Width="20" Height="20" CornerRadius="10" Background="{{ACC}}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
                     <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" FontSize="11" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
                   </Border>
                 </Grid>
@@ -1311,14 +1311,17 @@ $Xaml = @'
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource TarjetaSintoma}" Margin="0,0,10,10">
-                        <StackPanel>
-                          <Border Width="38" Height="38" CornerRadius="10" Background="{Binding Fondo}" HorizontalAlignment="Left">
-                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="18" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
+                      <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource TarjetaSintoma}" Margin="0,0,8,8" ToolTip="{Binding Detalle}">
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                          <Border Width="34" Height="34" CornerRadius="9" Background="{Binding Fondo}" VerticalAlignment="Top">
+                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="16" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
                           </Border>
-                          <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" Margin="0,10,24,0"/>
-                          <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                        </StackPanel>
+                          <StackPanel Grid.Column="1" Margin="11,0,22,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="13.5" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="32" Margin="0,2,0,0"/>
+                          </StackPanel>
+                        </Grid>
                       </ToggleButton>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
@@ -2153,7 +2156,7 @@ function Set-ModEstado { param([string]$E)
     # En la pantalla de inicio del módulo ya está "Analizar ahora": el botón de arriba aparece después
     $btnModAnalizar.Visibility = if ($E -eq 'inicio') { 'Collapsed' } else { 'Visible' }
     $hay = @($script:ModItems).Count -gt 0
-    $bxModResumen.Visibility = if ($E -eq 'lista' -and -not $script:ModTablero) { 'Visible' } else { 'Collapsed' }
+    $bxModResumen.Visibility = if ($E -eq 'lista' -and -not $script:ModTablero -and -not $script:ModTiles) { 'Visible' } else { 'Collapsed' }
     $lstTablero.Visibility = if ($E -eq 'lista' -and $script:ModTablero) { 'Visible' } else { 'Collapsed' }
     $bxModTiles.Visibility = if ($E -eq 'lista' -and $script:ModTiles) { 'Visible' } else { 'Collapsed' }
     $bxModLista.Visibility = if ($E -eq 'lista' -and $hay -and -not $script:ModTiles) { 'Visible' } else { 'Collapsed' }
