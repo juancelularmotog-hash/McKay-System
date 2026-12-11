@@ -286,7 +286,7 @@ if ($Modo -eq 'Analizar') {
         if ($esSeg) { $marcar = $false }
         $rutaExe = Get-ExeDeComando $p.Comando
         $amigable = Get-NombreAmigable $rutaExe $p.Nombre
-        $nota = if ($esSeg) { 'Conviene dejarlo: es de un driver o de la seguridad de Windows.' } elseif ($marcar) { 'Se puede sacar: lo abrís a mano cuando lo uses.' } else { 'Si lo usás seguido, dejalo.' }
+        $nota = if ($p.Nombre -match '(?i)OneDrive') { 'Conviene dejarlo: mantiene tus archivos sincronizados con la nube.' } elseif ($esSeg) { 'Conviene dejarlo: es de un driver o de la seguridad de Windows.' } elseif ($marcar) { 'Se puede sacar: lo abrís a mano cuando lo uses.' } else { 'Si lo usás seguido, dejalo.' }
         $impacto = if ($ms -ge 500) { ' Suma {0:N1} s al arranque (medido por Windows).' -f ($ms / 1000) } else { '' }
         $tec = @($p.Ambito)
         if ($amigable -ne $p.Nombre) { $tec += "nombre en Windows: $($p.Nombre)" }

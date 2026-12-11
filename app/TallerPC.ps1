@@ -1807,7 +1807,7 @@ function New-Hallazgo { param($P)
     $det = if ($P.Accion) { "$($P.Detalle) · $($P.Accion)" } else { "$($P.Detalle)" }
     [pscustomobject]@{
         Componente = "$($P.Componente)"; Detalle = $det; Etiqueta = $e[0]; Icono = $e[1]; Tinta = $e[2]; Fondo = $e[3]
-        Boton   = $(if ($mod -like 'ms-settings:*') { 'Abrir ajustes' } elseif ($NavTitulo.ContainsKey($mod)) { "Ir a $($NavTitulo[$mod])" } else { 'Ver informe' })
+        Boton   = $(if ($mod -like 'ms-settings:*') { 'Abrir ajustes' } elseif ($NavTitulo.ContainsKey($mod)) { if ($NavTitulo[$mod].Length -le 12) { "Ir a $($NavTitulo[$mod])" } else { $NavTitulo[$mod] } } else { 'Ver informe' })
         Destino = $(if ($mod -like 'ms-settings:*' -or $NavTitulo.ContainsKey($mod)) { $mod } else { 'INFORME' })
     }
 }
@@ -2769,9 +2769,9 @@ try {
     $pcModelo = (("{0} {1}" -f $cs.Manufacturer, $cs.Model).Trim() -replace '(?i)^(System manufacturer|To be filled by O\.E\.M\.)\s*', '' -replace '(?i)\s+(Inc\.?|Corporation|Co\.,? Ltd\.?)(?=\s)', '' -replace '(?i)^(System Product Name|To be filled by O\.E\.M\.)$', '').Trim()
     $txtPcNombre.Text = if ($pcModelo) { $pcModelo } else { 'Esta PC' }
     $pcOs = $null; try { $pcOs = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch {}
-    $pcWin = if ($pcOs) { ("$($pcOs.Caption)" -replace '(?i)^Microsoft\s+', '' -replace '(?i)\s+(Single Language|N)$', '').Trim() } else { 'Windows' }
+    $pcWin = if ($pcOs) { ("$($pcOs.Caption)" -replace '(?i)^Microsoft\s+', '' -replace '(?i)\s+(Home|Pro|Education|Enterprise|Single Language|N|for Workstations|IoT|LTSC|S)\b.*$', '').Trim() } else { 'Windows' }
     $pcRam = [math]::Round([double]$cs.TotalPhysicalMemory / 1GB)
-    $txtPcModelo.Text = if ($pcRam -gt 0) { "$pcWin · $pcRam GB de RAM" } else { $pcWin }
+    $txtPcModelo.Text = if ($pcRam -gt 0) { "$pcWin · $pcRam GB RAM" } else { $pcWin }
     $btnEquipo.ToolTip = "Nombre de la PC: $env:COMPUTERNAME. Tocá para ver la ficha técnica."
     if (@(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).Count) { $txtPcIco.Text = Glifo 'E7F8' }
 } catch { $txtPcNombre.Text = 'Esta PC'; $txtPcModelo.Text = "$env:COMPUTERNAME" }
