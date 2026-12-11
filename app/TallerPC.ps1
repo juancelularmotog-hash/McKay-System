@@ -898,84 +898,6 @@ $Xaml = @'
                 </Grid>
               </Border>
 
-              <StackPanel x:Name="bxVivo" Margin="0,16,0,0">
-                <Grid>
-                  <TextBlock Text="Ahora mismo" FontSize="14" FontWeight="SemiBold"/>
-                  <TextBlock Text="Se actualiza cada 2 segundos" FontSize="12" Foreground="{{SOFT}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                </Grid>
-                <UniformGrid Rows="1" Margin="0,8,-10,0">
-                  <ContentControl x:Name="ccVivoCpu" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Ico}" Text="&#xE9D9;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
-                        <TextBlock Text="Procesador" FontSize="12" Foreground="{{MUTE}}"/>
-                      </StackPanel>
-                      <TextBlock x:Name="txtVivoCpu" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        <Grid Height="5" Margin="0,7,0,0">
-                          <Border Background="#E9EDF2" CornerRadius="2.5"/>
-                          <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoCpuA" Width="0*"/><ColumnDefinition x:Name="cVivoCpuB" Width="100*"/></Grid.ColumnDefinitions>
-                            <Border x:Name="bdVivoCpu" Background="{{OK}}" CornerRadius="2.5"/>
-                          </Grid>
-                        </Grid>
-                    </StackPanel>
-                  </ContentControl>
-                  <ContentControl x:Name="ccVivoRam" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Ico}" Text="&#xE964;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
-                        <TextBlock Text="Memoria RAM" FontSize="12" Foreground="{{MUTE}}"/>
-                      </StackPanel>
-                      <TextBlock x:Name="txtVivoRam" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        <Grid Height="5" Margin="0,7,0,0">
-                          <Border Background="#E9EDF2" CornerRadius="2.5"/>
-                          <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoRamA" Width="0*"/><ColumnDefinition x:Name="cVivoRamB" Width="100*"/></Grid.ColumnDefinitions>
-                            <Border x:Name="bdVivoRam" Background="{{OK}}" CornerRadius="2.5"/>
-                          </Grid>
-                        </Grid>
-                    </StackPanel>
-                  </ContentControl>
-                  <ContentControl x:Name="ccVivoRed" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Ico}" Text="&#xE701;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
-                        <TextBlock Text="Internet" FontSize="12" Foreground="{{MUTE}}"/>
-                      </StackPanel>
-                      <TextBlock x:Name="txtVivoRed" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="txtVivoRedSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </ContentControl>
-                  <ContentControl x:Name="ccVivoUp" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Ico}" Text="&#xE7E8;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
-                        <TextBlock Text="Encendida hace" FontSize="12" Foreground="{{MUTE}}"/>
-                      </StackPanel>
-                      <TextBlock x:Name="txtVivoUp" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="txtVivoUpSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </ContentControl>
-                  <ContentControl x:Name="ccVivoBat" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Ico}" Text="&#xE83F;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
-                        <TextBlock Text="Batería" FontSize="12" Foreground="{{MUTE}}"/>
-                      </StackPanel>
-                      <TextBlock x:Name="txtVivoBat" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="txtVivoBatSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </ContentControl>
-                </UniformGrid>
-                <Border Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,8,0,0">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <TextBlock Style="{StaticResource Ico}" Text="&#xE9D2;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,8,0"/>
-                    <TextBlock x:Name="txtTopProc" Grid.Column="1" FontSize="12.5" Foreground="{{MUTE}}" TextTrimming="CharacterEllipsis" Text="Viendo qué programas consumen más..."/>
-                  </Grid>
-                </Border>
-              </StackPanel>
-
               <ContentControl x:Name="bxVacio" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="24">
                 <StackPanel>
                   <TextBlock Text="Todavía no analizaste esta PC" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
@@ -1023,6 +945,83 @@ $Xaml = @'
                       </ItemsControl>
                     </Grid>
                   </ContentControl>
+                  <StackPanel x:Name="bxVivo" Margin="0,14,0,0">
+                    <Grid>
+                      <TextBlock Text="Ahora mismo" FontSize="14" FontWeight="SemiBold"/>
+                      <TextBlock Text="Se actualiza cada 2 segundos" FontSize="12" Foreground="{{SOFT}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <UniformGrid Rows="1" Margin="0,8,-10,0">
+                      <ContentControl x:Name="ccVivoCpu" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE9D9;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                            <TextBlock Text="Procesador" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtVivoCpu" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <Grid Height="5" Margin="0,7,0,0">
+                              <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                              <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoCpuA" Width="0*"/><ColumnDefinition x:Name="cVivoCpuB" Width="100*"/></Grid.ColumnDefinitions>
+                                <Border x:Name="bdVivoCpu" Background="{{OK}}" CornerRadius="2.5"/>
+                              </Grid>
+                            </Grid>
+                        </StackPanel>
+                      </ContentControl>
+                      <ContentControl x:Name="ccVivoRam" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE964;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                            <TextBlock Text="Memoria RAM" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtVivoRam" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <Grid Height="5" Margin="0,7,0,0">
+                              <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                              <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoRamA" Width="0*"/><ColumnDefinition x:Name="cVivoRamB" Width="100*"/></Grid.ColumnDefinitions>
+                                <Border x:Name="bdVivoRam" Background="{{OK}}" CornerRadius="2.5"/>
+                              </Grid>
+                            </Grid>
+                        </StackPanel>
+                      </ContentControl>
+                      <ContentControl x:Name="ccVivoRed" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE701;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                            <TextBlock Text="Internet" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtVivoRed" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="txtVivoRedSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </ContentControl>
+                      <ContentControl x:Name="ccVivoUp" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE7E8;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                            <TextBlock Text="Encendida hace" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtVivoUp" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="txtVivoUpSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </ContentControl>
+                      <ContentControl x:Name="ccVivoBat" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Ico}" Text="&#xE83F;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                            <TextBlock Text="Batería" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtVivoBat" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="txtVivoBatSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </ContentControl>
+                    </UniformGrid>
+                    <Border Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,8,0,0">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource Ico}" Text="&#xE9D2;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,8,0"/>
+                        <TextBlock x:Name="txtTopProc" Grid.Column="1" FontSize="12.5" Foreground="{{MUTE}}" TextTrimming="CharacterEllipsis" Text="Viendo qué programas consumen más..."/>
+                      </Grid>
+                    </Border>
+                  </StackPanel>
                   <ContentControl Style="{StaticResource Card}" Padding="0,0,0,4" Margin="0,14,0,0">
                     <StackPanel>
                       <Grid Margin="16,13,16,9">
@@ -1031,6 +1030,53 @@ $Xaml = @'
                       </Grid>
                       <TextBlock x:Name="txtTodoVacio" Style="{StaticResource Mute}" Margin="16,0,16,12" Visibility="Collapsed" Text="Nada pendiente: la PC está en orden."/>
                       <ItemsControl x:Name="lstTodo" ItemTemplate="{StaticResource TplHallazgo}"/>
+                    </StackPanel>
+                  </ContentControl>
+                  <ContentControl Style="{StaticResource Card}" Padding="18,13,18,6" Margin="0,14,0,0">
+                    <StackPanel>
+                      <Grid>
+                        <TextBlock Text="Cómo viene tu PC" Style="{StaticResource H2}"/>
+                        <TextBlock x:Name="txtEvoDelta" Style="{StaticResource Mute}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                      </Grid>
+                      <Canvas x:Name="cvEvo" Height="64" Margin="0,10,0,4" ClipToBounds="False" SnapsToDevicePixels="True"/>
+                      <Grid x:Name="gdEvoEje" Margin="0,0,0,6">
+                        <TextBlock x:Name="txtEvoDesde" FontSize="11" Foreground="{{SOFT}}"/>
+                        <TextBlock x:Name="txtEvoHasta" FontSize="11" Foreground="{{SOFT}}" HorizontalAlignment="Right"/>
+                      </Grid>
+                      <TextBlock x:Name="txtHistVacio" Style="{StaticResource Mute}" Margin="0,0,0,8" Visibility="Collapsed" TextWrapping="Wrap" Text="Con el próximo diagnóstico vas a ver acá cómo cambia el puntaje."/>
+                      <TextBlock x:Name="txtCambiosTit" Text="Qué cambió" FontSize="12" FontWeight="SemiBold" Foreground="{{MUTE}}" Margin="0,4,0,0" Visibility="Collapsed"/>
+                      <ItemsControl x:Name="lstCambios" Margin="0,2,0,6">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid Margin="0,3">
+                              <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0"/>
+                              <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Texto}" FontSize="12.5" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Sub}" Visibility="{Binding SubVis}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12" Foreground="{Binding ColorValor}" Margin="8,0,0,0" VerticalAlignment="Top"/>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <ItemsControl x:Name="lstHist">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border BorderBrush="{{LINE2}}" BorderThickness="0,1,0,0" Padding="0,7">
+                              <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Titulo}" FontSize="13" FontWeight="Medium"/>
+                                  <TextBlock Text="{Binding Fecha}" FontSize="12" Foreground="{{MUTE}}"/>
+                                </StackPanel>
+                                <Button Grid.Column="2" Style="{StaticResource BtnLink}" Content="Ver informe" Tag="{Binding Html}" VerticalAlignment="Center"/>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
                     </StackPanel>
                   </ContentControl>
                 </StackPanel>
@@ -1065,12 +1111,12 @@ $Xaml = @'
                       <ItemsControl x:Name="lstProteccion" Margin="0,5,0,0">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
-                            <Grid Margin="0,4">
+                            <Grid Margin="0,3">
                               <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0"/>
                               <StackPanel Grid.Column="1">
                                 <TextBlock Text="{Binding Texto}" FontSize="12.5" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Sub}" Visibility="{Binding SubVis}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
                               </StackPanel>
                               <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12" Foreground="{Binding ColorValor}" Margin="8,0,0,0" VerticalAlignment="Top"/>
                             </Grid>
@@ -1086,62 +1132,15 @@ $Xaml = @'
                       <ItemsControl x:Name="lstUltimos" Margin="0,5,0,0">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
-                            <Grid Margin="0,4">
+                            <Grid Margin="0,3">
                               <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0"/>
                               <StackPanel Grid.Column="1">
                                 <TextBlock Text="{Binding Texto}" FontSize="12.5" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Sub}" Visibility="{Binding SubVis}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
                               </StackPanel>
                               <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12" Foreground="{Binding ColorValor}" Margin="8,0,0,0" VerticalAlignment="Top"/>
                             </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </StackPanel>
-                  </ContentControl>
-                  <ContentControl Style="{StaticResource Card}" Padding="18,13,18,6" Margin="0,14,0,0">
-                    <StackPanel>
-                      <Grid>
-                        <TextBlock Text="Cómo viene tu PC" Style="{StaticResource H2}"/>
-                        <TextBlock x:Name="txtEvoDelta" Style="{StaticResource Mute}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                      </Grid>
-                      <Canvas x:Name="cvEvo" Height="64" Margin="0,10,0,4" ClipToBounds="False" SnapsToDevicePixels="True"/>
-                      <Grid x:Name="gdEvoEje" Margin="0,0,0,6">
-                        <TextBlock x:Name="txtEvoDesde" FontSize="11" Foreground="{{SOFT}}"/>
-                        <TextBlock x:Name="txtEvoHasta" FontSize="11" Foreground="{{SOFT}}" HorizontalAlignment="Right"/>
-                      </Grid>
-                      <TextBlock x:Name="txtHistVacio" Style="{StaticResource Mute}" Margin="0,0,0,8" Visibility="Collapsed" TextWrapping="Wrap" Text="Con el próximo diagnóstico vas a ver acá cómo cambia el puntaje."/>
-                      <TextBlock x:Name="txtCambiosTit" Text="Qué cambió" FontSize="12" FontWeight="SemiBold" Foreground="{{MUTE}}" Margin="0,4,0,0" Visibility="Collapsed"/>
-                      <ItemsControl x:Name="lstCambios" Margin="0,2,0,6">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Grid Margin="0,4">
-                              <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                              <StackPanel Grid.Column="1">
-                                <TextBlock Text="{Binding Texto}" FontSize="12.5" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
-                              </StackPanel>
-                              <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12" Foreground="{Binding ColorValor}" Margin="8,0,0,0" VerticalAlignment="Top"/>
-                            </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                      <ItemsControl x:Name="lstHist">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Border BorderBrush="{{LINE2}}" BorderThickness="0,1,0,0" Padding="0,7">
-                              <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                  <TextBlock Text="{Binding Titulo}" FontSize="13" FontWeight="Medium"/>
-                                  <TextBlock Text="{Binding Fecha}" FontSize="12" Foreground="{{MUTE}}"/>
-                                </StackPanel>
-                                <Button Grid.Column="2" Style="{StaticResource BtnLink}" Content="Ver informe" Tag="{Binding Html}" VerticalAlignment="Center"/>
-                              </Grid>
-                            </Border>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
@@ -2331,7 +2330,7 @@ function Update-Proteccion {
     if (-not $p) { return }
     $filas = New-Object System.Collections.Generic.List[object]
     $mal = $false
-    function Fila { param($T, $S, [string]$Estado) $filas.Add([pscustomobject]@{ Texto = $T; Sub = $S; Color = (Pincel $(switch ($Estado) { 'ok' { $Pal.OK } 'mal' { $Pal.BAD } 'rev' { $Pal.WARN } default { $Pal.SOFT } })); Valor = ''; ColorValor = (Pincel $Pal.MUTE) }) }
+    function Fila { param($T, $S, [string]$Estado) $filas.Add([pscustomobject]@{ Texto = $T; Sub = $S; SubVis = $(if ($S) { 'Visible' } else { 'Collapsed' }); Color = (Pincel $(switch ($Estado) { 'ok' { $Pal.OK } 'mal' { $Pal.BAD } 'rev' { $Pal.WARN } default { $Pal.SOFT } })); Valor = ''; ColorValor = (Pincel $Pal.MUTE) }) }
     if ($null -ne $p.Rt) {
         if ($p.Rt) { Fila 'Antivirus activo (Microsoft Defender)' $(if ($null -ne $p.Edad -and $p.Edad -gt 3) { "La lista de virus tiene $($p.Edad) días: conviene actualizarla." } else { 'Lista de virus al día.' }) $(if ($null -ne $p.Edad -and $p.Edad -gt 3) { 'rev' } else { 'ok' }); if ($p.Edad -gt 3) { $mal = $true } }
         else { Fila 'La protección en tiempo real está apagada' 'Defender no está revisando lo que abrís.' 'mal'; $mal = $true }
@@ -2374,9 +2373,9 @@ function Get-UltimasAcciones {
             $dias = ((Get-Date).Date - $fecha.Date).Days
             $cuando = if ($dias -eq 0) { 'hoy' } elseif ($dias -eq 1) { 'ayer' } elseif ($dias -lt 60) { "hace $dias días" } else { "hace $([math]::Floor($dias / 30)) meses" }
             $sub = if ($b[0] -eq 'Limpieza' -and $l[0] -match 'Liberaste ([\d\.,]+ [KMGT]?B)') { "liberó $($matches[1])" } else { '' }
-            $res.Add([pscustomobject]@{ Texto = $b[0]; Sub = $sub; Valor = $cuando; Dias = $dias; Color = (Pincel $(if ($dias -gt 45) { $Pal.WARN } else { $Pal.OK })); ColorValor = (Pincel $(if ($dias -gt 45) { $Pal.WARN } else { $Pal.MUTE })) })
+            $res.Add([pscustomobject]@{ Texto = $b[0]; Sub = $sub; SubVis = $(if ($sub) { 'Visible' } else { 'Collapsed' }); Valor = $cuando; Dias = $dias; Color = (Pincel $(if ($dias -gt 45) { $Pal.WARN } else { $Pal.OK })); ColorValor = (Pincel $(if ($dias -gt 45) { $Pal.WARN } else { $Pal.MUTE })) })
         } else {
-            $res.Add([pscustomobject]@{ Texto = $b[0]; Sub = 'todavía no la hiciste en esta PC'; Valor = ''; Dias = 9999; Color = (Pincel $Pal.SOFT); ColorValor = (Pincel $Pal.MUTE) })
+            $res.Add([pscustomobject]@{ Texto = $b[0]; Sub = 'todavía no la hiciste en esta PC'; SubVis = 'Visible'; Valor = ''; Dias = 9999; Color = (Pincel $Pal.SOFT); ColorValor = (Pincel $Pal.MUTE) })
         }
     }
     $res.ToArray()
@@ -2390,21 +2389,23 @@ function Update-Cambios { param($Hist)
         foreach ($c in @($b.Categorias | Where-Object { $_ })) {
             $n = "$($c.Nombre)"; if (-not $antes.ContainsKey($n)) { continue }
             $d = [int]$c.Valor - $antes[$n]
-            if ($d -ne 0) { $filas.Add([pscustomobject]@{ Texto = $n; Sub = ''; Valor = "$($antes[$n]) → $([int]$c.Valor) $(if ($d -gt 0) { '↑' } else { '↓' })"; Color = (Pincel $(if ($d -gt 0) { $Pal.OK } else { $Pal.WARN })); ColorValor = (Pincel $(if ($d -gt 0) { $Pal.OK } else { $Pal.WARN })) }) }
+            if ($d -ne 0) { $filas.Add([pscustomobject]@{ Texto = $n; Sub = ''; SubVis = 'Collapsed'; Valor = "$($antes[$n]) → $([int]$c.Valor) $(if ($d -gt 0) { '↑' } else { '↓' })"; Color = (Pincel $(if ($d -gt 0) { $Pal.OK } else { $Pal.WARN })); ColorValor = (Pincel $(if ($d -gt 0) { $Pal.OK } else { $Pal.WARN })) }) }
         }
         $pa = @($a.Prioridades | Where-Object { $_ } | ForEach-Object { "$($_.Componente)" })
         $pb = @($b.Prioridades | Where-Object { $_ } | ForEach-Object { "$($_.Componente)" })
-        foreach ($x in @($pa | Where-Object { $_ -notin $pb } | Select-Object -First 2)) { $filas.Add([pscustomobject]@{ Texto = "Se arregló: $x"; Sub = ''; Valor = '✓'; Color = (Pincel $Pal.OK); ColorValor = (Pincel $Pal.OK) }) }
-        foreach ($x in @($pb | Where-Object { $_ -notin $pa } | Select-Object -First 2)) { $filas.Add([pscustomobject]@{ Texto = "Nuevo: $x"; Sub = ''; Valor = 'revisar'; Color = (Pincel $Pal.WARN); ColorValor = (Pincel $Pal.WARN) }) }
+        foreach ($x in @($pa | Where-Object { $_ -notin $pb } | Select-Object -First 2)) { $filas.Add([pscustomobject]@{ Texto = "Se arregló: $x"; Sub = ''; SubVis = 'Collapsed'; Valor = '✓'; Color = (Pincel $Pal.OK); ColorValor = (Pincel $Pal.OK) }) }
+        foreach ($x in @($pb | Where-Object { $_ -notin $pa } | Select-Object -First 2)) { $filas.Add([pscustomobject]@{ Texto = "Nuevo: $x"; Sub = ''; SubVis = 'Collapsed'; Valor = 'revisar'; Color = (Pincel $Pal.WARN); ColorValor = (Pincel $Pal.WARN) }) }
     }
     $lstCambios.ItemsSource = @($filas | Select-Object -First 5)
     $txtCambiosTit.Visibility = if ($filas.Count) { 'Visible' } else { 'Collapsed' }
 }
 # Una sola sugerencia, la más útil para hacer ahora
+# La batería gastada pasó a ser solo un dato (2.0.2): diagnósticos viejos que la marcaban como alarma no la muestran
+function Get-PriosVigentes { param($H) @($H.Prioridades | Where-Object { $_ -and -not ("$($_.Componente)" -eq 'Batería' -and "$($_.Nivel)" -in 'FALLA', 'REVISAR') }) }
 function Update-Sugerencia {
     $hist = @(Get-Historial -Max 1)
-    $prios = if ($hist.Count) { @($hist[0].Prioridades | Where-Object { $_ }) } else { @() }
-    $sug = $null
+    $prios = if ($hist.Count) { @(Get-PriosVigentes $hist[0]) } else { @() }
+    $sug = $null; $script:SugComp = ''
     $falla = $prios | Where-Object { "$($_.Nivel)" -eq 'FALLA' } | Select-Object -First 1
     $p = $script:Vivo.Prot
     $libre = 1.0; try { $di = New-Object System.IO.DriveInfo ($env:SystemDrive.TrimEnd(':')); $libre = $di.AvailableFreeSpace / [double]$di.TotalSize } catch {}
@@ -2413,6 +2414,7 @@ function Update-Sugerencia {
     if ($falla) {
         $h = New-Hallazgo $falla
         $sug = @('mal', 'E7BA', "$($falla.Componente)", "$($falla.Detalle)", $h.Boton, "hallazgo:$($h.Destino)")
+        $script:SugComp = "$($falla.Componente)"
     } elseif ($p -and $p.Reinicio) {
         $sug = @('rev', 'E777', 'Windows necesita reiniciar', 'Hay actualizaciones esperando un reinicio para terminar de instalarse. Guardá lo que estés haciendo antes.', 'Reiniciar ahora', 'reiniciar')
     } elseif ($p -and ($p.Rt -eq $false -or $p.Firewall -eq $false)) {
@@ -2429,7 +2431,7 @@ function Update-Sugerencia {
         $sug = @('info', 'E74D', $(if ($limp.Dias -ge 9999) { 'Todavía no limpiaste esta PC' } else { "Hace $($limp.Dias) días que no limpiás" }), 'Temporales, cachés y restos de programas se van juntando solos.', 'Ir a Limpiar', 'Limpiar')
     } else {
         $rev = $prios | Where-Object { "$($_.Nivel)" -eq 'REVISAR' } | Select-Object -First 1
-        if ($rev) { $h = New-Hallazgo $rev; $sug = @('rev', 'E7BA', "$($rev.Componente)", "$($rev.Detalle)", $h.Boton, "hallazgo:$($h.Destino)") }
+        if ($rev) { $h = New-Hallazgo $rev; $sug = @('rev', 'E7BA', "$($rev.Componente)", "$($rev.Detalle)", $h.Boton, "hallazgo:$($h.Destino)"); $script:SugComp = "$($rev.Componente)" }
     }
     if (-not $sug) {
         $sug = @('ok', 'E73E', 'Tu PC está en orden', 'No hay nada urgente para hacer. Si querés, el mantenimiento completo revisa todo junto.', 'Mantenimiento completo', 'Mantenimiento')
@@ -2474,7 +2476,7 @@ function Update-Inicio {
 
     $u = $hist[0]
     $total = [int]$u.Total
-    $prios = @($u.Prioridades | Where-Object { $_ })
+    $prios = @(Get-PriosVigentes $u)
     $cosas = if ($prios.Count -eq 0) { 'Nada para mejorar' } elseif ($prios.Count -eq 1) { '1 cosa para mejorar' } else { "$($prios.Count) cosas para mejorar" }
     $cuando = Format-FechaCorta "$($u.Fecha)"
 
@@ -2488,7 +2490,7 @@ function Update-Inicio {
         [pscustomobject]@{ Nombre = "$($_.Nombre)"; Valor = [int]$_.Valor; Color = (ColorValorApp ([int]$_.Valor)); Lleno = $pr[0]; Vacio = $pr[1] }
     })
     $lstCats.ItemsSource = $cats
-    $todo = @($prios | Select-Object -First 4 | ForEach-Object { New-Hallazgo $_ })
+    $todo = @($prios | Where-Object { "$($_.Componente)" -ne $script:SugComp } | Select-Object -First 4 | ForEach-Object { New-Hallazgo $_ })
     $lstTodo.ItemsSource = $todo
     $txtTodoVacio.Visibility = if ($todo.Count) { 'Collapsed' } else { 'Visible' }
     $lstHist.ItemsSource = @($hist | Select-Object -Skip 1 -First 3 | ForEach-Object {
