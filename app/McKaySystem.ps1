@@ -1706,6 +1706,7 @@ $Xaml = @'
                       <RadioButton x:Name="rbTemaClaro" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#F7F8FA" BorderBrush="#C3CAD4" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#1D5BD6"/></Border><TextBlock Text="Claro" VerticalAlignment="Center"/></StackPanel></RadioButton>
                       <RadioButton x:Name="rbTemaOscuro" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#1F242C" BorderBrush="#1F242C" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#3B82F6"/></Border><TextBlock Text="Oscuro" VerticalAlignment="Center"/></StackPanel></RadioButton>
                       <RadioButton x:Name="rbTemaAzul" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#0A1633" BorderBrush="#0A1633" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#4FE0FF"/></Border><TextBlock Text="Azul marino" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                      <RadioButton x:Name="rbTemaDedalo" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#252C33" BorderBrush="#46505B" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#4A9BE8"/></Border><TextBlock Text="Dédalo" VerticalAlignment="Center"/></StackPanel></RadioButton>
                     </StackPanel>
                   </Grid>
                   <Grid Margin="0,10,0,0">
@@ -3164,7 +3165,7 @@ $txtAjNombre.Add_LostFocus({ Save-AjustesDesdeVentana })
 $txtAjNombre.Add_KeyDown({ param($s, $e) if ("$($e.Key)" -eq 'Return') { Save-AjustesDesdeVentana } })
 foreach ($c in $chkAjAvisos, $rbAbrirInicio, $rbAbrirDiag, $rbAbrirAsis) { $c.Add_Click({ Save-AjustesDesdeVentana }) }
 # Colores: se guardan y se ven al volver a abrir la app (la ventana se arma con los colores al abrir)
-switch ($TemaActual) { 'Oscuro' { $rbTemaOscuro.IsChecked = $true } 'Azul' { $rbTemaAzul.IsChecked = $true } default { $rbTemaClaro.IsChecked = $true } }
+switch ($TemaActual) { 'Oscuro' { $rbTemaOscuro.IsChecked = $true } 'Azul' { $rbTemaAzul.IsChecked = $true } 'Dedalo' { $rbTemaDedalo.IsChecked = $true } default { $rbTemaClaro.IsChecked = $true } }
 function Set-TemaElegido { param([string]$Tema)
     $a = Get-AjustesApp
     if ("$($a.Tema)" -eq $Tema -or (-not $a.Tema -and $Tema -eq 'Claro')) { return }
@@ -3174,7 +3175,7 @@ function Set-TemaElegido { param([string]$Tema)
     if ($Tema -eq $TemaActual) { $txtAjGuardado.Text = 'Guardado.'; return }
     if ($script:TrabajoMod -or $script:Trabajo) { $txtAjGuardado.Text = 'Guardado. Los colores nuevos se ven la próxima vez que abras McKay System.'; return }
     $txtAjGuardado.Text = 'Guardado. Los colores nuevos se ven al volver a abrir McKay System.'
-    Show-Dialogo -Titulo "¿Reabrir con los colores $(@{ Claro = 'claros'; Oscuro = 'oscuros'; Azul = 'azul marino' }[$Tema])?" -Texto 'McKay System se cierra y se vuelve a abrir en unos segundos.' -Si 'Reabrir ahora' -No 'Más tarde' -Icono 'E790' -AlAceptar {
+    Show-Dialogo -Titulo "¿Reabrir con los colores $(@{ Claro = 'claros'; Oscuro = 'oscuros'; Azul = 'azul marino'; Dedalo = 'Dédalo' }[$Tema])?" -Texto 'McKay System se cierra y se vuelve a abrir en unos segundos.' -Si 'Reabrir ahora' -No 'Más tarde' -Icono 'E790' -AlAceptar {
         $script:CerrarYa = $true
         Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$(Join-Path $AppDir 'McKaySystem.ps1')`""
         $Win.Close()
@@ -3183,6 +3184,7 @@ function Set-TemaElegido { param([string]$Tema)
 $rbTemaClaro.Add_Click({ Set-TemaElegido 'Claro' })
 $rbTemaOscuro.Add_Click({ Set-TemaElegido 'Oscuro' })
 $rbTemaAzul.Add_Click({ Set-TemaElegido 'Azul' })
+$rbTemaDedalo.Add_Click({ Set-TemaElegido 'Dedalo' })
 # Qué hay de nuevo: una vez, después de actualizar
 function Show-Novedades {
     $a = Get-AjustesApp

@@ -36,8 +36,18 @@ $McKayTemas = [ordered]@{
         BAR2 = '#3A5295'; CHART = '#5F78AD'; SHD = '#000000'; OVL = '#A0050B1F'
         ES1 = '#3CC48E'; ES2 = '#E5A84A'; ES3 = '#8FA6D6'; ES4 = '#6F86BD'; ES5 = '#33498A'
     }
+    Dedalo = @{   # gris acero de nave, con luces de consola azules
+        BG = '#1B2026'; SUR = '#14181C'; SRF = '#252C33'; INK = '#E6EAEE'; INK2 = '#CED4DB'; MUTE = '#9CA6B0'; SOFT = '#707A85'
+        LINE = '#38424C'; LINE2 = '#2A3139'; HOV = '#2E363E'; BORD = '#46505B'; BTNH = '#2E363E'; NAVH = '#262D35'; NAVP = '#303942'
+        ACC = '#4A9BE8'; ACCH = '#66ADF0'; ACCP = '#3A82CC'; ACCT = '#1C3044'; ACCB = '#2E5274'
+        OK = '#3CC48E'; OKT = '#17322B'; WARN = '#E5A84A'; WARNT = '#3A2F1E'; BAD = '#F2756A'; BADT = '#3C2326'; GRAYT = '#2C343C'
+        INFO = '#A9B4C0'; INFOT = '#2B333B'; VERDE = '#3CC48E'; VERDET = '#17322B'
+        TRACK = '#313942'; CHK = '#6A7581'; THUMB = '#47515B'; THUMBH = '#5C6772'; ROWH = '#2A3138'; CHIP = '#313942'
+        BAR2 = '#4D5762'; CHART = '#707B87'; SHD = '#000000'; OVL = '#A0000000'
+        ES1 = '#3CC48E'; ES2 = '#E5A84A'; ES3 = '#8E9AA8'; ES4 = '#6B7886'; ES5 = '#4D5762'
+    }
 }
-$McKayTemaNombres = @{ Claro = 'Claro'; Oscuro = 'Oscuro'; Azul = 'Azul marino' }
+$McKayTemaNombres = @{ Claro = 'Claro'; Oscuro = 'Oscuro'; Azul = 'Azul marino'; Dedalo = 'Dédalo' }
 
 $TemaActual = "$((Get-AjustesApp).Tema)"
 if ($env:MCKAY_TEMA) { $TemaActual = $env:MCKAY_TEMA }   # lo usan las pruebas automáticas
@@ -51,7 +61,7 @@ foreach ($k in $McKayTemas[$TemaActual].Keys) { $Pal[$k] = $McKayTemas[$TemaActu
 function Set-BarraTitulo { param($Ventana)
     try {
         $h = (New-Object System.Windows.Interop.WindowInteropHelper($Ventana)).Handle
-        $oscuro = [int]($TemaActual -in 'Oscuro', 'Azul')
+        $oscuro = [int]($TemaActual -in 'Oscuro', 'Azul', 'Dedalo')
         [void][McKay.Dwm]::DwmSetWindowAttribute($h, 20, [ref]$oscuro, 4)
         foreach ($par in @(@(35, $Pal.BG), @(36, $Pal.INK))) {
             $c = [System.Windows.Media.ColorConverter]::ConvertFromString($par[1])
