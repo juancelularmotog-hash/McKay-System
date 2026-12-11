@@ -92,6 +92,8 @@ if ($Modo -eq 'Analizar') {
     if ($ss -eq 'Off') { Add-Item -Id 'smartscreen_on' -Grupo 'Protecciones de Windows' -Titulo 'Activar SmartScreen' -Detalle 'Avisa antes de abrir programas descargados desconocidos.' -Marcado $true }
     $sb = $null; try { $sb = Confirm-SecureBootUEFI -ErrorAction Stop } catch {}
     if ($sb -eq $false) { Add-Item -Id 'info:secureboot' -Grupo 'Protecciones de Windows' -Titulo 'Arranque seguro (Secure Boot) apagado' -Detalle 'Protege contra malware que arranca antes que Windows. Se activa en el BIOS; Taller PC no toca el BIOS.' -Marcado $false }
+    $ocultas = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction SilentlyContinue).HideFileExt
+    if ($ocultas -ne 0) { Add-Item -Id 'extensiones' -Grupo 'Protecciones de Windows' -Titulo 'Mostrar la extensión de los archivos' -Detalle 'Windows esconde el final del nombre (.pdf, .exe). Así, un virus llamado "factura.pdf.exe" aparece como "factura.pdf". Con esto ves el nombre completo. Se nota al abrir una carpeta nueva.' -Marcado $true }
     $rdp = (Get-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server').fDenyTSConnections
     if ($rdp -eq 0) { Add-Item -Id 'rdp_off' -Grupo 'Protecciones de Windows' -Titulo 'Desactivar el escritorio remoto' -Detalle 'Está activado: permite conectarse a esta PC desde otra. Desactivalo si no lo usás.' -Marcado $false }
     try {
@@ -127,7 +129,7 @@ if ($Modo -eq 'Analizar') {
 }
 
 # ===================== EJECUTAR =====================
-$orden = @('rt_on', 'firewall_on', 'uac_on', 'uac_avisar', 'smartscreen_on', 'rdp_off', 'proxy_off', 'firmas')
+$orden = @('rt_on', 'firewall_on', 'uac_on', 'uac_avisar', 'smartscreen_on', 'extensiones', 'rdp_off', 'proxy_off', 'firmas')
 $lista = @($orden | Where-Object { $_ -in $Ids }) + @($Ids | Where-Object { $_ -like 'excl_*' }) + @(@('scan_rapido', 'scan_completo') | Where-Object { $_ -in $Ids })
 $total = $lista.Count
 $res = New-Object System.Collections.Generic.List[string]
@@ -140,6 +142,11 @@ foreach ($id in $lista) {
         elseif ($tipo -eq 'uac_on') { Paso 'Activando el Control de cuentas' $total; Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -Value 1 -ErrorAction Stop; $reinicio = $true; $res.Add('Control de cuentas: activado (falta reiniciar).') }
         elseif ($tipo -eq 'uac_avisar') { Paso 'Configurando el Control de cuentas' $total; Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name ConsentPromptBehaviorAdmin -Value 5 -ErrorAction Stop; $res.Add('Control de cuentas: vuelve a pedir confirmación.') }
         elseif ($tipo -eq 'smartscreen_on') { Paso 'Activando SmartScreen' $total; Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' -Name SmartScreenEnabled -Value 'Warn' -ErrorAction Stop; $res.Add('SmartScreen: activado.') }
+        elseif ($tipo -eq 'extensiones') {
+            Paso 'Mostrando la extensión de los archivos' $total
+            Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name HideFileExt -Value 0 -Type DWord -ErrorAction Stop
+            $res.Add('Extensiones de archivo: ahora se ven (se vuelve atrás en el Explorador: Ver > Mostrar > Extensiones de nombre de archivo).')
+        }
         elseif ($tipo -eq 'rdp_off') { Paso 'Desactivando el escritorio remoto' $total; Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 1 -ErrorAction Stop; $res.Add('Escritorio remoto: desactivado.') }
         elseif ($tipo -eq 'proxy_off') {
             Paso 'Quitando el proxy' $total

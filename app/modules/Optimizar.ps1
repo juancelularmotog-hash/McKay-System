@@ -2,9 +2,10 @@
 <#
     TALLER PC - Módulo Optimizar
     ----------------------------
-    Analizar: programas que arrancan con Windows, actualizadores que quedan
-              corriendo de fondo, apps preinstaladas, publicidad y sugerencias de
-              Windows, privacidad básica y efectos visuales. Si ya optimizaste y
+    Analizar: programas y tareas programadas que arrancan solos, actualizadores
+              que quedan corriendo de fondo, apps que siguen activas cerradas,
+              apps preinstaladas, publicidad y sugerencias de Windows, funciones
+              de IA, Edge de fondo, privacidad básica y efectos visuales. Si ya optimizaste y
               reiniciaste, muestra el antes y después (arranque, RAM, procesos).
     Ejecutar: aplica lo marcado y anota cada valor anterior en
               %LOCALAPPDATA%\TallerPC\optimizar.json. La próxima vez que analices,
@@ -42,7 +43,62 @@ $Ajustes = [ordered]@{
     bing              = @{ G = 'Privacidad básica'; T = 'Que el buscador del menú Inicio no busque en internet'; D = 'Busca solo en tu PC: es más rápido y no manda lo que buscás a Bing. Queda sin marcar porque a algunos les sirve.'; K = 'HKCU:\Software\Policies\Microsoft\Windows\Explorer'; N = 'DisableSearchBoxSuggestions'; V = 1; M = $false }
     transparencia     = @{ G = 'Efectos visuales'; T = 'Quitar la transparencia de ventanas y barra de tareas'; D = 'Ayuda en equipos con video integrado o poca RAM. Se ve igual pero opaco.'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; N = 'EnableTransparency'; V = 0; M = $false }
     animaciones       = @{ G = 'Efectos visuales'; T = 'Ventanas sin animación al minimizar y maximizar'; D = 'Se siente más ágil en equipos lentos. Se aplica al cerrar sesión.'; K = 'HKCU:\Control Panel\Desktop\WindowMetrics'; N = 'MinAnimate'; V = '0'; M = $false }
+    edge_fondo        = @{ G = 'Microsoft Edge'; T = 'Que Edge no quede abierto de fondo'; D = 'Windows deja Edge corriendo escondido aunque lo cierres (o aunque nunca lo abras) para que abra más rápido, y eso ocupa memoria todo el tiempo. Apagado, Edge tarda un segundo más en abrir. Edge va a mostrar "Administrado por tu organización": es normal, es la forma en que Windows guarda este ajuste.'; K = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; N = 'StartupBoostEnabled'; V = 0; M = $true; Si = 'edge'; Extra = @(@{ K = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; N = 'BackgroundModeEnabled'; V = 0 }) }
+    copilot           = @{ G = 'Funciones de IA de Windows'; T = 'Apagar Copilot de Windows'; D = 'Saca el botón de Copilot de la barra de tareas y lo desactiva en Windows. Si lo usás, dejalo sin marcar. La app de Copilot, si está instalada, se quita en "Apps que vienen con Windows".'; K = 'HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot'; N = 'TurnOffWindowsCopilot'; V = 1; M = $false; Si = 'win11'; Extra = @(@{ K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; N = 'ShowCopilotButton'; V = 0 }) }
+    recall            = @{ G = 'Funciones de IA de Windows'; T = 'Apagar Recall (capturas de lo que hacés)'; D = 'Recall saca capturas de la pantalla cada pocos segundos para que después puedas buscar lo que viste. Apagado, deja de guardarlas.'; K = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI'; N = 'DisableAIDataAnalysis'; V = 1; M = $false; Si = 'recall' }
+    ia_apps           = @{ G = 'Funciones de IA de Windows'; T = 'Sin IA en Paint y el Bloc de notas'; D = 'Quita los botones para crear imágenes con IA en Paint (Cocreator, Image Creator, relleno generativo) y para reescribir texto con IA en el Bloc de notas. Todo lo demás de las dos apps sigue igual.'; K = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; N = 'DisableCocreator'; V = 1; M = $false; Si = 'win11'; Extra = @(@{ K = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; N = 'DisableGenerativeFill'; V = 1 }, @{ K = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint'; N = 'DisableImageCreator'; V = 1 }, @{ K = 'HKLM:\SOFTWARE\Policies\WindowsNotepad'; N = 'DisableAIFeatures'; V = 1 }) }
+    ia_edge           = @{ G = 'Funciones de IA de Windows'; T = 'Sin Copilot en Microsoft Edge'; D = 'Quita el botón y la barra lateral de Copilot en Edge. Edge va a mostrar "Administrado por tu organización": es normal, es la forma en que Windows guarda este ajuste.'; K = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; N = 'HubsSidebarEnabled'; V = 0; M = $false; Si = 'edge' }
 }
+
+# Tareas programadas de otros programas: las de seguridad, drivers y fabricantes no se muestran
+$TareasNoTocar = '(?i)\b(defender|antivirus|avast|avg|kaspersky|eset|norton|mcafee|bitdefender|malwarebytes|sophos|webroot|trend ?micro|panda|nvidia|amd|radeon|intel|igfx|realtek|synaptics|elan|dolby|waves|nahimic|dell|lenovo|hp|hewlett|asus|armoury|acer|msi|gigabyte|samsung|onedrive|tallerpc)\b'
+$TareasUpd = '(?i)updat|upgrad'
+# Tareas de Windows que solo mandan datos de uso a Microsoft
+$TareasTelemetria = @(
+    '\Microsoft\Windows\Customer Experience Improvement Program\|Consolidator'
+    '\Microsoft\Windows\Customer Experience Improvement Program\|UsbCeip'
+    '\Microsoft\Windows\Customer Experience Improvement Program\|KernelCeipTask'
+    '\Microsoft\Windows\Application Experience\|ProgramDataUpdater'
+    '\Microsoft\Windows\Autochk\|Proxy'
+    '\Microsoft\Windows\Feedback\Siuf\|DmClient'
+    '\Microsoft\Windows\Feedback\Siuf\|DmClientOnScenarioDownload'
+    '\Microsoft\Windows\DiskDiagnostic\|Microsoft-Windows-DiskDiagnosticDataCollector'
+)
+$TareasAppraiser = @(
+    '\Microsoft\Windows\Application Experience\|Microsoft Compatibility Appraiser'
+    '\Microsoft\Windows\Application Experience\|Microsoft Compatibility Appraiser Exp'
+)
+function Get-TareasActivas { param([string[]]$Lista)
+    @(foreach ($x in $Lista) {
+        $ruta, $nombre = $x -split '\|', 2
+        $t = Get-ScheduledTask -TaskPath $ruta -TaskName $nombre -ErrorAction SilentlyContinue
+        if ($t -and $t.State -ne 'Disabled') { $x }
+    })
+}
+# Cuándo se ejecuta una tarea, en palabras. Devuelve '' si no arranca sola seguido (una vez, semanal, por evento).
+function Get-CuandoTarea { param($Tarea)
+    $partes = New-Object System.Collections.Generic.List[string]
+    foreach ($tr in @($Tarea.Triggers)) {
+        if (-not $tr -or $tr.Enabled -eq $false) { continue }
+        $clase = "$($tr.CimClass.CimClassName)"
+        $cada = ''
+        try { if ($tr.Repetition -and $tr.Repetition.Interval) { $ts = [Xml.XmlConvert]::ToTimeSpan($tr.Repetition.Interval); if ($ts.TotalHours -ge 1) { $cada = 'cada {0:N0} h' -f $ts.TotalHours } else { $cada = 'cada {0:N0} min' -f $ts.TotalMinutes } } } catch {}
+        switch -Regex ($clase) {
+            'Boot'         { $partes.Add('al prender la PC') }
+            'Logon'        { $partes.Add('al iniciar sesión') }
+            'SessionState' { $partes.Add('al desbloquear o iniciar sesión') }
+            'Idle'         { $partes.Add('cuando la PC no se está usando') }
+            'Daily'        { $partes.Add('todos los días') }
+        }
+        if ($cada) { $partes.Add($cada) }
+    }
+    (@($partes | Select-Object -Unique)) -join ', '
+}
+
+# Apps de la Store que pueden seguir activas con la app cerrada
+$AppsMensajes = '(?i)whatsapp|teams|telegram|skype|messenger|signal|discord|YourPhone|PhoneLink|windowscommunicationsapps|OutlookForWindows|WindowsAlarms|zoom|slack'
+$AppsNoTocarFondo = '(?i)^(Microsoft\.(Windows\.|AAD|AccountsControl|LockApp|Win32WebViewHost|WindowsStore|StorePurchaseApp|SecHealthUI|DesktopAppInstaller|XboxIdentityProvider|XboxGameOverlay|XboxGamingOverlay|GamingServices|Services\.Store|ECApp|CredDialogHost|AsyncTextService|BioEnrollment)|MicrosoftWindows\.|windows\.|NVIDIACorp|AppUp\.Intel|RealtekSemiconductor|DolbyLaboratories|AdvancedMicroDevices|WavesAudio|ELANMicroelectronics|SynapticsIncorporated|DellInc|E046963F|AD2F1837|B9ECED6F)'
+$ClaveFondo = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications'
 
 # Programas de inicio que casi nunca hace falta que arranquen solos
 $NoEsencial = '(?i)spotify|steam|epic|discord|skype|teams|zoom|utorrent|bittorrent|ccleaner|adobe.*(updat|arm|gc)|acrobat|itunes|ituneshelper|ipod|cortana|edge.*autolaunch|msedge|origin|eadm|ea desktop|battle\.net|ubisoft|riot|ganalytics|opera|brave|googleupdate|dropbox|whatsapp|telegram|lghub|razer|nahimic|wallpaper'
@@ -162,7 +218,7 @@ function Get-ProgramasInicio {
 }
 
 if ($Modo -eq 'Analizar') {
-    Paso 'Revisando cambios anteriores' 6
+    Paso 'Revisando cambios anteriores' 8
     $prev = @(Get-Cambios)
     if ($prev.Count) {
         Add-Item -Id 'deshacer' -Grupo 'Deshacer' -Titulo "Volver atrás los $($prev.Count) cambio(s) que hizo Taller PC" -Detalle ("Hechos el {0}. Si marcás esto, se restaura todo como estaba antes." -f ($prev | Select-Object -Last 1).Fecha) -Marcado $false
@@ -185,13 +241,13 @@ if ($Modo -eq 'Analizar') {
         }
     }
 
-    Paso 'Midiendo qué demora el arranque (datos de Windows)' 6
+    Paso 'Midiendo qué demora el arranque (datos de Windows)' 8
     $imp = Get-ImpactoArranque
     if ($imp.Arranques) {
         Add-Item -Id 'info:arranque' -Grupo 'Lo que demora el arranque' -Titulo ("Windows tarda {0:N0} s en promedio en arrancar" -f ($imp.Promedio / 1000)) -Detalle ("Lo mide Windows en cada reinicio. Últimos {0} arranques: el más rápido tardó {1:N0} s y el más lento {2:N0} s." -f $imp.Arranques, ($imp.Minimo / 1000), ($imp.Maximo / 1000)) -Marcado $false
     }
 
-    Paso 'Revisando los programas que arrancan con Windows' 6
+    Paso 'Revisando los programas que arrancan con Windows' 8
     $usados = @{}
     $filas = New-Object System.Collections.Generic.List[object]
     foreach ($p in (Get-ProgramasInicio)) {
@@ -227,12 +283,59 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'info:sinlentos' -Grupo 'Lo que demora el arranque' -Titulo 'Nada demoró el arranque' -Detalle 'Windows no registró programas, servicios ni drivers que hayan hecho más lento el inicio en los últimos 60 días.' -Marcado $false
     }
 
-    Paso 'Revisando actualizadores que quedan corriendo de fondo' 6
+    Paso 'Revisando actualizadores que quedan corriendo de fondo' 8
     foreach ($s in @(Get-CimInstance Win32_Service | Where-Object { $_.Name -match $Actualizadores -and $_.StartMode -eq 'Auto' })) {
         Add-Item -Id "svcupd:$($s.Name)" -Grupo 'Actualizadores en segundo plano' -Titulo $s.DisplayName -Detalle 'Pasa a "manual": el programa se sigue actualizando cuando lo abrís o con su tarea programada, pero el servicio no queda corriendo todo el tiempo.' -Marcado $true
     }
 
-    Paso 'Revisando apps que vienen con Windows' 6
+    Paso 'Revisando tareas programadas que arrancan solas' 8
+    $filasT = New-Object System.Collections.Generic.List[object]
+    foreach ($t in @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.State -ne 'Disabled' })) {
+        $cuando = Get-CuandoTarea $t
+        if (-not $cuando) { continue }
+        $exe = ''
+        foreach ($ac in @($t.Actions)) { if ($ac.Execute) { $exe = [Environment]::ExpandEnvironmentVariables("$($ac.Execute)".Trim('"')); break } }
+        if (-not $exe) { continue }
+        if ($exe -match '^[A-Za-z]:\\' -and -not (Test-Path -LiteralPath $exe)) { continue }   # huérfana: la quita Limpiar
+        if ("$($t.TaskName) $($t.TaskPath) $exe $($t.Author)" -match $TareasNoTocar) { continue }
+        $esUpd = "$($t.TaskName) $exe" -match $TareasUpd
+        $nombre = ($t.TaskName -replace '\{[0-9A-Fa-f-]{36}\}', '' -replace '[_-]+$', '').Trim()
+        if (-not $nombre) { $nombre = $t.TaskName }
+        $nota = if ($esUpd) { 'Es un actualizador: el programa se sigue actualizando cuando lo abrís.' } else { 'Si no sabés qué hace, dejala como está.' }
+        $filasT.Add([pscustomobject]@{ Upd = $esUpd; Nombre = $nombre; Id = "tarea:$($t.TaskPath)|$($t.TaskName)"; Det = ("Se ejecuta {0} · {1} · {2}" -f $cuando, (Split-Path $exe -Leaf), $nota) })
+    }
+    foreach ($f in @($filasT | Sort-Object @{ e = { $_.Upd }; Descending = $true }, Nombre)) {
+        Add-Item -Id $f.Id -Grupo 'Tareas programadas que arrancan solas' -Titulo $f.Nombre -Detalle $f.Det -Marcado $f.Upd
+    }
+    $tel = @(Get-TareasActivas $TareasTelemetria)
+    if ($tel.Count) {
+        Add-Item -Id 'wintareas' -Grupo 'Tareas programadas que arrancan solas' -Titulo "Tareas de Windows que mandan datos de uso a Microsoft ($($tel.Count))" -Detalle 'Programa de mejora de la experiencia, opiniones y diagnóstico de disco: juntan datos de cómo usás la PC y los mandan a Microsoft. No hacen nada útil para vos.' -Marcado $true
+    }
+    if (@(Get-TareasActivas $TareasAppraiser).Count) {
+        Add-Item -Id 'wintareas_compat' -Grupo 'Tareas programadas que arrancan solas' -Titulo 'Revisión de compatibilidad de Windows (CompatTelRunner)' -Detalle 'A veces usa mucho procesador y disco durante un rato. Junta datos de tus programas para mandar a Microsoft y para revisar si la PC es compatible con las actualizaciones grandes. Apagada, Windows se sigue actualizando igual.' -Marcado $false
+    }
+
+    Paso 'Revisando apps que siguen activas con la app cerrada' 8
+    $nombresApps = @{}
+    try { foreach ($sa in @(Get-StartApps)) { if ($sa.AppID -match '^([^!]+)!') { if (-not $nombresApps.ContainsKey($matches[1])) { $nombresApps[$matches[1]] = $sa.Name } } } } catch {}
+    $filasB = New-Object System.Collections.Generic.List[object]
+    foreach ($a in @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { -not $_.IsFramework -and $_.SignatureKind -ne 'System' -and $_.Name -notmatch $AppsNoTocarFondo })) {
+        $pfn = $a.PackageFamilyName
+        if (-not $pfn -or $filasB.Id -contains "bgapp:$pfn") { continue }
+        $man = Join-Path "$($a.InstallLocation)" 'AppxManifest.xml'
+        if (-not (Test-Path -LiteralPath $man)) { continue }
+        $txt = ''; try { $txt = [IO.File]::ReadAllText($man) } catch {}
+        if ($txt -notmatch '(?i)windows\.backgroundTasks') { continue }
+        $ya = Get-ItemProperty (Join-Path $ClaveFondo $pfn) -ErrorAction SilentlyContinue
+        if ($ya.DisabledByUser -eq 1) { continue }
+        $nom = if ($nombresApps.ContainsKey($pfn)) { $nombresApps[$pfn] } elseif ($AppsPre.Contains($a.Name)) { $AppsPre[$a.Name] } else { ($a.Name -split '\.')[-1] }
+        $msj = "$($a.Name) $nom" -match $AppsMensajes
+        $det = if ($msj) { 'Es de mensajes, llamadas o alarmas: sin este permiso no te avisa cuando te escriben si la app está cerrada.' } else { 'Deja de funcionar con la app cerrada. Cuando la abrís, anda igual que siempre.' }
+        $filasB.Add([pscustomobject]@{ Id = "bgapp:$pfn"; Nombre = $nom; Det = $det; M = (-not $msj) })
+    }
+    foreach ($f in @($filasB | Sort-Object Nombre)) { Add-Item -Id $f.Id -Grupo 'Apps que siguen activas con la app cerrada' -Titulo $f.Nombre -Detalle $f.Det -Marcado $f.M }
+
+    Paso 'Revisando apps que vienen con Windows' 8
     $instaladas = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' })
     $vistas = @{}
     foreach ($a in $instaladas) {
@@ -246,12 +349,29 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id "appx:$($a.Name)" -Grupo 'Apps que vienen con Windows' -Titulo "Quitar $nom" -Detalle "$det Si la necesitás, se vuelve a instalar gratis desde la Microsoft Store." -Marcado ($a.Name -match '(?i)king\.com|CandyCrush|BubbleWitch')
     }
 
-    Paso 'Revisando ajustes de Windows' 6
+    Paso 'Revisando ajustes de Windows' 8
+    $build = 0; try { $build = [int](Get-CimInstance Win32_OperatingSystem).BuildNumber } catch {}
+    $esWin11 = $build -ge 22000
+    $hayEdge = (Test-Path "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") -or (Test-Path "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")
+    $edgePrincipal = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' -ErrorAction SilentlyContinue).ProgId)" -match '(?i)MSEdge'
+    $hayRecall = $false
+    if ($esWin11) { try { $hayRecall = "$((Get-WindowsOptionalFeature -Online -FeatureName Recall -ErrorAction Stop).State)" -eq 'Enabled' } catch {} }
+    $cumple = @{ win11 = $esWin11; edge = $hayEdge; recall = $hayRecall }
     foreach ($k in $Ajustes.Keys) {
         $a = $Ajustes[$k]
+        if ($a.Si -and -not $cumple[$a.Si]) { continue }
         $actual = (Get-ItemProperty $a.K -Name $a.N -ErrorAction SilentlyContinue).($a.N)
         if ($null -ne $actual -and "$actual" -eq "$($a.V)") { continue }   # ya está así
+        if ($k -eq 'edge_fondo' -and $edgePrincipal) {
+            Add-Item -Id "reg:$k" -Grupo $a.G -Titulo $a.T -Detalle ($a.D + ' Queda sin marcar porque Edge es tu navegador principal.') -Marcado $false
+            continue
+        }
         Add-Item -Id "reg:$k" -Grupo $a.G -Titulo $a.T -Detalle $a.D -Marcado $a.M
+    }
+    # Servicio de IA de Windows (Windows 11 24H2 en adelante): pasa a manual, igual que los actualizadores
+    $svcIa = Get-CimInstance Win32_Service -Filter "Name='WSAIFabricSvc'" -ErrorAction SilentlyContinue
+    if ($svcIa -and $svcIa.StartMode -eq 'Auto') {
+        Add-Item -Id 'svcupd:WSAIFabricSvc' -Grupo 'Funciones de IA de Windows' -Titulo 'Que el servicio de IA de Windows no arranque solo' -Detalle 'Hace funcionar las funciones de IA de Windows y queda corriendo aunque no las uses. Pasa a "manual": arranca solo cuando algo lo necesita.' -Marcado $false
     }
     Publish-Items
     Write-TallerLog 'Optimizar' ("Análisis: {0} ítem(s)" -f $Items.Count)
@@ -271,7 +391,9 @@ if ('deshacer' -in $Ids) {
     [array]::Reverse($prev)
     foreach ($c in $prev) {
         try {
-            if ($c.Tipo -eq 'inicio') {
+            if ($c.Tipo -eq 'tarea') {
+                Enable-ScheduledTask -TaskPath $c.Clave -TaskName $c.Nombre -ErrorAction Stop | Out-Null
+            } elseif ($c.Tipo -eq 'inicio') {
                 if ($c.Antes) { Set-ItemProperty -Path $c.Clave -Name $c.Nombre -Value ([byte[]]@($c.Antes)) -Type Binary -ErrorAction Stop }
                 else { Remove-ItemProperty -Path $c.Clave -Name $c.Nombre -ErrorAction Stop }
             } else {
@@ -330,6 +452,31 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
             Set-ItemProperty -Path $k -Name Start -Value 3 -Type DWord -ErrorAction Stop
             $cambios.Add([pscustomobject]@{ Fecha = $ahora; Tipo = 'reg'; Clave = $k; Nombre = 'Start'; Antes = $antes })
             $res.Add("Ya no queda corriendo de fondo: $dato")
+        } elseif ($tipo -eq 'tarea' -or $tipo -eq 'wintareas' -or $tipo -eq 'wintareas_compat') {
+            $lista = if ($tipo -eq 'wintareas') { @(Get-TareasActivas $TareasTelemetria) } elseif ($tipo -eq 'wintareas_compat') { @(Get-TareasActivas $TareasAppraiser) } else { @($dato) }
+            $txtPaso = if ($tipo -eq 'tarea') { "Desactivando la tarea: $(($dato -split '\|', 2)[1])" } elseif ($tipo -eq 'wintareas') { 'Desactivando tareas de datos de uso de Windows' } else { 'Desactivando la revisión de compatibilidad' }
+            Paso $txtPaso $total
+            $okT = 0
+            foreach ($x in $lista) {
+                $ruta, $nombre = $x -split '\|', 2
+                try {
+                    Disable-ScheduledTask -TaskPath $ruta -TaskName $nombre -ErrorAction Stop | Out-Null
+                    $cambios.Add([pscustomobject]@{ Fecha = $ahora; Tipo = 'tarea'; Clave = $ruta; Nombre = $nombre; Antes = 'Ready' })
+                    $okT++
+                } catch { Log "   $nombre`: $($_.Exception.Message)" 'Yellow' }
+            }
+            if (-not $okT -and $lista.Count) { throw 'Windows no dejó desactivarla.' }
+            $res.Add($(if ($tipo -eq 'tarea') { "Tarea desactivada: $(($dato -split '\|', 2)[1])" } else { "Tareas de Windows desactivadas: $okT" }))
+        } elseif ($tipo -eq 'bgapp') {
+            Paso "Sin permiso de segundo plano: $(($dato -split '_')[0])" $total
+            $k = Join-Path $ClaveFondo $dato
+            if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
+            foreach ($n in 'Disabled', 'DisabledByUser') {
+                $antes = (Get-ItemProperty $k -Name $n -ErrorAction SilentlyContinue).$n
+                Set-ItemProperty -Path $k -Name $n -Value 1 -Type DWord -ErrorAction Stop
+                $cambios.Add([pscustomobject]@{ Fecha = $ahora; Tipo = 'reg'; Clave = $k; Nombre = $n; Antes = $antes })
+            }
+            $res.Add("Ya no queda activa con la app cerrada: $(($dato -split '_')[0])")
         } elseif ($tipo -eq 'appx') {
             Paso "Quitando la app $dato" $total
             $pk = @(Get-AppxPackage -Name $dato -ErrorAction SilentlyContinue)

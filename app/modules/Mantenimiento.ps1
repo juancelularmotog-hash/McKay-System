@@ -44,7 +44,7 @@ function Test-Recomendado { param([string]$Modulo, $Item, $Hermanos)
             return $id -in 'dism', 'chkdsk', 'wu_reset'
         }
         'Drivers'   { if ($id -eq 'respaldo') { return [bool](@($Hermanos | Where-Object { "$($_.Id)" -like 'wu:*' }).Count) }; return $true }
-        'Optimizar' { return $id -like 'reg:*' }   # los programas de inicio los decidís vos en Optimizar
+        'Optimizar' { return ($id -like 'reg:*' -and $id -ne 'reg:edge_fondo') -or $id -eq 'wintareas' }   # inicio, tareas de programas y Edge los decidís vos en Optimizar
         'Actualizar' { return $id -notlike 'quitar:*' -and $id -notlike 'volver:*' }   # desinstalar o volver atrás lo decidís vos
         default     { return $true }
     }

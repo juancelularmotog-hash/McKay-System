@@ -74,15 +74,15 @@ foreach ($m in $Menu) { if ($m.K) { $NavTitulo[$m.K] = $m.T; $NavIcono[$m.K] = $
 $ModInfo = @{
     Actualizar = @{ T = 'Actualizar'; S = 'Actualizar.ps1'; D = 'Primero lo urgente: programas con fallas de seguridad conocidas o que ya no tienen soporte. Después, componentes que algún programa pidió y no están (Visual C++, .NET, WebView2: nada se instala por las dudas), versiones nuevas de tus programas con winget y firmas de Defender. Si una actualización te trae problemas, desde acá volvés a la versión anterior. Windows Update no se toca: de eso ya se encarga Windows.' }
     Desinstalar = @{ T = 'Desinstalar a fondo'; S = 'Desinstalar.ps1'; D = 'Elegís programas, revisás qué se va a quitar y recién ahí se aplica: primero su propio desinstalador y después los restos que deja (carpetas y configuración). Nada se borra directo: los restos van a una carpeta de respaldo por si algo hacía falta. Los drivers y componentes que usan otros programas no aparecen.' }
-    Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Solo cosas de Windows, de drivers y de programas: temporales, registros viejos, volcados de errores, drivers viejos que ya no se usan, restos de instaladores de NVIDIA y AMD, caché de navegadores y de apps instaladas (Discord, Teams, Steam...), espacio de puntos de restauración y restos de programas desinstalados. Tus archivos (Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive) tienen un candado: nunca se tocan.' }
+    Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Solo cosas de Windows, de drivers y de programas: temporales, registros viejos, volcados de errores, drivers viejos que ya no se usan, restos de instaladores de NVIDIA y AMD, caché de navegadores y de apps instaladas (Discord, Teams, Steam, Battle.net, EA, Ubisoft, Riot, Xbox, Adobe...), espacio de puntos de restauración y restos de programas desinstalados (incluidos accesos directos rotos del menú Inicio). Tus archivos (Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive) tienen un candado: nunca se tocan.' }
     Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
     Mantenimiento = @{ T = 'Mantenimiento completo'; S = 'Mantenimiento.ps1'; D = 'Analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar Windows y Optimizar juntos (3 a 5 minutos) y te deja marcado solo lo recomendado. Revisás la lista, tocás Aplicar y se hace todo en orden, con punto de restauración antes de actualizar.' }
     Asistente  = @{ T = '¿Qué le pasa a mi PC?'; S = 'Asistente.ps1'; D = 'Marcá lo que le pasa a la PC. El asistente hace solo los chequeos de ese problema, te explica lo que encontró y te propone arreglos, de lo más simple a lo más profundo.' }
     Red        = @{ T = 'Internet y red'; S = 'Red.ps1'; D = 'Mide la velocidad, la estabilidad y la señal del Wi-Fi, compara servidores DNS y revisa si tu canal está saturado. Tarda 1 a 2 minutos; no uses internet mientras mide. Guarda cada medición para comparar.' }
     Ficha      = @{ T = 'Ficha técnica'; S = 'Ficha.ps1'; D = 'Una página para imprimir o mandar con todo el equipo: procesador, RAM, discos con su salud y horas de uso, batería con su historial de capacidad, licencia de Windows y el último puntaje. Ideal para vender o comprar una PC usada.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
-    Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
-    Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas que arrancan con Windows, actualizadores que quedan corriendo de fondo, apps que vienen con Windows y casi nadie usa, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
+    Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, extensiones de archivo visibles, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
+    Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas y tareas programadas que arrancan solos, actualizadores que quedan corriendo de fondo, apps que siguen activas cerradas, apps que vienen con Windows y casi nadie usa, funciones de IA, Edge de fondo, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
     Espacio    = @{ T = 'Qué ocupa el disco'; S = 'Espacio.ps1'; D = 'Elegís qué discos revisar y te muestra qué ocupa lugar: por tipo de archivo, las carpetas más pesadas (también adentro de Documentos, Videos, Descargas y los datos de los programas), los archivos más grandes, los que no cambian hace más de un año, los juegos instalados, las grabaciones de juegos, instaladores olvidados y copias de celulares o máquinas virtuales. Solo mira: no borra nada. Cada cosa tiene un botón para abrirla y decidir vos.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
 }
@@ -120,11 +120,11 @@ $Claves = @{
     Asistente = 'problema anda lenta lento se traba cuelga error falla ayuda no funciona no anda se calienta pantallazo azul sonido no se escucha bateria'
     Diag = 'diagnostico analizar revisar salud estado puntaje informe hardware disco ram bateria'
     Rendimiento = 'rendimiento velocidad lenta lento rapido procesador memoria ram disco ssd arranque benchmark'
-    Seguridad = 'seguridad virus antivirus defender firewall malware hackeo extensiones proxy hosts'
+    Seguridad = 'seguridad virus antivirus defender firewall malware hackeo extensiones proxy hosts extension archivos ocultas'
     Red = 'internet red wifi wi-fi lento conexion velocidad ping dns señal router'
     Actualizar = 'actualizar actualizacion programas versiones winget visual c++ net webview defender inseguro'
-    Limpiar = 'limpiar espacio disco lleno liberar temporales basura cache papelera drivers viejos'
-    Optimizar = 'optimizar arranque inicio programas que arrancan segundo plano publicidad privacidad telemetria efectos'
+    Limpiar = 'limpiar espacio disco lleno liberar temporales basura cache papelera drivers viejos juegos battle.net ea ubisoft riot xbox adobe premiere accesos directos rotos'
+    Optimizar = 'optimizar arranque inicio programas que arrancan segundo plano publicidad privacidad telemetria efectos tareas programadas copilot recall inteligencia artificial ia edge'
     Desinstalar = 'desinstalar quitar borrar programa restos eliminar aplicacion'
     Reparar = 'reparar arreglar sfc dism chkdsk windows roto dañado'
     Drivers = 'drivers controladores dispositivos placa de video sonido bluetooth bios'
@@ -1312,7 +1312,8 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     if ($g -match 'deshacer|anterior|volver|respaldo') { return @((Glifo 'E7A7'), $Tonos.Azul) }
     if ($g -match 'antes y desp|cómo funciona|como funciona|informaci') { return @((Glifo 'E946'), $Tonos.Gris) }
     if ($g -match 'privacidad|publicidad|sugerencias') { return @((Glifo 'EA18'), $Tonos.Violeta) }
-    if ($g -match 'arranc|segundo plano|actualizadores|efectos') { return @((Glifo 'EC4A'), $Tonos.Azul) }
+    if ($g -match 'funciones de ia') { return @((Glifo 'E99A'), $Tonos.Violeta) }
+    if ($g -match 'arranc|segundo plano|actualizadores|efectos|activas|edge') { return @((Glifo 'EC4A'), $Tonos.Azul) }
     if ($g -match 'app|navegador|programa|componente|tienda') { return @((Glifo 'E71D'), $Tonos.Violeta) }
     if ($g -match 'windows|sistema|disco') { return @((Glifo 'E770'), $Tonos.Azul) }
     if ($g -match 'resto|revis|papelera') { return @((Glifo 'E74D'), $Tonos.Gris) }

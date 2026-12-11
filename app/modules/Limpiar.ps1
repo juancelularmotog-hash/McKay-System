@@ -66,11 +66,23 @@ $AppsCache = @(
     @{ N = 'Steam';              P = @('steam', 'steamwebhelper'); B = @("$la\Steam"); R = @("$pf86\Steam\appcache\httpcache", "$pf86\Steam\depotcache"); M = $true }
     @{ N = 'Epic Games';         P = @('EpicGamesLauncher');  B = @("$la\EpicGamesLauncher\Saved"); R = @(); M = $true }
     @{ N = 'Spotify';            P = @('Spotify');            B = @("$la\Spotify"); R = @("$la\Spotify\Storage"); M = $false; D = 'Incluye las canciones guardadas para escuchar sin conexión: se vuelven a bajar solas.' }
+    @{ N = 'Battle.net';         P = @('Battle.net', 'BlizzardBrowser'); B = @("$env:ProgramData\Battle.net", "$env:ProgramData\Blizzard Entertainment", "$la\Battle.net", "$la\Blizzard Entertainment"); R = @(); M = $true; D = 'Caché del launcher de Blizzard. No toca los juegos instalados ni tus partidas.' }
+    @{ N = 'EA app';             P = @('EADesktop', 'EALauncher', 'EABackgroundService'); B = @("$la\EADesktop", "$la\EALaunchHelper", "$la\Electronic Arts\EA Desktop"); R = @(); M = $true; D = 'Caché del launcher de EA. No toca los juegos instalados ni tus partidas.' }
+    @{ N = 'Ubisoft Connect';    P = @('upc', 'UbisoftConnect', 'UplayWebCore'); B = @(); R = @(); M = $true; Ubisoft = $true; D = 'Caché del launcher de Ubisoft (la misma carpeta que indica su soporte). La primera vez puede pedirte iniciar sesión de nuevo. No toca juegos ni partidas.' }
+    @{ N = 'Riot Client';        P = @('RiotClientServices', 'RiotClientUx', 'RiotClientUxRender', 'LeagueClient', 'VALORANT'); B = @("$la\Riot Games"); R = @(); M = $true; D = 'Caché del launcher de Riot (League of Legends, Valorant). No toca los juegos ni tu cuenta.' }
+    @{ N = 'App de Xbox';        P = @('XboxPcApp', 'XboxApp'); B = @("$la\Packages\Microsoft.GamingApp_8wekyb3d8bbwe"); R = @(); M = $true; D = 'Caché de la app de Xbox para PC. No toca los juegos ni tus partidas.' }
+    @{ N = 'Adobe (Premiere, After Effects, Media Encoder)'; P = @('Adobe Premiere Pro', 'AfterFX', 'Adobe Media Encoder', 'Adobe Audition', 'Adobe Premiere Rush'); B = @(); R = @("$env:APPDATA\Adobe\Common\Media Cache Files", "$env:APPDATA\Adobe\Common\Media Cache", "$env:APPDATA\Adobe\Common\Peak Files"); M = $true; D = 'Caché de medios: ondas de audio y copias de trabajo de tus videos. Tus proyectos y videos no se tocan; Premiere la vuelve a crear al abrir cada proyecto (la primera vez tarda un poco más).' }
     @{ N = 'Telegram';           P = @('Telegram');           B = @(); R = @("$env:APPDATA\Telegram Desktop\tdata\user_data\cache", "$env:APPDATA\Telegram Desktop\tdata\user_data\media_cache"); M = $true; D = 'Fotos y videos de los chats que ya viste: siguen en Telegram y se vuelven a bajar si los abrís.' }
 )
-$NombresCache = '^(?i)(Cache|Cache_Data|Code Cache|GPUCache|DawnCache|DawnGraphiteCache|DawnWebGPUCache|GrShaderCache|ShaderCache|CacheStorage|htmlcache|webcache.*|httpcache)$'
+$NombresCache = '^(?i)(Cache|Cache_Data|BrowserCache|Code Cache|GPUCache|DawnCache|DawnGraphiteCache|DawnWebGPUCache|GrShaderCache|ShaderCache|CacheStorage|htmlcache|webcache.*|httpcache)$'
 function Get-CacheApp { param($App)
     $rutas = New-Object System.Collections.Generic.List[string]
+    if ($App.Ubisoft) {
+        # Carpeta "cache" del launcher: se busca dónde está instalado (no siempre en C:)
+        $dirs = @("$pf86\Ubisoft\Ubisoft Game Launcher")
+        foreach ($k in 'HKLM:\SOFTWARE\WOW6432Node\Ubisoft\Launcher', 'HKLM:\SOFTWARE\Ubisoft\Launcher') { $d = (Get-ItemProperty $k -ErrorAction SilentlyContinue).InstallDir; if ($d) { $dirs += $d } }
+        foreach ($d in ($dirs | Select-Object -Unique)) { $c = Join-Path $d 'cache'; if (Test-Path -LiteralPath $c) { $rutas.Add($c) } }
+    }
     foreach ($r in $App.R) { if (Test-Path -LiteralPath $r) { $rutas.Add($r) } }
     foreach ($b in $App.B) {
         if (-not (Test-Path -LiteralPath $b)) { continue }
@@ -119,6 +131,25 @@ function EsRutaCompleta { param([string]$p) return [bool]($p -and $p -match '^[A
 
 $ClavesRun = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')
 $ClavesUninst = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+
+# Accesos directos del menú Inicio que apuntan a un programa que ya no existe
+$CarpetasInicio = @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms')) | Where-Object { $_ }
+function Get-AccesosRotos {
+    $sh = New-Object -ComObject WScript.Shell
+    $res = New-Object System.Collections.Generic.List[object]
+    foreach ($base in $CarpetasInicio) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $base -Filter '*.lnk' -File -Recurse -Force -ErrorAction SilentlyContinue)) {
+            try { $t = "$($sh.CreateShortcut($f.FullName).TargetPath)".Trim() } catch { continue }
+            # Sin destino = acceso de instalador MSI o de app de la Store: no se puede saber, se deja
+            if (-not (EsRutaCompleta $t)) { continue }
+            # Disco que no está conectado (pendrive, disco externo): no es un resto
+            if (-not (Test-Path -LiteralPath ($t.Substring(0, 3)))) { continue }
+            if (Test-Path -LiteralPath $t) { continue }
+            $res.Add([pscustomobject]@{ Ruta = $f.FullName; Nombre = $f.BaseName; Destino = $t })
+        }
+    }
+    $res.ToArray()
+}
 
 function RegNativo { param([string]$Ruta) $Ruta -replace '^HKLM:\\', 'HKLM\' -replace '^HKCU:\\', 'HKCU\' }
 
@@ -253,6 +284,9 @@ if ($Modo -eq 'Analizar') {
             }
         }
     }
+    foreach ($a in @(Get-AccesosRotos)) {
+        Add-Item -Id "lnk:$($a.Ruta)" -Grupo 'Restos de programas' -Titulo "Acceso directo roto en el menú Inicio: $($a.Nombre)" -Detalle "Apunta a un programa que ya no existe: $($a.Destino)" -Marcado $true
+    }
     foreach ($k in $ClavesUninst) {
         foreach ($e in @(Get-ChildItem $k -ErrorAction SilentlyContinue)) {
             $p = Get-ItemProperty $e.PSPath -ErrorAction SilentlyContinue
@@ -377,6 +411,23 @@ foreach ($id in $Ids) {
                 Export-ScheduledTask -TaskPath $ruta -TaskName $nombre | Set-Content -Path $xml -Encoding Unicode
                 Unregister-ScheduledTask -TaskPath $ruta -TaskName $nombre -Confirm:$false -ErrorAction Stop
                 Log '   Quitada (con copia de respaldo).' 'Green'
+            }
+            'lnk' {
+                Paso ("Quitando acceso directo roto: {0}" -f [IO.Path]::GetFileNameWithoutExtension($dato)) $total
+                $dentro = $false
+                foreach ($b in $CarpetasInicio) { if ($dato.StartsWith($b.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { $dentro = $true } }
+                if (-not $dentro -or $dato -notmatch '(?i)\.lnk$') { throw 'No está en el menú Inicio.' }
+                if (-not (Test-Path $respaldo)) { New-Item -ItemType Directory -Path $respaldo -Force | Out-Null }
+                $dest = Join-Path $respaldo 'accesos'
+                New-Item -ItemType Directory -Path $dest -Force | Out-Null
+                Copy-Item -LiteralPath $dato -Destination $dest -Force -ErrorAction SilentlyContinue
+                $carpeta = Split-Path $dato -Parent
+                Remove-Item -LiteralPath $dato -Force -ErrorAction Stop
+                # Si la carpeta del programa quedó vacía, también se quita (nunca la carpeta Programas en sí)
+                if ($CarpetasInicio -notcontains $carpeta -and -not @(Get-ChildItem -LiteralPath $carpeta -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'desktop.ini' }).Count) {
+                    Remove-Item -LiteralPath $carpeta -Recurse -Force -ErrorAction SilentlyContinue
+                }
+                Log '   Quitado (con copia de respaldo).' 'Green'
             }
             'uninst' {
                 Paso 'Quitando de la lista de instalados un programa ya borrado' $total
