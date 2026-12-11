@@ -1582,6 +1582,7 @@ function Get-IconoPrograma { param([string]$Ruta)
 }
 
 # Buscador y orden de la lista (por ahora en Desinstalar a fondo)
+$script:GrupoSintoma = @{}
 $script:Orden = 'az'; $script:FiltroQ = ''; $script:Tipo = 'todos'; $script:VerOcultos = $false
 $script:ModTablero = $false; $script:ModTiles = $false
 function Update-FiltroOrden {
@@ -2136,7 +2137,8 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     if ($script:Trabajo) { Show-Dialogo -Titulo 'Esperá a que termine el diagnóstico' -Texto 'Cuando termine, vas a poder seguir.' -Si 'Entendido' -No '' -Icono 'E916'; return }
     if ($script:TrabajoMod) { return }
     $btnModAnalizar.IsEnabled = $false; $btnModAplicar.IsEnabled = $false
-    $txtModProgTit.Text = if ($Modo -eq 'Ejecutar') { 'Aplicando lo marcado' } elseif (@($Ids).Count) { 'Preparando la revisión' } else { 'Analizando' }
+    $enCurso = @{ Ficha = 'Generando la ficha'; Desinstalar = 'Desinstalando'; Limpiar = 'Limpiando'; Actualizar = 'Actualizando'; Optimizar = 'Optimizando'; Seguridad = 'Arreglando'; Reparar = 'Reparando'; Drivers = 'Instalando drivers'; Mantenimiento = 'Haciendo el mantenimiento' }
+    $txtModProgTit.Text = if ($Modo -eq 'Ejecutar') { if ($enCurso.ContainsKey($script:ModActual)) { $enCurso[$script:ModActual] } else { 'Aplicando lo marcado' } } elseif (@($Ids).Count) { 'Preparando la revisión' } else { 'Analizando' }
     $txtModLog.Clear(); Set-Barra $cModA $cModB 0; $txtModPaso.Text = 'Preparando...'; $txtModTiempo.Text = ''
     Set-ModEstado 'trabajando'
     $script:SyncMod = [hashtable]::Synchronized(@{
@@ -2209,7 +2211,13 @@ function Complete-Modulo {
             $est = Get-EstiloGrupo $it.Grupo $script:ModActual
             $it.Icono = $est[0]; $it.Tinta = $est[1][0]; $it.Fondo = $est[1][1]
             # Cada síntoma de "¿Qué le pasa a mi PC?" con su propio ícono
+            # Resultados de "¿Qué le pasa a mi PC?": el grupo lleva el ícono de su síntoma
+            if ($script:ModActual -eq 'Asistente' -and $it.Id -notlike 'sintoma:*' -and $script:GrupoSintoma.ContainsKey($it.Grupo)) {
+                $is = $IconosSintoma[$script:GrupoSintoma[$it.Grupo]]
+                $it.Icono = Glifo $is[0]; $it.Tinta = $Tonos[$is[1]][0]; $it.Fondo = $Tonos[$is[1]][1]
+            }
             if ($it.Id -like 'sintoma:*' -and $IconosSintoma.ContainsKey($it.Id.Substring(8))) {
+                $script:GrupoSintoma[$it.Titulo] = $it.Id.Substring(8)
                 $is = $IconosSintoma[$it.Id.Substring(8)]
                 $it.Icono = Glifo $is[0]; $it.Tinta = $Tonos[$is[1]][0]; $it.Fondo = $Tonos[$is[1]][1]
             }
@@ -2370,7 +2378,7 @@ $btnVerOcultos.Add_Click({
         $script:EnLote = $true; foreach ($i in $script:ModItems) { if ($i.Oculto) { $i.Marcado = $false } }; $script:EnLote = $false
         $script:VerOcultos = $false; Update-FiltroOrden; Update-Seleccion; return
     }
-    Show-Dialogo -Titulo '¿Mostrar los ocultos?' -Texto 'Son partes que Windows no muestra porque las usan otros programas o el propio Windows: componentes internos, drivers, Visual C++, .NET y paneles del hardware. Si quitás uno que hace falta, puede dejar de andar otro programa, el sonido, la pantalla o el touchpad. Aparecen marcados como OCULTO y sus restos vienen sin marcar.' -Si 'Mostrarlos' -No 'Cancelar' -Icono 'E7BA' -Tono 'Ambar' -AlAceptar { $script:VerOcultos = $true; Update-FiltroOrden }
+    Show-Dialogo -Titulo '¿Mostrar los ocultos?' -Texto 'Son partes que Windows no muestra porque las usan otros programas o el propio Windows: componentes internos, drivers, Visual C++, .NET y paneles del hardware. Si quitás uno que hace falta, puede dejar de andar otro programa, el sonido, la pantalla o el touchpad. Aparecen marcados como OCULTO y sus restos vienen sin marcar.' -Si 'Mostrarlos' -No 'Cancelar' -Icono 'E7BA' -Tono 'Ambar' -AlAceptar { $script:VerOcultos = $true; Update-FiltroOrden; Update-Seleccion }
 })
 # Tarjetas del asistente: al tocar una, se actualiza el resumen
 $cambioTarjeta = [System.Windows.RoutedEventHandler]{ Update-Seleccion }

@@ -155,6 +155,20 @@ function Get-AccesosRotos {
     $res.ToArray()
 }
 
+# Accesos directos del menú Inicio que apuntan adentro de una carpeta (para llevárselos junto con un resto)
+function Get-AccesosHacia { param([string]$Carpeta)
+    $sh = New-Object -ComObject WScript.Shell
+    $c = $Carpeta.TrimEnd('\') + '\'
+    $res = New-Object System.Collections.Generic.List[string]
+    foreach ($base in $CarpetasInicio) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $base -Filter '*.lnk' -File -Recurse -Force -ErrorAction SilentlyContinue)) {
+            try { $t = "$($sh.CreateShortcut($f.FullName).TargetPath)".Trim() } catch { continue }
+            if ($t -and ($t.TrimEnd('\') + '\').StartsWith($c, [StringComparison]::OrdinalIgnoreCase)) { $res.Add($f.FullName) }
+        }
+    }
+    $res.ToArray()
+}
+
 # Drivers que Windows no dejó quitar: no se vuelven a ofrecer
 $ArchivoDriversEnUso = Join-Path $TallerDatos 'drivers_en_uso.txt'
 
@@ -320,6 +334,8 @@ if ($Modo -eq 'Analizar') {
             if ($r.Tipo -eq 'personal') { continue }   # parece tener datos tuyos: se muestra en Qué ocupa el disco, no se borra desde acá
             $uso = if ($r.Ultima -gt [datetime]'2000-01-01') { " · Último uso: {0:dd/MM/yyyy}" -f $r.Ultima } else { '' }
             $tit = if ($r.Tipo -eq 'instalador') { "$(Format-NombreResto $r.Nombre): instaladores que quedaron" } else { "Resto de «$(Format-NombreResto $r.Nombre)»" }
+            $nLnk = @(Get-AccesosHacia $r.Ruta).Count
+            if ($nLnk) { $uso += " · también se van sus $nLnk acceso(s) directo(s) del menú Inicio" }
             Add-Item -Id "resto:$($r.Ruta)" -Grupo 'Restos de programas que ya no tenés' -Titulo $tit -Detalle ("{0}{1} · {2} · Va a la papelera: si algo deja de andar, lo recuperás desde ahí." -f $r.Motivo, $uso, $r.Ruta) -Tamano (Format-Tamano $r.Bytes) -Marcado ($r.Tipo -eq 'instalador')
             Log ("   {0}: {1}" -f $r.Ruta, (Format-Tamano $r.Bytes))
         }
@@ -475,6 +491,17 @@ foreach ($id in $Ids) {
                 if (Test-Path -LiteralPath $dato) { throw 'Algún archivo está en uso: cerrá el programa (o reiniciá) y volvé a probar.' }
                 $script:aPapelera++
                 Log '   Enviada a la papelera.' 'Green'
+                # Sus accesos directos del menú Inicio quedaron apuntando a nada: también a la papelera
+                foreach ($l in @(Get-AccesosHacia $dato)) {
+                    try {
+                        $carpetaLnk = Split-Path $l -Parent
+                        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($l, [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs, [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin)
+                        Log "   Acceso directo a la papelera: $([IO.Path]::GetFileNameWithoutExtension($l))" 'Green'
+                        # Si su carpeta del menú Inicio quedó vacía, también se va
+                        $esBase = [bool]@($CarpetasInicio | Where-Object { $_.TrimEnd('\') -ieq $carpetaLnk.TrimEnd('\') }).Count
+                        if (-not $esBase -and -not @(Get-ChildItem -LiteralPath $carpetaLnk -Force -ErrorAction SilentlyContinue).Count) { Remove-Item -LiteralPath $carpetaLnk -Force -ErrorAction SilentlyContinue }
+                    } catch { Add-Aviso "no se pudo quitar el acceso directo $l ($($_.Exception.Message))." }
+                }
             }
             'uninst' {
                 Paso 'Quitando de la lista de instalados un programa ya borrado' $total
