@@ -431,7 +431,7 @@ foreach ($obj in $objetivos) {
     if ($raiz -match '^[A-Za-z]:$') { try { $libre = [double](Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$raiz'").FreeSpace } catch {} }
     $sumaTu = [double](($tuyo | Measure-Object B -Sum).Sum)
     $script:EspDatos.Total += $e.Total; $script:EspDatos.Libre += $libre; $script:EspDatos.Sobra += $sumaS
-    $script:EspDatos.Tuyo += [math]::Max($sumaT, $sumaTu); $script:EspDatos.Juegos += $sumaJ; $script:EspDatos.Windows += $sumaW
+    $script:EspDatos.Tuyo += [math]::Max([double]$sumaT, [double]$sumaTu); $script:EspDatos.Juegos += $sumaJ; $script:EspDatos.Windows += $sumaW
     $script:EspDatos.Disco = if ($varios) { 'Lo revisado' } elseif ($raiz -match '^[A-Za-z]:$') { "Disco $raiz" } else { $obj }
     foreach ($x in @($sobra | Sort-Object B -Descending)) { Add-Info -Grupo "${pre}$G_SOBRA" -Titulo $x.T -Detalle $x.D -Bytes $x.B -Url $x.U -Id $(if ($x.X) { "del:$($x.X)" } else { '' }) }
     $orden = @('Descargas e instaladores', 'Videos y grabaciones', 'Fotos y capturas', 'Música y audio', 'Documentos', 'Copias, máquinas virtuales y cachés', 'Datos de programas que ya no tenés', 'Otros')

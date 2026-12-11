@@ -2274,9 +2274,9 @@ function Show-EspacioPanel {
     $script:ModEspacio = ($script:ModActual -eq 'Espacio' -and @($script:ModItems | Where-Object { "$($_.Id)" -like 'info:esp:*' }).Count -gt 0)
     $bxEspacio.Visibility = if ($script:ModEspacio) { 'Visible' } else { 'Collapsed' }
     if (-not $script:ModEspacio) { return }
-    $tot = Get-EspValor 'total'; $lib = Get-EspValor 'libre'; $sob = Get-EspValor 'sobra'; $tu = Get-EspValor 'tuyo'; $jue = Get-EspValor 'juegos'; $winB = Get-EspValor 'windows'
-    $winN = [math]::Max(0, $winB - $sob)                      # los restos suelen estar dentro de "programas": no se cuentan dos veces
-    $otros = [math]::Max(0, $tot - $sob - $tu - $jue - $winN)
+    [double]$tot = Get-EspValor 'total'; [double]$lib = Get-EspValor 'libre'; [double]$sob = Get-EspValor 'sobra'; [double]$tu = Get-EspValor 'tuyo'; [double]$jue = Get-EspValor 'juegos'; [double]$winB = Get-EspValor 'windows'
+    $winN = [math]::Max([double]0, [double]$winB - [double]$sob)                      # los restos suelen estar dentro de "programas": no se cuentan dos veces
+    $otros = [math]::Max([double]0, [double]$tot - [double]$sob - [double]$tu - [double]$jue - [double]$winN)
     $disco = "$((($script:ModItems | Where-Object { "$($_.Id)" -like 'info:esp:disco|*' } | Select-Object -First 1).Id) -replace '^info:esp:disco\|', '')"
     $txtEspDisco.Text = $disco
     $txtEspLibre.Text = if ($lib -gt 0) { "$(Format-Bytes $lib) libres de $(Format-Bytes ($tot + $lib))" } else { "$(Format-Bytes $tot) revisados" }
