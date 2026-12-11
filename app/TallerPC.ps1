@@ -197,7 +197,7 @@ $ModInfo = @{
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'No hace análisis de virus (para eso está Windows Defender): revisa lo que Defender no te muestra. Las amenazas que encontró y los rastros que dejaron, programas de acceso remoto (AnyDesk, TeamViewer...) y cuentas de administrador que no son la tuya, carpetas compartidas y red, escondites típicos de virus (tareas, servicios, registro), navegador secuestrado, macros de Office y protecciones de Windows apagadas. Antes de cambiar algo guarda una copia.' }
     Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas y tareas programadas que arrancan solos, actualizadores que quedan corriendo de fondo, apps que siguen activas cerradas, apps que vienen con Windows y casi nadie usa, funciones de IA, Edge de fondo, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
-    Espacio    = @{ T = 'Qué ocupa el disco'; S = 'Espacio.ps1'; D = 'Elegís qué discos revisar y te muestra qué ocupa lugar: por tipo de archivo, las carpetas más pesadas (también adentro de Documentos, Videos, Descargas y los datos de los programas), los archivos más grandes, los que no cambian hace más de un año, los juegos instalados, las grabaciones de juegos, instaladores olvidados y copias de celulares o máquinas virtuales. Solo mira: no borra nada. Cada cosa tiene un botón para abrirla y decidir vos.' }
+    Espacio    = @{ T = 'Qué ocupa el disco'; S = 'Espacio.ps1'; D = 'Elegís qué discos revisar y te muestra qué ocupa lugar, separado en: lo que se puede borrar, lo tuyo (videos, descargas, capturas), juegos y Windows. Lo seguro se borra desde acá y va a la papelera.' }
     Historial  = @{ T = 'Historial de cambios'; S = 'Historial.ps1'; D = 'Todo lo que cambió McKay System y se puede deshacer, del más nuevo al más viejo: ajustes de Optimizar, actualizaciones, restos de programas desinstalados, configuración que quitó Limpiar o Seguridad y drivers respaldados.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
 }
@@ -216,7 +216,7 @@ $ModSub = @{
     Optimizar = 'Arranque, segundo plano, publicidad y privacidad. Todo se puede deshacer.'
     Drivers = 'Dispositivos con problemas y drivers nuevos, con respaldo antes.'
     Historial = 'Lo que cambió la app, con su botón para volver atrás.'
-    Espacio = 'Te muestra qué ocupa lugar en tus discos. Solo mira: no borra nada.'
+    Espacio = 'Qué ocupa lugar en tus discos, y borrar desde acá lo que es seguro.'
 }
 # Descripción corta de la pantalla de inicio de cada módulo (el detalle va en los chips de "Qué revisa")
 $ModCorto = @{
@@ -231,7 +231,7 @@ $ModCorto = @{
     Rendimiento = 'Mide la velocidad real del procesador, la memoria y el disco, y la compara con valores típicos y con tus mediciones anteriores.'
     Seguridad = 'Revisa lo que Defender no te muestra: rastros de virus, acceso remoto, cuentas, red y protecciones apagadas. No es un antivirus.'
     Optimizar = 'Encuentra lo que frena el arranque y lo que queda corriendo de fondo, más publicidad y privacidad. Cada cambio se puede deshacer.'
-    Espacio = 'Te muestra qué ocupa lugar en tus discos para que decidas vos. Solo mira: no borra nada.'
+    Espacio = 'Te muestra qué ocupa lugar en tus discos, separado en lo que se puede borrar, lo que es tuyo, juegos y Windows. Lo seguro se borra desde acá mismo y va a la papelera.'
     Drivers = 'Busca dispositivos con problemas y drivers nuevos en Windows Update. Antes de instalar, respalda los tuyos.'
     Historial = 'Junta en una lista todo lo que cambió McKay System y se puede deshacer. Elegís qué volver atrás y vuelve a como estaba.'
 }
@@ -245,7 +245,7 @@ $ModNota = @{
     Drivers = 'Antes de instalar se respaldan todos tus drivers.'
     Historial = 'Todo viene desmarcado: se deshace solo lo que elijas.'
     Mantenimiento = 'Se aplica en orden y con punto de restauración.'
-    Espacio = 'Esta sección solo mira. Si algo te sobra, abrilo y decidí vos qué hacer.'
+    Espacio = 'Lo que borrás desde acá va a la papelera: si te arrepentís, lo recuperás.'
 }
 # Palabras para el buscador de arriba
 $Claves = @{
@@ -1331,6 +1331,74 @@ $Xaml = @'
               <ContentControl x:Name="bxModLista" Grid.Row="2" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0,4" Visibility="Collapsed">
                 <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <StackPanel x:Name="bxEspacio" Margin="14,10,14,6" Visibility="Collapsed">
+                  <Grid>
+                    <TextBlock x:Name="txtEspDisco" FontWeight="SemiBold" FontSize="13.5"/>
+                    <TextBlock x:Name="txtEspLibre" FontSize="12" Foreground="{{MUTE}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                  </Grid>
+                  <Border x:Name="bdEspBarra" Height="12" Margin="0,7,0,0" Background="#E8EBF0" CornerRadius="6">
+                    <Grid x:Name="gdEspBarra"/>
+                  </Border>
+                  <WrapPanel Margin="0,6,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#0C8A6A" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Se puede borrar" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#D98A1C" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Tuyo" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#8A96AD" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Juegos" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#4A5568" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Windows y programas" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#C3CAD5" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Otros" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Stroke="#C3CAD5" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Libre" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                  </WrapPanel>
+                  <UniformGrid Columns="4" Margin="0,10,-8,0">
+                    <Button x:Name="btnEspSobra" Style="{StaticResource Plano}" Tag="sobra" Margin="0,0,8,0">
+                      <Border x:Name="bdEspSobra" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="#0C8A6A" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Se puede borrar" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtEspSobra" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
+                          <TextBlock Text="lo marcás y se borra" FontSize="11.5" Foreground="{{SOFT}}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                    <Button x:Name="btnEspTuyo" Style="{StaticResource Plano}" Tag="tuyo" Margin="0,0,8,0">
+                      <Border x:Name="bdEspTuyo" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="#D98A1C" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Revisalo vos" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtEspTuyo" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
+                          <TextBlock Text="videos, descargas, capturas" FontSize="11.5" Foreground="{{SOFT}}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                    <Button x:Name="btnEspJuegos" Style="{StaticResource Plano}" Tag="juegos" Margin="0,0,8,0">
+                      <Border x:Name="bdEspJuegos" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="#8A96AD" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Juegos" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtEspJuegos" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
+                          <TextBlock Text="se quitan desde su launcher" FontSize="11.5" Foreground="{{SOFT}}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                    <Button x:Name="btnEspWindows" Style="{StaticResource Plano}" Tag="detalle" Margin="0,0,8,0">
+                      <Border x:Name="bdEspWindows" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="#4A5568" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Windows y programas" FontSize="12" Foreground="{{MUTE}}"/>
+                          </StackPanel>
+                          <TextBlock x:Name="txtEspWindows" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
+                          <TextBlock Text="no se toca · más detalle" FontSize="11.5" Foreground="{{SOFT}}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                  </UniformGrid>
+                  <TextBlock x:Name="txtEspTab" FontSize="12" Foreground="{{MUTE}}" Margin="2,10,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
                 <Grid x:Name="bxModFiltro" Margin="14,8,14,6" Visibility="Collapsed">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -1741,8 +1809,8 @@ $ModDura = @{
     Reparar = 'Tarda 1 o 2 minutos'; Drivers = 'Tarda de 1 a 3 minutos'; Ficha = 'Tarda unos segundos'; Historial = 'Tarda unos segundos'
 }
 # Texto del botón de aplicar y del resumen, según el módulo
-$ModVerbo = @{ Historial = 'Deshacer'; Limpiar = 'Limpiar'; Actualizar = 'Actualizar'; Ficha = 'Generar ficha'; Desinstalar = 'Desinstalar'; Optimizar = 'Optimizar'; Seguridad = 'Arreglar'; Reparar = 'Reparar'; Drivers = 'Instalar'; Red = 'Aplicar'; Rendimiento = 'Aplicar'; Mantenimiento = 'Hacer el mantenimiento' }
-$ModResumen = @{ Historial = 'Cambios para deshacer'; Ficha = 'Secciones incluidas'; Desinstalar = 'Se va a hacer'; Optimizar = 'Cambios marcados'; Seguridad = 'Arreglos marcados'; Reparar = 'Reparaciones marcadas'; Drivers = 'Drivers marcados'; Mantenimiento = 'Tareas marcadas' }
+$ModVerbo = @{ Espacio = 'Borrar'; Historial = 'Deshacer'; Limpiar = 'Limpiar'; Actualizar = 'Actualizar'; Ficha = 'Generar ficha'; Desinstalar = 'Desinstalar'; Optimizar = 'Optimizar'; Seguridad = 'Arreglar'; Reparar = 'Reparar'; Drivers = 'Instalar'; Red = 'Aplicar'; Rendimiento = 'Aplicar'; Mantenimiento = 'Hacer el mantenimiento' }
+$ModResumen = @{ Espacio = 'Para borrar'; Historial = 'Cambios para deshacer'; Ficha = 'Secciones incluidas'; Desinstalar = 'Se va a hacer'; Optimizar = 'Cambios marcados'; Seguridad = 'Arreglos marcados'; Reparar = 'Reparaciones marcadas'; Drivers = 'Drivers marcados'; Mantenimiento = 'Tareas marcadas' }
 # Módulos que no necesitan confirmación (no cambian nada en la PC)
 $ModSinConfirmar = @('Ficha')
 # Mediciones que se muestran como tablero (número grande) en lugar de en la lista
@@ -1772,17 +1840,19 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     if ($g -eq 'placa de video') { return @((Glifo 'E7F4'), $Tonos.Azul) }
     if ($Clave -eq 'Espacio') {
         if ($g -match 'elegí|elegi|rápido|rapido') { return @((Glifo 'EDA2'), $Tonos.Azul) }
-        if ($g -match 'sobra') { return @((Glifo 'E74D'), $Tonos.Verde) }
+        if ($g -match 'se puede borrar') { return @((Glifo 'E74D'), $Tonos.Verde) }
+        if ($g -match 'revisalo vos · videos') { return @((Glifo 'E714'), $Tonos.Ambar) }
+        if ($g -match 'revisalo vos · fotos') { return @((Glifo 'E91B'), $Tonos.Ambar) }
+        if ($g -match 'revisalo vos · descargas') { return @((Glifo 'E896'), $Tonos.Ambar) }
+        if ($g -match 'revisalo vos · música|revisalo vos · musica') { return @((Glifo 'E8D6'), $Tonos.Ambar) }
+        if ($g -match 'revisalo vos · documentos') { return @((Glifo 'E8A5'), $Tonos.Ambar) }
+        if ($g -match 'revisalo vos · copias') { return @((Glifo 'E8F1'), $Tonos.Ambar) }
+        if ($g -match 'revisalo vos · datos') { return @((Glifo 'E7B8'), $Tonos.Ambar) }
         if ($g -match 'revisalo') { return @((Glifo 'E77B'), $Tonos.Ambar) }
-        if ($g -match 'no tocar') { return @((Glifo 'E72E'), $Tonos.Gris) }
-        if ($g -match 'resumen') { return @((Glifo 'EDA2'), $Tonos.Azul) }
-        if ($g -match 'tipo de archivo') { return @((Glifo 'E8F1'), $Tonos.Azul) }
-        if ($g -match 'grabaciones|videos') { return @((Glifo 'E714'), $Tonos.Violeta) }
         if ($g -match 'juegos') { return @((Glifo 'E7FC'), $Tonos.Azul) }
-        if ($g -match 'instaladores') { return @((Glifo 'E896'), $Tonos.Azul) }
-        if ($g -match 'copias|virtuales') { return @((Glifo 'E8F1'), $Tonos.Gris) }
-        if ($g -match 'sin cambios') { return @((Glifo 'E823'), $Tonos.Ambar) }
-        if ($g -match 'archivos más grandes|archivos mas grandes') { return @((Glifo 'E8A5'), $Tonos.Violeta) }
+        if ($g -match 'no tocar') { return @((Glifo 'E72E'), $Tonos.Gris) }
+        if ($g -match 'tipo de archivo') { return @((Glifo 'E8F1'), $Tonos.Azul) }
+        if ($g -match 'archivos más grandes|archivos mas grandes') { return @((Glifo 'E8A5'), $Tonos.Azul) }
         return @((Glifo 'E8B7'), $Tonos.Azul)
     }
     if ($Clave -eq 'Desinstalar') {
@@ -2156,7 +2226,8 @@ function Set-ModEstado { param([string]$E)
     # En la pantalla de inicio del módulo ya está "Analizar ahora": el botón de arriba aparece después
     $btnModAnalizar.Visibility = if ($E -eq 'inicio') { 'Collapsed' } else { 'Visible' }
     $hay = @($script:ModItems).Count -gt 0
-    $bxModResumen.Visibility = if ($E -eq 'lista' -and -not $script:ModTablero -and -not $script:ModTiles) { 'Visible' } else { 'Collapsed' }
+    $bxModResumen.Visibility = if ($E -eq 'lista' -and -not $script:ModTablero -and -not $script:ModTiles -and -not $script:ModEspacio) { 'Visible' } else { 'Collapsed' }
+    if ($E -ne 'lista') { $bxEspacio.Visibility = 'Collapsed'; $script:ModEspacio = $false }
     $lstTablero.Visibility = if ($E -eq 'lista' -and $script:ModTablero) { 'Visible' } else { 'Collapsed' }
     $bxModTiles.Visibility = if ($E -eq 'lista' -and $script:ModTiles) { 'Visible' } else { 'Collapsed' }
     $bxModLista.Visibility = if ($E -eq 'lista' -and $hay -and -not $script:ModTiles) { 'Visible' } else { 'Collapsed' }
@@ -2193,6 +2264,72 @@ function Show-Modulo { param([string]$Clave)
     if (($Clave -eq 'Asistente' -or $Clave -eq 'Espacio') -and -not $script:TrabajoMod -and $script:ModEstado -eq 'inicio') { Start-Modulo 'Analizar' }
 }
 
+# ---------- Qué ocupa el disco: barra, tarjetas y pestañas ----------
+function Get-EspValor { param([string]$Clave)
+    $i = $script:ModItems | Where-Object { "$($_.Id)" -like "info:esp:$Clave|*" } | Select-Object -First 1
+    if (-not $i) { return 0.0 }
+    $v = 0.0; [void][double]::TryParse("$($i.Id)".Split('|', 2)[1], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$v); $v
+}
+function Show-EspacioPanel {
+    $script:ModEspacio = ($script:ModActual -eq 'Espacio' -and @($script:ModItems | Where-Object { "$($_.Id)" -like 'info:esp:*' }).Count -gt 0)
+    $bxEspacio.Visibility = if ($script:ModEspacio) { 'Visible' } else { 'Collapsed' }
+    if (-not $script:ModEspacio) { return }
+    $tot = Get-EspValor 'total'; $lib = Get-EspValor 'libre'; $sob = Get-EspValor 'sobra'; $tu = Get-EspValor 'tuyo'; $jue = Get-EspValor 'juegos'; $winB = Get-EspValor 'windows'
+    $winN = [math]::Max(0, $winB - $sob)                      # los restos suelen estar dentro de "programas": no se cuentan dos veces
+    $otros = [math]::Max(0, $tot - $sob - $tu - $jue - $winN)
+    $disco = "$((($script:ModItems | Where-Object { "$($_.Id)" -like 'info:esp:disco|*' } | Select-Object -First 1).Id) -replace '^info:esp:disco\|', '')"
+    $txtEspDisco.Text = $disco
+    $txtEspLibre.Text = if ($lib -gt 0) { "$(Format-Bytes $lib) libres de $(Format-Bytes ($tot + $lib))" } else { "$(Format-Bytes $tot) revisados" }
+    $gdEspBarra.Children.Clear(); $gdEspBarra.ColumnDefinitions.Clear()
+    $col = 0
+    foreach ($seg in @(@($sob, '#0C8A6A'), @($tu, '#D98A1C'), @($jue, '#8A96AD'), @($winN, '#4A5568'), @($otros, '#C3CAD5'), @($lib, 'Transparent'))) {
+        if ($seg[0] -le 0) { continue }
+        $cd = New-Object System.Windows.Controls.ColumnDefinition
+        $cd.Width = New-Object System.Windows.GridLength([double]$seg[0], [System.Windows.GridUnitType]::Star)
+        $gdEspBarra.ColumnDefinitions.Add($cd)
+        $b = New-Object System.Windows.Controls.Border
+        $b.Background = Pincel $seg[1]
+        [System.Windows.Controls.Grid]::SetColumn($b, $col); $col++
+        [void]$gdEspBarra.Children.Add($b)
+    }
+    $txtEspSobra.Text = Format-Bytes $sob; $txtEspTuyo.Text = Format-Bytes $tu; $txtEspJuegos.Text = Format-Bytes $jue; $txtEspWindows.Text = Format-Bytes $winB
+    $primera = 'detalle'
+    foreach ($t in 'sobra', 'tuyo', 'juegos') { if (@($script:ModItems | Where-Object { Test-EspTab $_ $t }).Count) { $primera = $t; break } }
+    Set-EspTab $primera
+}
+function Test-EspTab { param($o, [string]$Tab)
+    $g = "$($o.Grupo)"
+    if ($g -eq '_esp') { return $false }
+    switch ($Tab) {
+        'sobra'   { return $g.Contains('Se puede borrar') }
+        'tuyo'    { return $g.Contains('Revisalo vos') }
+        'juegos'  { return $g.Contains('Juegos instalados') }
+        default   { return $g.Contains('Más detalle') }
+    }
+}
+function Set-EspTab { param([string]$Tab)
+    $script:EspTab = $Tab
+    $lstMod.Items.Filter = [Predicate[object]]{ param($o) try { Test-EspTab $o $script:EspTab } catch { $true } }
+    $colores = @{ sobra = '#0C8A6A'; tuyo = '#D98A1C'; juegos = '#8A96AD'; detalle = '#4A5568' }
+    foreach ($par in @(@('sobra', $bdEspSobra), @('tuyo', $bdEspTuyo), @('juegos', $bdEspJuegos), @('detalle', $bdEspWindows))) {
+        $sel = ($par[0] -eq $Tab)
+        $par[1].BorderBrush = Pincel $(if ($sel) { $colores[$par[0]] } else { $Pal.LINE })
+        $par[1].BorderThickness = New-Object System.Windows.Thickness($(if ($sel) { 2 } else { 1 }))
+        $par[1].Background = Pincel $(if ($sel) { '#FFFFFF' } else { $Pal.SUR })
+    }
+    $txtEspTab.Text = switch ($Tab) {
+        'sobra'   { 'Restos de programas que ya no tenés, temporales e instaladores que quedaron. Marcá lo que quieras y tocá Borrar: va a la papelera, carpeta incluida.' }
+        'tuyo'    { 'Es tuyo: solo vos sabés qué sirve. Lo que tiene casilla se puede borrar desde acá (va a la papelera); lo demás, abrilo y decidí.' }
+        'juegos'  { 'Para no perder partidas guardadas, los juegos se desinstalan desde su launcher (Steam, Epic, Xbox...).' }
+        default   { 'Lo que Windows necesita y el detalle completo: qué tipo de archivos ocupan más, carpetas principales y archivos más grandes.' }
+    }
+    if (-not @($script:ModItems | Where-Object { Test-EspTab $_ $Tab }).Count) { $txtEspTab.Text = 'No hay nada en esta parte.' }
+}
+foreach ($b in $btnEspSobra, $btnEspTuyo, $btnEspJuegos, $btnEspWindows) { $b.Add_Click({ Set-EspTab "$($this.Tag)" }) }
+$bdEspBarra.Add_SizeChanged({ param($sender, $e)
+    try { $sender.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $sender.ActualWidth, $sender.ActualHeight)), 6, 6) } catch {}
+})
+
 # Recalcula el resumen, el texto del botón y el pie cada vez que cambia una casilla
 function Update-Seleccion {
     $eleg = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and ($script:VerOcultos -or -not $_.Oculto) })
@@ -2215,6 +2352,9 @@ function Update-Seleccion {
         $txtModResLbl.Text = 'Resultado'; $txtModResNum.Text = 'Todo en orden'; $txtModResSub.Text = 'No hay nada para aplicar.'
     } elseif (-not $eleg.Count) {
         $txtModResLbl.Text = 'Resultado'; $txtModResNum.Text = 'Solo para leer'; $txtModResSub.Text = 'No hay nada para aplicar: revisá la lista de abajo.'
+    } elseif ($script:ModEspacio) {
+        $txtModResLbl.Text = 'Para borrar'; $txtModResNum.Text = Format-Bytes $bytes; $txtModResSub.Text = ''
+        $txtModAplicar.Text = if ($n) { "Borrar $(Format-Bytes $bytes)" } else { 'Borrar lo marcado' }
     } elseif ($script:ModFase -eq 'Elegir' -and $script:ModActual -eq 'Espacio') {
         $txtModResLbl.Text = 'Elegidos'; $txtModResNum.Text = "$n"; $txtModResSub.Text = 'Un disco entero tarda de 1 a 5 minutos.'
         $txtModAplicar.Text = 'Revisar lo marcado'
@@ -2290,7 +2430,7 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     if ($script:Trabajo) { Show-Dialogo -Titulo 'Esperá a que termine el diagnóstico' -Texto 'Cuando termine, vas a poder seguir.' -Si 'Entendido' -No '' -Icono 'E916'; return }
     if ($script:TrabajoMod) { return }
     $btnModAnalizar.IsEnabled = $false; $btnModAplicar.IsEnabled = $false
-    $enCurso = @{ Historial = 'Deshaciendo'; Ficha = 'Generando la ficha'; Desinstalar = 'Desinstalando'; Limpiar = 'Limpiando'; Actualizar = 'Actualizando'; Optimizar = 'Optimizando'; Seguridad = 'Arreglando'; Reparar = 'Reparando'; Drivers = 'Instalando drivers'; Mantenimiento = 'Haciendo el mantenimiento' }
+    $enCurso = @{ Espacio = 'Borrando'; Historial = 'Deshaciendo'; Ficha = 'Generando la ficha'; Desinstalar = 'Desinstalando'; Limpiar = 'Limpiando'; Actualizar = 'Actualizando'; Optimizar = 'Optimizando'; Seguridad = 'Arreglando'; Reparar = 'Reparando'; Drivers = 'Instalando drivers'; Mantenimiento = 'Haciendo el mantenimiento' }
     $txtModProgTit.Text = if ($Modo -eq 'Ejecutar') { if ($enCurso.ContainsKey($script:ModActual)) { $enCurso[$script:ModActual] } else { 'Aplicando lo marcado' } } elseif (@($Ids).Count) { 'Preparando la revisión' } else { 'Analizando' }
     $txtModLog.Clear(); Set-Barra $cModA $cModB 0; $txtModPaso.Text = 'Preparando...'; $txtModTiempo.Text = ''
     Set-ModEstado 'trabajando'
@@ -2360,8 +2500,9 @@ function Complete-Modulo {
             $esInfo = $it.Id -like 'info:*'
             $it.VerBoton = if ($esLink) { 'Visible' } else { 'Collapsed' }
             $it.TextoBoton = if ($it.Url -like 'taller:*' -and $NavTitulo.ContainsKey($it.Url.Substring(7))) { "Ir a $($NavTitulo[$it.Url.Substring(7)])" } else { 'Abrir' }
-            $it.VerCheck = if ($esLink -or $esInfo) { 'Hidden' } else { 'Visible' }
-            $it.Marcado = [bool]$i.Marcado -and -not $esLink -and -not $esInfo
+            $esBorrable = $it.Id -like 'del:*'       # Qué ocupa el disco: tiene casilla y también botón Abrir
+            $it.VerCheck = if ($esInfo -or ($esLink -and -not $esBorrable)) { 'Hidden' } else { 'Visible' }
+            $it.Marcado = [bool]$i.Marcado -and -not $esInfo -and ($esBorrable -or -not $esLink)
             $est = Get-EstiloGrupo $it.Grupo $script:ModActual
             $it.Icono = $est[0]; $it.Tinta = $est[1][0]; $it.Fondo = $est[1][1]
             # Cada síntoma de "¿Qué le pasa a mi PC?" con su propio ícono
@@ -2411,6 +2552,7 @@ function Complete-Modulo {
         # Asistente: los síntomas se eligen con tarjetas grandes
         $script:ModTiles = ($script:ModActual -eq 'Asistente' -and "$($s.Fase)" -eq 'Elegir' -and @($script:ModItems | Where-Object { $_.Id -like 'sintoma:*' }).Count)
         $lstTiles.ItemsSource = if ($script:ModTiles) { @($script:ModItems | Where-Object { $_.Id -like 'sintoma:*' }) } else { $null }
+        Show-EspacioPanel
         # Buscador y orden para listas de programas
         $conFiltro = ($script:ModActual -eq 'Desinstalar' -and "$($s.Fase)" -eq 'Elegir')
         $bxModFiltro.Visibility = if ($conFiltro) { 'Visible' } else { 'Collapsed' }

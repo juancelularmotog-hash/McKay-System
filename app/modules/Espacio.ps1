@@ -2,7 +2,6 @@
 <#
     MCKAY SYSTEM - Módulo Qué ocupa el disco
     -------------------------------------
-    Solo mira: no borra, no mueve y no cambia nada.
     Paso 1 (Analizar sin Ids): elegís qué discos revisar.
     Paso 2 (Analizar con Ids): recorre los discos elegidos y muestra qué tipo de
             archivos ocupan más, las carpetas más pesadas (también adentro de
@@ -14,6 +13,17 @@
             no tenés, temporales, instaladores que quedaron), "Revisalo vos" (es
             tuyo), "Juegos" y "No tocar" (Windows lo necesita), con una explicación
             en palabras simples. Al final queda el detalle técnico.
+            Arriba la app muestra una barra del disco y 4 tarjetas con los totales
+            (vienen como ítems info:esp:*).
+    Ejecutar: borra SOLO lo que marcaste de una lista corta de cosas seguras:
+              · restos de programas, instaladores y archivos que sobran -> papelera
+              · temporales de Windows -> se vacían (las carpetas quedan)
+              · grabaciones, capturas y cachés de programación -> se vacía la
+                carpeta (su contenido va a la papelera; la carpeta queda vacía)
+              · instaladores y comprimidos viejos de Descargas -> papelera
+              · archivos grandes tuyos que elijas -> papelera
+              Nunca: Windows, programas instalados, juegos, partidas guardadas,
+              máquinas virtuales ni las carpetas personales en sí.
 #>
 [CmdletBinding()]
 param(
@@ -30,7 +40,93 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $AppDir 'core\Restos.ps1')
 
 if ($Modo -eq 'Ejecutar') {
-    Set-Resumen -Titulo 'Nada para aplicar' -Texto 'Esta sección solo muestra qué ocupa lugar: no borra nada.'
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $perfilE = $env:USERPROFILE.TrimEnd('\')
+    $winE = $env:windir.TrimEnd('\')
+    $vidsE = [Environment]::GetFolderPath('MyVideos'); $fotosE = [Environment]::GetFolderPath('MyPictures')
+    $descE = Join-Path $perfilE 'Downloads'
+    try { $d = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction Stop).'{374DE290-123F-4565-9164-39C4925E467B}'; if ($d) { $descE = [Environment]::ExpandEnvironmentVariables($d) } } catch {}
+    # Carpetas que se pueden vaciar (las usa un programa: la carpeta queda, el contenido va a la papelera)
+    $vaciables = @(
+        (Join-Path $vidsE 'Captures'), (Join-Path $vidsE 'Radeon ReLive'), (Join-Path $vidsE 'Medal'), (Join-Path $vidsE 'Overwolf'), (Join-Path $vidsE 'NVIDIA'),
+        (Join-Path $fotosE 'Screenshots'), (Join-Path $perfilE '.gradle'), (Join-Path $perfilE '.m2'), (Join-Path $perfilE '.nuget\packages'), (Join-Path $env:LOCALAPPDATA 'pip\Cache')
+    ) | ForEach-Object { $_.TrimEnd('\') }
+    # Nunca: estas carpetas en sí, ni nada adentro de Windows
+    $nunca = @($env:SystemDrive, $winE, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $perfilE, $env:APPDATA, $env:LOCALAPPDATA, (Join-Path $perfilE 'AppData'), (Join-Path $perfilE 'AppData\LocalLow'), $env:OneDrive, $TallerDatos, $AppDir) +
+             @($RutasProtegidas | ForEach-Object { "$_" }) + @([Environment]::GetFolderPath('MyDocuments'), $vidsE, $fotosE, [Environment]::GetFolderPath('MyMusic'), [Environment]::GetFolderPath('Desktop'), $descE)
+    $nunca = @($nunca | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
+    function Test-SePuedeBorrar { param([string]$Ruta)
+        $r = $Ruta.TrimEnd('\')
+        if ($r -notmatch '^[A-Za-z]:\\.+\\.+') { return $false }                       # al menos dos niveles (nada de C:\Algo)
+        foreach ($n in $nunca) { if ($r -ieq $n) { return $false } }
+        if ($r.StartsWith($winE + '\', [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        if ($r.StartsWith($TallerDatos.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $r.StartsWith($AppDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        if ($r -match '(?i)\\(steamapps|epic games|riot games|xboxgames|my games|virtualbox vms|mobilesync)(\\|$)') { return $false }
+        if ($r -match '(?i)^[a-z]:\\(windows\.old|\$windows\.~bt|\$windows\.~ws|esd|recovery|system volume information|\$recycle\.bin)(\\|$)') { return $false }
+        if ([IO.Path]::GetExtension($r) -match '^(?i)\.(sys|vhdx?|vmdk|vdi)$') { return $false }
+        return $true
+    }
+    function Send-Papelera { param([string]$Ruta)
+        if (Test-Path -LiteralPath $Ruta -PathType Container) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($Ruta, [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs, [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin) }
+        else { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($Ruta, [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs, [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin) }
+    }
+    function Get-Peso { param([string]$Ruta) if (Test-Path -LiteralPath $Ruta -PathType Container) { [double](Get-TamanoCarpeta $Ruta) } else { [double](Get-Item -LiteralPath $Ruta -Force).Length } }
+
+    $total = @($Ids).Count
+    $aPapelera = 0.0; $liberado = 0.0; $hechos = 0
+    foreach ($id in $Ids) {
+        if ($id -notlike 'del:*') { continue }
+        $accion, $ruta = ($id.Substring(4)) -split '\|', 2
+        try {
+            switch ($accion) {
+                'temp' {
+                    Paso 'Vaciando los temporales' $total
+                    $b = Clear-Carpeta @("$winE\Temp", $env:TEMP, "$winE\SoftwareDistribution\Download")
+                    $liberado += $b; $hechos++
+                    Log "   Temporales: $(Format-Tamano $b) liberados (lo que estaba en uso quedó)." 'Green'
+                }
+                'instaladores' {
+                    Paso 'Mandando a la papelera los instaladores viejos de Descargas' $total
+                    $lim = (Get-Date).AddDays(-30)
+                    $fs = @(Get-ChildItem -LiteralPath $descE -File -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^(?i)\.(exe|msi|msix|iso|zip|rar|7z|img)$' -and $_.LastWriteTime -lt $lim })
+                    foreach ($f in $fs) { try { $t = $f.Length; Send-Papelera $f.FullName; $aPapelera += $t } catch { Add-Aviso "no se pudo: $($f.Name) ($($_.Exception.Message))." } }
+                    $hechos++
+                    Log "   $(Plural $fs.Count 'archivo' 'archivos') a la papelera." 'Green'
+                }
+                'vaciar' {
+                    $r = $ruta.TrimEnd('\')
+                    if (-not ($vaciables -contains $r)) { throw 'No es una carpeta que McKay System vacíe.' }
+                    if (-not (Test-Path -LiteralPath $r)) { Log '   Ya no estaba.'; break }
+                    Paso "Vaciando $(Split-Path $r -Leaf)" $total
+                    foreach ($h in @(Get-ChildItem -LiteralPath $r -Force -ErrorAction SilentlyContinue)) {
+                        try { $t = Get-Peso $h.FullName; Send-Papelera $h.FullName; $aPapelera += $t } catch { Add-Aviso "no se pudo: $($h.Name) ($($_.Exception.Message))." }
+                    }
+                    $hechos++
+                    Log "   $(Split-Path $r -Leaf): vacía (la carpeta queda)." 'Green'
+                }
+                'papelera' {
+                    if (-not (Test-SePuedeBorrar $ruta)) { throw 'Es un lugar que McKay System no borra.' }
+                    if (-not (Test-Path -LiteralPath $ruta)) { Log '   Ya no estaba.'; break }
+                    Paso "Mandando a la papelera: $(Split-Path $ruta -Leaf)" $total
+                    $t = Get-Peso $ruta
+                    Send-Papelera $ruta
+                    if (Test-Path -LiteralPath $ruta) { throw 'Algún archivo está en uso: cerrá el programa (o reiniciá) y volvé a probar.' }
+                    $aPapelera += $t; $hechos++
+                    Log "   A la papelera: $ruta" 'Green'
+                }
+            }
+            Write-TallerLog 'Espacio' "Borrado: $id"
+        } catch {
+            Add-Aviso $_.Exception.Message $(if ($ruta) { Split-Path $ruta -Leaf } else { $accion })
+            Log "   No se pudo: $($_.Exception.Message)" 'Yellow'
+            Write-TallerLog 'Espacio' "ERROR en ${id}: $($_.Exception.Message)"
+        }
+    }
+    $txt = @()
+    if ($liberado -gt 0) { $txt += "Se liberaron $(Format-Tamano $liberado) de temporales." }
+    if ($aPapelera -gt 0) { $txt += "$(Format-Tamano $aPapelera) fueron a la papelera: el espacio se libera cuando la vacíes (si te arrepentís, lo recuperás desde ahí). Limpiar la puede vaciar." }
+    if (-not $txt.Count) { $txt += 'No hizo falta borrar nada.' }
+    Set-Resumen -Titulo $(if ($hechos -eq 1) { 'Listo: se borró 1 cosa' } else { "Listo: se borraron $hechos cosas" }) -Texto ($txt -join "`n")
     return
 }
 
@@ -128,10 +224,22 @@ $win = $env:windir.TrimEnd('\')
 $progs = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') }
 
 # Grupos: primero qué hacer (sobra / es tuyo / no tocar), al final el detalle técnico
-$G_SOBRA = 'Sobra: se puede borrar'
-$G_TUYO = 'Revisalo vos: es tuyo'
+$G_SOBRA = 'Se puede borrar'
+$G_TUYO = 'Revisalo vos'
 $G_JUEGOS = 'Juegos instalados'
-$G_NOTOCAR = 'No tocar: Windows lo necesita'
+$G_NOTOCAR = 'Más detalle · No tocar: Windows lo necesita'
+# Cómo se borra cada cosa desde acá (vacío = solo se abre)
+$Vaciables = @((Join-Path $vids 'Captures'), (Join-Path $vids 'Radeon ReLive'), (Join-Path $vids 'Medal'), (Join-Path $vids 'Overwolf'), (Join-Path $vids 'NVIDIA'), (Join-Path $fotos 'Screenshots'),
+    (Join-Path $perfil '.gradle'), (Join-Path $perfil '.m2'), (Join-Path $perfil '.nuget\packages'), (Join-Path $env:LOCALAPPDATA 'pip\Cache')) | ForEach-Object { $_.TrimEnd('\') }
+function Get-SubTuyo { param([string]$Ruta)
+    $ext = [IO.Path]::GetExtension($Ruta).ToLower()
+    if ($ext -in '.mp4', '.mkv', '.mov', '.avi', '.wmv', '.webm', '.flv', '.m4v') { return 'Videos y grabaciones' }
+    if ($ext -in '.jpg', '.jpeg', '.png', '.heic', '.gif', '.bmp', '.raw', '.cr2', '.nef', '.webp') { return 'Fotos y capturas' }
+    if ($ext -in '.exe', '.msi', '.msix', '.iso', '.zip', '.rar', '.7z', '.img') { return 'Descargas e instaladores' }
+    if ($ext -in '.mp3', '.wav', '.flac', '.m4a', '.ogg', '.aac') { return 'Música y audio' }
+    if ($ext -in '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.odt') { return 'Documentos' }
+    return 'Otros'
+}
 
 # Restos de programas desinstalados (se buscan una sola vez)
 $restos = @()
@@ -182,6 +290,7 @@ function Get-Veredicto { param([string]$Ruta)
 
 $granTotal = 0.0
 $sumaSobra = 0.0
+$script:EspDatos = @{ Total = 0.0; Libre = 0.0; Sobra = 0.0; Tuyo = 0.0; Juegos = 0.0; Windows = 0.0; Disco = '' }
 foreach ($obj in $objetivos) {
     if ($Sync -and $Sync.Cancelado) { break }
     $pre = if ($varios) { "$($obj.TrimEnd('\')) · " } else { '' }
@@ -202,38 +311,39 @@ foreach ($obj in $objetivos) {
     $sobra = New-Object System.Collections.Generic.List[object]
     $tuyo = New-Object System.Collections.Generic.List[object]
     $notocar = New-Object System.Collections.Generic.List[object]
-    function Add-Lista { param($Lista, [string]$Titulo, [string]$Detalle, [double]$Bytes, [string]$Url)
+    function Add-Lista { param($Lista, [string]$Titulo, [string]$Detalle, [double]$Bytes, [string]$Url, [string]$Sub = '', [string]$Borrar = '')
         if ($Url -and $mostradas.Contains($Url.TrimEnd('\'))) { return }
         if ($Url) { foreach ($m in $mostradas) { if ($m -match '^[A-Za-z]:\\' -and $Url.StartsWith($m + '\', [StringComparison]::OrdinalIgnoreCase)) { return } } }
         # una carpeta tuya entera (ej. Descargas) no tapa lo que tiene adentro
         if ($Url -and -not ($personales -contains $Url.TrimEnd('\'))) { [void]$mostradas.Add($Url.TrimEnd('\')) }
-        $Lista.Add([pscustomobject]@{ T = $Titulo; D = $Detalle; B = $Bytes; U = $Url })
+        $Lista.Add([pscustomobject]@{ T = $Titulo; D = $Detalle; B = $Bytes; U = $Url; S = $Sub; X = $Borrar })
     }
 
     # --- Sobra ---
     foreach ($r in @($restos | Where-Object { $_.Tipo -ne 'personal' -and (Test-Adentro $_.Ruta $raiz -or $raiz -match '^[A-Za-z]:$') -and $_.Ruta.StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase) })) {
         $uso = if ($r.Ultima -gt [datetime]'2000-01-01') { " Último uso: {0:dd/MM/yyyy}." -f $r.Ultima } else { '' }
         $tit = if ($r.Tipo -eq 'instalador') { "Instaladores que quedaron: $(Format-NombreResto $r.Nombre)" } else { "Resto de «$(Format-NombreResto $r.Nombre)», que ya no tenés" }
-        Add-Lista $sobra $tit "$($r.Motivo)$uso Limpiar lo puede mandar a la papelera. · $($r.Ruta)" $r.Bytes $r.Ruta
+        Add-Lista $sobra $tit "$($r.Motivo)$uso Va a la papelera, carpeta incluida. · $($r.Ruta)" $r.Bytes $r.Ruta -Borrar $(if ($r.Ruta -match '^[A-Za-z]:\\[^\\]+\\.+') { "papelera|$($r.Ruta)" } else { '' })
     }
     foreach ($c in @(@("$raiz\Windows.old", 'Instalación anterior de Windows (Windows.old)'), @("$raiz\`$WINDOWS.~BT", 'Restos de una actualización de Windows'), @("$raiz\`$Windows.~WS", 'Restos de una actualización de Windows'), @("$raiz\ESD", 'Instalador de una actualización de Windows'))) {
         if (Test-Path -LiteralPath $c[0]) { $t = Tam $c[0]; if ($t -ge 100MB) { Add-Lista $sobra $c[1] "Quedó después de actualizar Windows. Se borra desde Limpiar (o Configuración > Almacenamiento). · $($c[0])" $t $c[0] } }
     }
     if ($raiz -eq $env:SystemDrive) {
         $tmp = (Tam "$win\Temp") + (Tam $env:TEMP) + (Tam "$win\SoftwareDistribution\Download")
-        if ($tmp -ge 100MB) { Add-Lista $sobra 'Archivos temporales de Windows y de los programas' 'Se van juntando solos. Se borran desde Limpiar.' $tmp '' }
+        if ($tmp -ge 100MB) { Add-Lista $sobra 'Archivos temporales de Windows y de los programas' 'Se van juntando solos. Se vacían (las carpetas quedan); lo que esté en uso se saltea.' $tmp '' -Borrar 'temp' }
     }
 
     # --- Es tuyo: revisalo ---
     if ($perfil.StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase)) {
         if (Test-Path -LiteralPath $desc) {
             $inst = @(Get-ChildItem -LiteralPath $desc -File -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^(?i)\.(exe|msi|msix|iso|zip|rar|7z|img)$' })
-            if ($inst.Count) {
-                $suma = [double]($inst | Measure-Object Length -Sum).Sum
-                if ($suma -ge 50MB) { Add-Lista $tuyo ("{0} instaladores y comprimidos en Descargas" -f $inst.Count) 'Si ya instalaste el programa o sacaste lo que tenía adentro, normalmente sobran. Abrí la carpeta y borrá los que no necesites.' $suma $desc }
-                foreach ($f in @($inst | Sort-Object Length -Descending | Select-Object -First 5)) {
-                    if ($f.Length -ge 200MB) { Add-Lista $tuyo $f.Name ("Instalador o comprimido en Descargas, bajado el {0:dd/MM/yyyy}. Si ya lo usaste, sobra." -f $f.LastWriteTime) $f.Length $f.FullName }
-                }
+            $instViejos = @($inst | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) })
+            if ($instViejos.Count) {
+                $suma = [double]($instViejos | Measure-Object Length -Sum).Sum
+                if ($suma -ge 50MB) { Add-Lista $tuyo ("{0} con más de un mes en Descargas" -f (Plural $instViejos.Count 'instalador o comprimido' 'instaladores y comprimidos')) 'Si ya instalaste el programa o sacaste lo que tenía adentro, sobran. Van a la papelera solo esos archivos; la carpeta Descargas queda.' $suma $desc -Sub 'Descargas e instaladores' -Borrar 'instaladores' }
+            }
+            foreach ($f in @($inst | Sort-Object Length -Descending | Select-Object -First 5)) {
+                if ($f.Length -ge 200MB) { Add-Lista $tuyo $f.Name ("Instalador o comprimido en Descargas, bajado el {0:dd/MM/yyyy}. Si ya lo usaste, sobra. · {1}" -f $f.LastWriteTime, $f.FullName) $f.Length $f.FullName -Sub 'Descargas e instaladores' -Borrar "papelera|$($f.FullName)" }
             }
         }
     }
@@ -247,10 +357,13 @@ foreach ($obj in $objetivos) {
     foreach ($g in $grab) {
         if (-not $g[0].StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $g[0])) { continue }
         $t = Tam $g[0]
-        if ($t -ge 50MB) { Add-Lista $tuyo $g[1] "Se van juntando con el tiempo y casi nunca se miran todas. Abrí la carpeta y quedate con las que quieras. · $($g[0])" $t $g[0] }
+        $vac = $Vaciables -contains $g[0].TrimEnd('\')
+        $sub = if ($g[0] -match '(?i)screenshots|\\760\\remote') { 'Fotos y capturas' } elseif ($g[0] -match '(?i)my games') { 'Otros' } else { 'Videos y grabaciones' }
+        $txtB = if ($vac) { 'Si las marcás, se vacía la carpeta (su contenido va a la papelera y la carpeta queda para las próximas). Si querés quedarte con algunas, abrila primero.' } else { 'Abrí la carpeta y quedate con las que quieras.' }
+        if ($t -ge 50MB) { Add-Lista $tuyo $g[1] "Se van juntando con el tiempo y casi nunca se miran todas. $txtB · $($g[0])" $t $g[0] -Sub $sub -Borrar $(if ($vac) { "vaciar|$($g[0])" } else { '' }) }
     }
     foreach ($a in @($e.Grandes | Where-Object { $_.Categoria -eq 'Videos' -and -not $_.Ruta.StartsWith($vids, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 6)) {
-        Add-Lista $tuyo (Split-Path $a.Ruta -Leaf) ("Video grande fuera de la carpeta Videos (modificado el {0:dd/MM/yyyy}). · {1}" -f $a.Fecha, (Split-Path $a.Ruta -Parent)) $a.Tam $a.Ruta
+        Add-Lista $tuyo (Split-Path $a.Ruta -Leaf) ("Video grande fuera de la carpeta Videos (modificado el {0:dd/MM/yyyy}). Si lo marcás, va a la papelera. · {1}" -f $a.Fecha, (Split-Path $a.Ruta -Parent)) $a.Tam $a.Ruta -Sub 'Videos y grabaciones' -Borrar "papelera|$($a.Ruta)"
     }
     $copias = @(
         @((Join-Path $env:APPDATA 'Apple Computer\MobileSync\Backup'), 'Copias de seguridad de iPhone o iPad', 'Copias que hizo iTunes o la app Dispositivos de Apple. Si ya tenés todo en iCloud o en el teléfono nuevo, sobran.'),
@@ -266,26 +379,31 @@ foreach ($obj in $objetivos) {
     foreach ($c in $copias) {
         if (-not $c[0].StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $c[0])) { continue }
         $t = Tam $c[0]
-        if ($t -ge 100MB) { Add-Lista $tuyo $c[1] "$($c[2]) · $($c[0])" $t $c[0] }
+        $vac = $Vaciables -contains $c[0].TrimEnd('\')
+        if ($t -ge 100MB) { Add-Lista $tuyo $c[1] "$($c[2])$(if ($vac) { ' Si la marcás, se vacía (la carpeta queda).' }) · $($c[0])" $t $c[0] -Sub 'Copias, máquinas virtuales y cachés' -Borrar $(if ($vac) { "vaciar|$($c[0])" } else { '' }) }
     }
     foreach ($r in @($restos | Where-Object { $_.Tipo -eq 'personal' -and $_.Ruta.StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase) })) {
         $uso = if ($r.Ultima -gt [datetime]'2000-01-01') { " Último uso: {0:dd/MM/yyyy}." -f $r.Ultima } else { '' }
-        Add-Lista $tuyo "Datos de «$(Format-NombreResto $r.Nombre)», que ya no tenés instalado" "$($r.Motivo)$uso · $($r.Ruta)" $r.Bytes $r.Ruta
+        Add-Lista $tuyo "Datos de «$(Format-NombreResto $r.Nombre)», que ya no tenés instalado" "$($r.Motivo)$uso Abrilo y fijate si hay algo que quieras guardar. · $($r.Ruta)" $r.Bytes $r.Ruta -Sub 'Datos de programas que ya no tenés'
     }
     foreach ($a in @($e.Grandes | Where-Object { $_.Categoria -like 'Discos virtuales*' } | Select-Object -First 6)) {
         $v = Get-Veredicto $a.Ruta
-        if ($v[0] -eq 'tuyo') { Add-Lista $tuyo (Split-Path $a.Ruta -Leaf) "$($v[2]) · $(Split-Path $a.Ruta -Parent)" $a.Tam $a.Ruta }
+        if ($v[0] -eq 'tuyo') { Add-Lista $tuyo (Split-Path $a.Ruta -Leaf) "$($v[2]) · $(Split-Path $a.Ruta -Parent)" $a.Tam $a.Ruta -Sub 'Copias, máquinas virtuales y cachés' }
     }
     foreach ($nm in @($e.TerminanEn([string[]]@('\node_modules')) | Select-Object -First 5)) {
-        if ($nm.Tam -ge 200MB) { Add-Lista $tuyo 'node_modules' "Dependencias de un proyecto de programación: se vuelven a bajar con npm install. · $($nm.Ruta)" $nm.Tam $nm.Ruta }
+        if ($nm.Tam -ge 200MB) { Add-Lista $tuyo 'node_modules' "Dependencias de un proyecto de programación: se vuelven a bajar con npm install. Si la marcás, va a la papelera. · $($nm.Ruta)" $nm.Tam $nm.Ruta -Sub 'Copias, máquinas virtuales y cachés' -Borrar "papelera|$($nm.Ruta)" }
     }
     # Grandes y sin tocar hace más de un año: se reparten según qué son
     foreach ($a in @($e.Viejos | Select-Object -First 25)) {
         $v = Get-Veredicto $a.Ruta
         $det = "{0} Sin cambios desde el {1:dd/MM/yyyy}. · {2}" -f $v[2], $a.Fecha, (Split-Path $a.Ruta -Parent)
         switch ($v[0]) {
-            'sobra'   { Add-Lista $sobra (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta }
-            'tuyo'    { Add-Lista $tuyo (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta }
+            'sobra'   { Add-Lista $sobra (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta -Borrar $(if ($a.Ruta -notmatch '(?i)^[a-z]:\\(windows\.old|\$windows\.~bt|\$windows\.~ws|esd)(\\|$)') { "papelera|$($a.Ruta)" } else { '' }) }
+            'tuyo'    {
+                $ext = [IO.Path]::GetExtension($a.Ruta).ToLower()
+                $ok = $ext -notin '.vhd', '.vhdx', '.vmdk', '.vdi', '.qcow2' -and $a.Ruta -notmatch '(?i)\\(my games|mobilesync|virtualbox vms)\\'
+                Add-Lista $tuyo (Split-Path $a.Ruta -Leaf) "$det$(if ($ok) { ' Si lo marcás, va a la papelera.' })" $a.Tam $a.Ruta -Sub (Get-SubTuyo $a.Ruta) -Borrar $(if ($ok) { "papelera|$($a.Ruta)" } else { '' })
+            }
             'notocar' { if (-not (Test-Adentro $a.Ruta $win)) { Add-Lista $notocar (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta } }
         }
     }
@@ -307,15 +425,21 @@ foreach ($obj in $objetivos) {
     $sumaW = 0.0; foreach ($k in 'Windows', 'Programas', 'Datos y caché de programas') { if ($e.TamCategoria.ContainsKey($k)) { $sumaW += $e.TamCategoria[$k] } }
     $sumaSobra += $sumaS
     $sinAcc = if ($e.SinAcceso) { " · {0:N0} carpetas de Windows no se pueden leer (es normal)" -f $e.SinAcceso } else { '' }
-    Add-Info -Id "info:total:$obj" -Grupo "${pre}Resumen" -Titulo "Revisado: $obj" -Detalle ("{0:N0} archivos en {1:N0} carpetas{2}." -f $e.Archivos, $e.Carpetas, $sinAcc) -Bytes $e.Total
-    if ($sumaS -gt 0) { Add-Info -Grupo "${pre}Resumen" -Titulo "Podés liberar $(Format-Tamano $sumaS) sin perder nada" -Detalle 'Restos de programas que ya no tenés, temporales e instaladores que quedaron. Están en "Sobra", más abajo; Limpiar los borra.' -Bytes $sumaS -Url 'taller:Limpiar' }
-    if ($sumaT -gt 0) { Add-Info -Grupo "${pre}Resumen" -Titulo "$(Format-Tamano $sumaT) son tus videos, fotos, música y documentos" -Detalle 'Solo vos sabés qué sirve. En "Revisalo vos" están los más grandes y los que hace mucho no abrís.' -Bytes $sumaT }
-    if ($sumaJ -gt 0) { Add-Info -Grupo "${pre}Resumen" -Titulo "$(Format-Tamano $sumaJ) son juegos" -Detalle 'Si hay alguno que no jugás más, desinstalalo desde su launcher.' -Bytes $sumaJ }
-    if ($sumaW -gt 0) { Add-Info -Grupo "${pre}Resumen" -Titulo "$(Format-Tamano $sumaW) son Windows y tus programas" -Detalle 'Eso no se toca. Si querés liberar de acá, desinstalá programas que no uses (Desinstalar a fondo).' -Bytes $sumaW }
-
-    foreach ($x in @($sobra | Sort-Object B -Descending)) { Add-Info -Grupo "${pre}$G_SOBRA" -Titulo $x.T -Detalle $x.D -Bytes $x.B -Url $x.U }
-    if ($sobra.Count) { Add-Info -Grupo "${pre}$G_SOBRA" -Titulo 'Borrar esto desde Limpiar' -Detalle 'Limpiar ya lo encuentra: los restos de programas van a la papelera, así si algo deja de andar lo recuperás.' -Url 'taller:Limpiar' }
-    foreach ($x in @($tuyo | Sort-Object B -Descending | Select-Object -First 20)) { Add-Info -Grupo "${pre}$G_TUYO" -Titulo $x.T -Detalle $x.D -Bytes $x.B -Url $x.U }
+    Add-Info -Id "info:total:$obj" -Grupo "${pre}Más detalle · Revisado" -Titulo "Revisado: $obj" -Detalle ("{0:N0} archivos en {1:N0} carpetas{2}." -f $e.Archivos, $e.Carpetas, $sinAcc) -Bytes $e.Total
+    # Datos para la barra y las tarjetas de arriba (la app los saca de la lista)
+    $libre = 0.0
+    if ($raiz -match '^[A-Za-z]:$') { try { $libre = [double](Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$raiz'").FreeSpace } catch {} }
+    $sumaTu = [double](($tuyo | Measure-Object B -Sum).Sum)
+    $script:EspDatos.Total += $e.Total; $script:EspDatos.Libre += $libre; $script:EspDatos.Sobra += $sumaS
+    $script:EspDatos.Tuyo += [math]::Max($sumaT, $sumaTu); $script:EspDatos.Juegos += $sumaJ; $script:EspDatos.Windows += $sumaW
+    $script:EspDatos.Disco = if ($varios) { 'Lo revisado' } elseif ($raiz -match '^[A-Za-z]:$') { "Disco $raiz" } else { $obj }
+    foreach ($x in @($sobra | Sort-Object B -Descending)) { Add-Info -Grupo "${pre}$G_SOBRA" -Titulo $x.T -Detalle $x.D -Bytes $x.B -Url $x.U -Id $(if ($x.X) { "del:$($x.X)" } else { '' }) }
+    $orden = @('Descargas e instaladores', 'Videos y grabaciones', 'Fotos y capturas', 'Música y audio', 'Documentos', 'Copias, máquinas virtuales y cachés', 'Datos de programas que ya no tenés', 'Otros')
+    foreach ($sg in $orden) {
+        foreach ($x in @($tuyo | Where-Object { $(if ($_.S) { $_.S } else { 'Otros' }) -eq $sg } | Sort-Object B -Descending | Select-Object -First 12)) {
+            Add-Info -Grupo "${pre}$G_TUYO · $sg" -Titulo $x.T -Detalle $x.D -Bytes $x.B -Url $x.U -Id $(if ($x.X) { "del:$($x.X)" } else { '' })
+        }
+    }
 
     # Juegos instalados (por lanzador)
     $libs = @($e.TerminanEn([string[]]@('\steamapps\common', '\Epic Games', '\Riot Games', '\EA Games', '\Ubisoft Game Launcher\games', '\GOG Galaxy\Games', '\XboxGames', '\Rockstar Games', '\EA Games\Games')))
@@ -336,19 +460,19 @@ foreach ($obj in $objetivos) {
     foreach ($kv in @($e.TamCategoria.GetEnumerator() | Sort-Object Value -Descending)) {
         if ($kv.Value -lt 1MB) { continue }
         $cant = $e.CantCategoria[$kv.Key]
-        Add-Info -Grupo "${pre}Detalle: qué tipo de archivos ocupan más" -Titulo $kv.Key -Detalle ("{0} · {1:N0} archivos · {2} de lo revisado" -f $Explica[$kv.Key], $cant, (Pct $kv.Value $base)) -Bytes $kv.Value
+        Add-Info -Grupo "${pre}Más detalle · Qué tipo de archivos ocupan más" -Titulo $kv.Key -Detalle ("{0} · {1:N0} archivos · {2} de lo revisado" -f $Explica[$kv.Key], $cant, (Pct $kv.Value $base)) -Bytes $kv.Value
     }
-    Add-Carpetas $e $obj "${pre}Detalle: carpetas principales" 10 (100MB) $base
+    Add-Carpetas $e $obj "${pre}Más detalle · Carpetas principales" 10 (100MB) $base
     if ($perfil.StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase)) {
-        Add-Carpetas $e $perfil 'Detalle: tu carpeta de usuario' 10 (50MB) $base
-        foreach ($c in @(@($docs, 'Detalle: adentro de Documentos'), @($vids, 'Detalle: adentro de Videos'), @($desc, 'Detalle: adentro de Descargas'), @($fotos, 'Detalle: adentro de Imágenes'), @((Join-Path $perfil 'AppData\Local'), 'Detalle: datos de programas (AppData\Local)'), @((Join-Path $perfil 'AppData\Roaming'), 'Detalle: configuración de programas (AppData\Roaming)'))) {
+        Add-Carpetas $e $perfil 'Más detalle · Tu carpeta de usuario' 10 (50MB) $base
+        foreach ($c in @(@($docs, 'Más detalle · Adentro de Documentos'), @($vids, 'Más detalle · Adentro de Videos'), @($desc, 'Más detalle · Adentro de Descargas'), @($fotos, 'Más detalle · Adentro de Imágenes'), @((Join-Path $perfil 'AppData\Local'), 'Más detalle · Datos de programas (AppData\Local)'), @((Join-Path $perfil 'AppData\Roaming'), 'Más detalle · Configuración de programas (AppData\Roaming)'))) {
             if ($c[0] -and (Test-Path -LiteralPath $c[0])) { Add-Carpetas $e $c[0] $c[1] 8 (30MB) $base }
         }
     }
     foreach ($a in @($e.Grandes | Select-Object -First 20)) {
         $v = Get-Veredicto $a.Ruta
         $det = (@("$($v[1]): $($v[2])".Trim(': '), ("modificado el {0:dd/MM/yyyy}" -f $a.Fecha), (Split-Path $a.Ruta -Parent)) | Where-Object { $_ }) -join ' · '
-        Add-Info -Grupo "${pre}Detalle: archivos más grandes" -Titulo (Split-Path $a.Ruta -Leaf) -Detalle $det -Bytes $a.Tam -Url $a.Ruta
+        Add-Info -Grupo "${pre}Más detalle · Archivos más grandes" -Titulo (Split-Path $a.Ruta -Leaf) -Detalle $det -Bytes $a.Tam -Url $a.Ruta
     }
 }
 
@@ -356,4 +480,9 @@ Paso 'Listo' $total
 if ($Sync -and $Sync.Cancelado) { return }
 Log ("   Revisado en total: {0}." -f (Format-Tamano $granTotal))
 Write-TallerLog 'Espacio' ("Revisado: {0} ({1})" -f ($objetivos -join ', '), (Format-Tamano $granTotal))
+# Totales para la barra y las tarjetas (en bytes, con punto decimal invariante)
+foreach ($k in 'Total', 'Libre', 'Sobra', 'Tuyo', 'Juegos', 'Windows') {
+    Add-Item -Id ("info:esp:{0}|{1}" -f $k.ToLower(), ([double]$script:EspDatos[$k]).ToString('0', [Globalization.CultureInfo]::InvariantCulture)) -Grupo '_esp' -Titulo $k -Detalle '' -Marcado $false
+}
+Add-Item -Id "info:esp:disco|$($script:EspDatos.Disco)" -Grupo '_esp' -Titulo 'Disco' -Detalle '' -Marcado $false
 Publish-Items
