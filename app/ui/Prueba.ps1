@@ -50,4 +50,4 @@ Probar 'Qué ocupa el disco' {
 foreach ($a in $avisos) { Write-Host "::warning::$a" }
 foreach ($f in $fallas) { Write-Host "::error::$f" }
 Write-Host ("::notice::Interfaz probada: {0} fallas, {1} avisos" -f $fallas.Count, $avisos.Count)
-exit $(if ($fallas.Count) { 1 } else { 0 })
+$PruebaCodigo = $(if ($fallas.Count) { 1 } else { 0 })

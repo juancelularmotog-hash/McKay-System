@@ -3169,7 +3169,7 @@ function Show-Novedades {
 Write-TallerLog 'App' "McKay System $TallerVersion abierto (admin: $(Test-Admin))"
 if (-not $Prueba) { try { Start-ChequeoVersion } catch {} }
 
-if ($Prueba) { . (Join-Path $AppDir 'ui\Prueba.ps1') }
+if ($Prueba) { . (Join-Path $AppDir 'ui\Prueba.ps1'); exit $PruebaCodigo }
 
 $app = New-Object System.Windows.Application
 $app.ShutdownMode = 'OnMainWindowClose'
