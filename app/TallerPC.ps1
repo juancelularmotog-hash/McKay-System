@@ -225,6 +225,7 @@ namespace TallerPC {
         public object Imagen { get; set; }
         public double OrdenTam { get; set; }
         public long OrdenFecha { get; set; }
+        public string Busca { get; set; }
         private bool marcado;
         public bool Marcado {
             get { return marcado; }
@@ -1560,7 +1561,7 @@ function Update-FiltroOrden {
     $txtModFiltroPh.Visibility = if ($q) { 'Collapsed' } else { 'Visible' }
     if ($q) {
         $script:FiltroQ = (Get-SinAcentos $q).ToLower()
-        $v.Filter = [Predicate[object]]{ param($o) (Get-SinAcentos "$($o.Titulo) $($o.Detalle)").ToLower().Contains($script:FiltroQ) }
+        $v.Filter = [Predicate[object]]{ param($o) try { "$($o.Busca)".Contains($script:FiltroQ) } catch { $true } }
     } else { $v.Filter = $null }
     $v.SortDescriptions.Clear(); $v.GroupDescriptions.Clear()
     switch ($script:Orden) {
@@ -1569,7 +1570,7 @@ function Update-FiltroOrden {
         'viejo' { $v.SortDescriptions.Add((New-Object System.ComponentModel.SortDescription('OrdenFecha', [System.ComponentModel.ListSortDirection]::Ascending))) }
         default { $v.GroupDescriptions.Add((New-Object System.Windows.Data.PropertyGroupDescription 'Grupo')) }
     }
-    foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.FontWeight = if ("$($b.Tag)" -eq $script:Orden) { 'Bold' } else { 'Normal' } }
+    foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.FontWeight = if ("$($b.Tag)" -eq $script:Orden) { [System.Windows.FontWeights]::Bold } else { [System.Windows.FontWeights]::Normal } }
 }
 
 # Barra de progreso hecha con dos columnas proporcionales (lleno / vacío)
@@ -2203,7 +2204,11 @@ function Complete-Modulo {
         # Buscador y orden para listas de programas
         $conFiltro = ($script:ModActual -eq 'Desinstalar' -and "$($s.Fase)" -eq 'Elegir')
         $bxModFiltro.Visibility = if ($conFiltro) { 'Visible' } else { 'Collapsed' }
-        if ($conFiltro) { $script:Orden = 'az'; $txtModFiltro.Text = ''; Update-FiltroOrden }
+        if ($conFiltro) {
+            # Texto de búsqueda sin acentos, calculado una sola vez por programa
+            foreach ($it in $script:ModItems) { $it.Busca = (Get-SinAcentos "$($it.Titulo) $($it.Detalle)").ToLower() }
+            $script:Orden = 'az'; $txtModFiltro.Text = ''; Update-FiltroOrden
+        }
         $script:ModFase = "$($s.Fase)"
         $txtModAnalizar.Text = if ($s.Fase -eq 'Elegir') { 'Empezar de nuevo' } else { 'Analizar de nuevo' }
         $txtModAplicar.Text = 'Aplicar lo marcado'
