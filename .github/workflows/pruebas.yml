@@ -1,0 +1,16 @@
+name: Pruebas
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  windows:
+    name: Windows (PowerShell 5.1)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar McKay System
+        shell: powershell
+        run: .\ci\Probar.ps1
