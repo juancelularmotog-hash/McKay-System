@@ -230,7 +230,8 @@ function Get-QueEs { param([string]$Exe)
         $sig = Get-AuthenticodeSignature -FilePath $Exe -ErrorAction Stop
         if ("$($sig.Status)" -eq 'Valid' -and "$($sig.SignerCertificate.Subject)" -match 'CN="?([^,"]+)') { $r.Firma = $matches[1].Trim() }
     } catch { Write-TallerLog 'Desinstalar' "Firma de $Exe`: $($_.Exception.Message)" }
-    $r.Hardware = ("$($r.Empresa) $($r.Firma)" -match $EmpresaHardware)
+    # "Microsoft Windows Hardware Compatibility Publisher" firma lo que viene dentro de un paquete de drivers
+    $r.Hardware = ("$($r.Empresa) $($r.Firma)" -match $EmpresaHardware) -or ($r.Firma -match '(?i)Hardware Compatibility')
     $r.Desconocido = -not $r.Empresa -and -not $r.Firma
     $r
 }
@@ -428,7 +429,7 @@ if ($Modo -eq 'Analizar' -and -not $Ids.Count) {
     $todos = @($lista) + @($apps) + @($steam) + @($sueltos) | Sort-Object Nombre
     foreach ($p in $todos) {
         $partes = @()
-        if ($p.Hardware) { $partes += 'OCULTO: parece del fabricante de tu equipo. Mejor no tocarlo' }
+        if ($p.Hardware) { $partes += 'OCULTO: parece del fabricante de tu equipo o de un driver. Mejor no tocarlo' }
         elseif ($p.Oculto) { $partes += 'OCULTO: lo usan Windows u otros programas. Quitalo solo si sabés para qué es' }
         if ($p.EsCarpeta -and $p.Desconocido) { $partes += 'No se sabe bien qué es (no dice de qué empresa es). Si no lo reconocés, mejor no lo quites' }
         elseif ($p.EsCarpeta -and $p.Descripcion -and $p.Descripcion -ne $p.Nombre) { $partes += $p.Descripcion }
@@ -487,7 +488,7 @@ if ($Modo -eq 'Analizar') {
         # 1) 4) 6) Desinstalar (o quitar la entrada si ya no está)
         $rota = (-not $p.EsStore -and -not $p.EsCarpeta -and -not $p.EsSteam) -and (Test-EntradaRota $p)
         if ($p.EsCarpeta) {
-            $aviso = if ($p.Hardware) { "Parece del fabricante de tu equipo ($($p.Editor)): mejor no tocarlo. " }
+            $aviso = if ($p.Hardware) { "Parece del fabricante de tu equipo o de un driver ($($p.Editor)): mejor no tocarlo. " }
                      elseif ($p.Desconocido) { 'No se sabe bien qué es: no dice de qué empresa es. Si no lo reconocés, mejor no lo quites. ' }
                      else { "De $($p.Editor). " }
             Add-Item -Id "manual:$clave" -Grupo $g -Titulo "Quitar $($p.Nombre) a mano" -Detalle ("{0}No tiene desinstalador (programa portable o instalación perdida): su carpeta se lleva al respaldo, con todo lo que tiene, y se puede devolver. {1}" -f $aviso, $p.Ubicacion) -Tamano (Format-Tamano (Get-TamanoCarpeta $p.Ubicacion)) -Marcado (-not $p.Desconocido -and -not $p.Hardware)
