@@ -8,7 +8,7 @@
 
     Ventana clara con estilo Windows 11 que reúne todos los módulos.
     Se abre desde el menú Inicio o con el comando de instalación:
-        irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
+        irm https://raw.githubusercontent.com/juancelularmotog-hash/McKay-System/main/run.ps1 | iex
 #>
 param([switch]$SinElevar, [switch]$Lanzado, [switch]$Prueba, [switch]$PedirPermisos)   # -Prueba: arma la ventana, prueba las pantallas sin mostrarlas y sale (lo usan las pruebas automáticas)
 
@@ -907,19 +907,6 @@ $Xaml = @'
                 </Grid>
               </Border>
 
-              <Border x:Name="bxSugerencia" CornerRadius="12" Background="{{SRF}}" BorderBrush="{{OK}}" BorderThickness="2" Padding="16,12" Margin="0,14,0,0" Visibility="Collapsed">
-                <Grid>
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Border x:Name="bdSugIco" Width="38" Height="38" CornerRadius="10" Background="{{OKT}}" VerticalAlignment="Center">
-                    <TextBlock x:Name="txtSugIco" Style="{StaticResource Ico}" FontSize="17" Foreground="{{OK}}" HorizontalAlignment="Center"/>
-                  </Border>
-                  <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="txtSugTit" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="txtSugSub" Style="{StaticResource Mute}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                  </StackPanel>
-                  <Button x:Name="btnSugerencia" Grid.Column="2" Style="{StaticResource BtnAcc}" VerticalAlignment="Center"/>
-                </Grid>
-              </Border>
 
               <ContentControl x:Name="bxVacio" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="24">
                 <StackPanel>
@@ -1055,7 +1042,7 @@ $Xaml = @'
                       <ItemsControl x:Name="lstTodo" ItemTemplate="{StaticResource TplHallazgo}"/>
                     </StackPanel>
                   </ContentControl>
-                  <ContentControl Style="{StaticResource Card}" Padding="18,13,18,6" Margin="0,14,0,0">
+                  <ContentControl x:Name="bxComoViene" Style="{StaticResource Card}" Visibility="Collapsed" Padding="18,13,18,6" Margin="0,14,0,0">
                     <StackPanel>
                       <Grid>
                         <TextBlock Text="Cómo viene tu PC" Style="{StaticResource H2}"/>
@@ -1171,6 +1158,22 @@ $Xaml = @'
                   </ContentControl>
                 </StackPanel>
               </Grid>
+
+              <Border x:Name="bxSugerencia" Width="292" HorizontalAlignment="Right" CornerRadius="12" Background="{{SRF}}" BorderBrush="{{OK}}" BorderThickness="1" Padding="14,12" Margin="0,14,0,0" Visibility="Collapsed">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border x:Name="bdSugIco" Width="28" Height="28" CornerRadius="8" Background="{{OKT}}" VerticalAlignment="Top">
+                      <TextBlock x:Name="txtSugIco" Style="{StaticResource Ico}" FontSize="14" Foreground="{{OK}}" HorizontalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                      <TextBlock x:Name="txtSugTit" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="txtSugSub" Style="{StaticResource Mute}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                  </Grid>
+                  <Button x:Name="btnSugerencia" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Margin="32,4,0,0"/>
+                </StackPanel>
+              </Border>
 
             </StackPanel>
           </ScrollViewer>

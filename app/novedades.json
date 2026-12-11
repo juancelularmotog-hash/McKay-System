@@ -1,5 +1,15 @@
 ﻿[
   {
+    "Version": "3.3.0",
+    "Fecha": "2026-12-11",
+    "Cambios": [
+      "Nuevo color de fábrica: Dédalo, gris acero de nave con luces de consola azules. También quedan Oscuro y Claro (el Azul marino se quitó).",
+      "Nueva pantalla de carga: el borde de un planeta visto desde órbita.",
+      "Inicio más limpio: se quitó \"Cómo viene tu PC\" y la sugerencia pasó a una tarjeta chica abajo a la derecha.",
+      "El repositorio ahora se llama McKay-System: la app, el instalador y la página usan la dirección nueva."
+    ]
+  },
+  {
     "Version": "3.2.1",
     "Fecha": "2026-12-11",
     "Cambios": [

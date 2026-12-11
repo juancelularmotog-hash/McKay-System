@@ -4,10 +4,10 @@
     Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0.
 #>
 
-$McKayVersion = '3.2.1'
+$McKayVersion = '3.3.0'
 $McKayCopyright = '© 2026 Juan · Licencia Orión 1.0'
-$McKayRepo    = 'juancelularmotog-hash/taller-pc'
-$McKayWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
+$McKayRepo    = 'juancelularmotog-hash/McKay-System'
+$McKayWeb     = 'https://juancelularmotog-hash.github.io/McKay-System/'
 # Números como se escriben acá: 1.234 y 370,1 (para mostrar; para guardar datos se usa la invariante)
 $McKayEs = [Globalization.CultureInfo]::InvariantCulture
 try { $McKayEs = [Globalization.CultureInfo]::GetCultureInfo('es-AR') } catch {}

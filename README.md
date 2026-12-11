@@ -5,14 +5,14 @@
 Kit de diagnóstico y mantenimiento para Windows 10 y 11, con ventana estilo Windows 11.
 Analiza la PC, le pone un **puntaje de salud de 0 a 100** y te dice qué hacer primero, sin necesidad de subir nada a una IA.
 
-**Página:** https://juancelularmotog-hash.github.io/taller-pc/
+**Página:** https://juancelularmotog-hash.github.io/McKay-System/
 
 ## Instalar
 
 Pegá esto en PowerShell (clic derecho en Inicio > Terminal):
 
 ```powershell
-irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
+irm https://raw.githubusercontent.com/juancelularmotog-hash/McKay-System/main/run.ps1 | iex
 ```
 
 Descarga la última versión en `%LOCALAPPDATA%\McKaySystem\app`, crea el acceso "McKay System" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
