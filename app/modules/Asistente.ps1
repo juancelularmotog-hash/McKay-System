@@ -199,7 +199,7 @@ if ($Modo -eq 'Analizar') {
             'cuelga' {
                 $desde = (Get-Date).AddDays(-30)
                 $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1002; StartTime = $desde } -MaxEvents 500 -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -in 'Application Error', 'Application Hang' })
-                foreach ($grp in ($ev | Group-Object { $_.Properties[0].Value } | Sort-Object Count -Descending | Select-Object -First 5)) { Nota $g "$($grp.Name) falló o se colgó $($grp.Count) vez/veces en 30 días" 'Actualizalo (módulo Actualizar) o reinstalalo. Si son muchos programas distintos, el problema es de Windows o de hardware.' "$($grp.Count)" }
+                foreach ($grp in ($ev | Group-Object { $_.Properties[0].Value } | Sort-Object Count -Descending | Select-Object -First 5)) { Nota $g "$($grp.Name) falló o se colgó $(Plural $grp.Count 'vez' 'veces') en el último mes" 'Actualizalo (módulo Actualizar) o reinstalalo. Si son muchos programas distintos, el problema es de Windows o de hardware.' "$($grp.Count)" }
                 if (-not $ev.Count) { Nota $g 'Windows no registró programas que se cerraran o colgaran en 30 días' 'Si se te cuelga la PC entera (no un programa), revisá también la opción de pantallazo azul.' }
                 $whea = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $desde } -MaxEvents 100 -ErrorAction SilentlyContinue).Count
                 if ($whea) { Nota $g "$(Plural $whea 'error' 'errores') de hardware en el último mes" 'Pueden venir de la RAM, el procesador o la temperatura.' }
