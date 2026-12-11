@@ -7,6 +7,8 @@ Analiza la PC, le pone un **puntaje de salud de 0 a 100** y te dice qué hacer p
 
 **Página:** https://juancelularmotog-hash.github.io/McKay-System/
 
+![Inicio de McKay System con el color Dédalo](capturas/colores-dedalo.webp)
+
 ## Instalar
 
 Pegá esto en PowerShell (clic derecho en Inicio > Terminal):
@@ -15,13 +17,17 @@ Pegá esto en PowerShell (clic derecho en Inicio > Terminal):
 irm https://raw.githubusercontent.com/juancelularmotog-hash/McKay-System/main/run.ps1 | iex
 ```
 
-Descarga la última versión en `%LOCALAPPDATA%\McKaySystem\app`, crea el acceso "McKay System" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
+No hace falta abrirlo como administrador: la app pide permisos recién cuando aplicás algo que los necesita.
 
-Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar McKay System.bat`.
+Descarga la última versión publicada (verificada con su huella SHA256) en `%LOCALAPPDATA%\McKaySystem\app`, crea el acceso "McKay System" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
 
-## Qué hay en la versión 1.8
+Sin comando: descargá [McKay-System.zip de la última versión](https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.zip), descomprimilo y abrí `app\Iniciar McKay System.bat`.
 
-| Módulo | Estado | Qué hace |
+## Qué hace
+
+Colores: **Dédalo** (el de fábrica, gris acero de nave con luces de consola azules), **Oscuro** y **Claro**, en Acerca de › Ajustes. Las novedades de cada versión están en [`app/novedades.json`](app/novedades.json) y en [Releases](https://github.com/juancelularmotog-hash/McKay-System/releases).
+
+| Sección | Estado | Qué hace |
 |---|---|---|
 | Diagnóstico | Disponible | Hardware, discos (SMART), batería, RAM, drivers, eventos de 90 días, programas, restos y seguridad. Solo lee. |
 | Puntaje e informe | Disponible | Puntaje por categoría, "qué hacer primero", informe HTML, TXT para IA e historial por equipo. |
@@ -30,9 +36,9 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Limpiar | Disponible | Solo Windows, drivers y programas: temporales, registros viejos, volcados, drivers viejos sin uso (con respaldo), restos de instaladores de NVIDIA/AMD, cachés de shaders, navegadores y apps instaladas (Discord, Teams, Steam, Battle.net, EA, Ubisoft, Riot, Xbox, caché de medios de Adobe...), límite de espacio para puntos de restauración, restos de programas desinstalados (carpetas grandes que quedaron, como C:\Autodesk o .AnyLogicPLE, van a la papelera) y accesos directos rotos del menú Inicio. **Candado:** nunca toca Escritorio, Documentos, Descargas, Imágenes, Videos, Música ni OneDrive. |
 | Reparar Windows | Disponible | Punto de restauración, DISM, SFC, chkdsk, Windows Update, red y Tienda. Marca solo lo que hace falta. |
 | Drivers | Disponible | Respaldo de todos los drivers, drivers de Windows Update, dispositivos con problemas y links al fabricante. |
-| Rendimiento | Disponible | Prueba de velocidad (procesador, RAM y disco) con historial, plan de energía, TRIM, optimización de discos, RAM sin XMP/DOCP y temperatura. |
+| Rendimiento | Disponible | Prueba de velocidad (procesador, RAM y disco) con historial, plan de energía, TRIM, optimización de discos, RAM sin XMP/DOCP y la placa de video. |
 | Seguridad | Disponible | No hace análisis de virus (eso es Windows Defender): revisa lo que Defender no muestra. Amenazas que encontró y sus rastros; programas de acceso remoto (AnyDesk, TeamViewer...), Asistencia y escritorio remoto, cuentas de administrador extra; carpetas compartidas, SMBv1, Wi-Fi privado, DNS cambiado, reglas de firewall raras; tareas, servicios e inicio sospechosos, cambios de registro típicos de virus; navegador secuestrado, macros de Office, proxy, hosts, exclusiones y extensiones; protecciones de Windows (programas no deseados, ransomware, LSA, integridad de memoria, parches). Guarda copia antes de cambiar. |
-| Qué ocupa el disco | Disponible | Elegís discos y te dice qué hacer con lo que pesa, en palabras simples: arriba un resumen ("podés liberar X sin perder nada"), después "Sobra" (restos de programas que ya no tenés, temporales, instaladores que quedaron), "Revisalo vos" (videos, descargas, grabaciones, copias), "Juegos" y "No tocar" (Windows lo necesita). Al final, el detalle técnico. Solo mira: no borra nada (lo que sobra se borra desde Limpiar). |
+| Qué ocupa el disco | Disponible | Elegís discos y te dice qué hacer con lo que pesa, en palabras simples: arriba un resumen ("podés liberar X sin perder nada"), después "Sobra" (restos de programas que ya no tenés, temporales, instaladores que quedaron), "Revisalo vos" (videos, descargas, grabaciones, copias), "Juegos" y "No tocar" (Windows lo necesita). Al final, el detalle técnico. Lo seguro se puede borrar desde ahí mismo y va a la papelera. |
 | Optimizar | Disponible | Lo que demora el arranque según Windows, programas de inicio, tareas programadas que arrancan solas (y las de datos de uso de Windows), actualizadores de fondo a manual, apps que siguen activas cerradas, apps preinstaladas, funciones de IA (Copilot, Recall, Paint, Bloc de notas), Edge de fondo, publicidad, privacidad básica y efectos visuales. Todo se puede deshacer; después de reiniciar muestra el antes y después. |
 | Desinstalar a fondo | Disponible | Programas, apps de la Microsoft Store, juegos de Steam y programas sin desinstalador (portables o instalaciones perdidas); con un botón aparte, también los componentes ocultos. Cierra el programa si está abierto, usa su desinstalador (en silencio cuando se puede) y después busca sus restos con el puntaje de confianza de [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller): carpetas, registro, arranque, tareas, servicios y accesos directos. Todo va a una carpeta de respaldo, no se borra directo. |
 
