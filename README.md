@@ -104,5 +104,5 @@ Los avisos y el texto de esa licencia están en `app/licencias/`.
 ## Cómo se publica una versión
 
 1. Cada cambio que se sube a `main` corre las pruebas automáticas en una PC con Windows y PowerShell 5.1 (`ci/Probar.ps1`): sintaxis de todos los scripts, el código C#, la interfaz con datos de ejemplo (`TallerPC.ps1 -Prueba`) y cada sección en modo Analizar.
-2. Para publicar: subir `app/version.txt`, `$TallerVersion` y `app/novedades.json`, y después una etiqueta `vX.Y.Z`. GitHub vuelve a probar todo y, si pasa, publica `McKay-System.zip` con su huella SHA256.
+2. Para publicar: subir a `main` el número nuevo en `app/version.txt` (y en `$TallerVersion`) junto con `app/novedades.json`. GitHub vuelve a probar todo y, si pasa, crea la etiqueta `vX.Y.Z` y publica `McKay-System.zip` con su huella SHA256.
 3. El instalador y el aviso de actualización usan siempre la última versión publicada. La versión anterior queda guardada para volver desde Acerca de.

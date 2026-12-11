@@ -1,9 +1,12 @@
 name: Publicar
-# Se dispara al subir una etiqueta vX.Y.Z. Primero corre todas las pruebas:
-# si alguna falla, la versión NO se publica.
+# Se dispara cuando cambia app/version.txt en main (o a mano). Primero corre
+# todas las pruebas: si alguna falla, la versión NO se publica. Si esa versión
+# ya está publicada, no hace nada. Crea la etiqueta vX.Y.Z por su cuenta.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['app/version.txt', '.github/workflows/publicar.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -12,14 +15,24 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Ver si hace falta
+        id: ver
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(tr -d '[:space:]' < app/version.txt)"
+          echo "tag=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "$v" >/dev/null 2>&1; then echo "nueva=no" >> "$GITHUB_OUTPUT"; echo "::notice::$v ya estaba publicada"; else echo "nueva=si" >> "$GITHUB_OUTPUT"; fi
       - name: Probar
+        if: steps.ver.outputs.nueva == 'si'
         shell: powershell
         run: .\ci\Probar.ps1
       - name: Armar el paquete
+        if: steps.ver.outputs.nueva == 'si'
         shell: powershell
         run: |
           $v = (Get-Content app\version.txt -Raw).Trim()
-          if ("v$v" -ne '${{ github.ref_name }}') { throw "La etiqueta ${{ github.ref_name }} no coincide con app\version.txt ($v)" }
           New-Item -ItemType Directory dist | Out-Null
           Compress-Archive -Path app -DestinationPath dist\McKay-System.zip
           $h = (Get-FileHash dist\McKay-System.zip -Algorithm SHA256).Hash.ToLower()
@@ -28,7 +41,8 @@ jobs:
           $notas = if ($nov) { ($nov.Cambios | ForEach-Object { "- $_" }) -join "`n" } else { "McKay System $v" }
           [IO.File]::WriteAllText("$PWD\dist\notas.md", $notas + "`n`nHuella SHA256 del paquete: ``$h``", (New-Object System.Text.UTF8Encoding($false)))
       - name: Publicar la versión
+        if: steps.ver.outputs.nueva == 'si'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/McKay-System.zip dist/McKay-System.zip.sha256 --title "McKay System ${{ github.ref_name }}" --notes-file dist/notas.md
+        run: gh release create "${{ steps.ver.outputs.tag }}" dist/McKay-System.zip dist/McKay-System.zip.sha256 --target "${{ github.sha }}" --title "McKay System ${{ steps.ver.outputs.tag }}" --notes-file dist/notas.md
