@@ -47,6 +47,21 @@ Probar 'Qué ocupa el disco' {
     $script:ModItems = @($lista); $lstMod.ItemsSource = $script:ModItems
     Show-EspacioPanel; Set-EspDisco 'D: · '; Set-EspTab 'tuyo'; Set-EspDisco 'todos'; Update-Seleccion
 }
+# Captura de la pantalla de carga
+if ($env:MCKAY_CAPTURA -and $TemaActual -eq 'Dedalo') {
+    Probar 'Captura de la pantalla de carga' {
+        $sw = New-SplashVentana
+        $sp = $sw.Content; $sp.Measure((New-Object System.Windows.Size(600, 360))); $sp.Arrange((New-Object System.Windows.Rect(0, 0, 600, 360))); $sp.UpdateLayout()
+        $sw.FindName('bdSplashBar').Width = 300; $sp.UpdateLayout()
+        $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap(1200, 720, 192, 192, [System.Windows.Media.PixelFormats]::Pbgra32)
+        $bmp.Render($sp)
+        $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+        $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+        if (-not (Test-Path $env:MCKAY_CAPTURA)) { New-Item -ItemType Directory $env:MCKAY_CAPTURA -Force | Out-Null }
+        $fs = [IO.File]::Create((Join-Path $env:MCKAY_CAPTURA 'pantalla-de-carga.png'))
+        try { $enc.Save($fs) } finally { $fs.Close() }
+    }
+}
 # Captura de Inicio con los colores del tema (la usan las versiones publicadas como vista previa)
 if ($env:MCKAY_CAPTURA) {
     foreach ($pag in @(@('Inicio', ''), @('Acerca', '-ajustes'), @('Limpiar', '-seccion'))) {

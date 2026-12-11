@@ -1,5 +1,5 @@
 ﻿#requires -version 5.1
-# MCKAY SYSTEM - Colores de la app: Claro, Oscuro y Azul marino
+# MCKAY SYSTEM - Colores de la app: Dédalo (el de fábrica), Oscuro y Claro
 # Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0.
 # Se carga con punto (dot-source) desde McKaySystem.ps1, antes de armar cualquier ventana.
 # En los tres se respeta la regla: verde = bien · ámbar = revisar · rojo = problema · gris = info;
@@ -15,6 +15,7 @@ $McKayTemas = [ordered]@{
         TRACK = '#E9EDF2'; CHK = '#A5ADB9'; THUMB = '#C3CAD4'; THUMBH = '#9EA7B3'; ROWH = '#F4F6F9'; CHIP = '#E4E8EE'
         BAR2 = '#BCC4CF'; CHART = '#A3ACB9'; SHD = '#101828'; OVL = '#5913161B'
         ES1 = '#0C8A6A'; ES2 = '#D98A1C'; ES3 = '#8A96AD'; ES4 = '#4A5568'; ES5 = '#C3CAD5'
+        BARRA = 'Transparent'
     }
     Oscuro = @{
         BG = '#121519'; SUR = '#181C22'; SRF = '#1F242C'; INK = '#E7EAEF'; INK2 = '#D2D7DF'; MUTE = '#A1AAB8'; SOFT = '#78818F'
@@ -26,16 +27,6 @@ $McKayTemas = [ordered]@{
         BAR2 = '#4C5563'; CHART = '#6E7787'; SHD = '#000000'; OVL = '#A0000000'
         ES1 = '#3CC48E'; ES2 = '#E5A84A'; ES3 = '#8E9AB2'; ES4 = '#6D7C96'; ES5 = '#4C5563'
     }
-    Azul = @{   # azul marino, como el fondo del logo
-        BG = '#0A1633'; SUR = '#0D1C40'; SRF = '#13254F'; INK = '#E6EEFF'; INK2 = '#CFDCF5'; MUTE = '#9DB0D8'; SOFT = '#7287B5'
-        LINE = '#23397A'; LINE2 = '#182D5E'; HOV = '#1B3470'; BORD = '#2C4589'; BTNH = '#1B3470'; NAVH = '#1B3470'; NAVP = '#22408A'
-        ACC = '#3D8BFF'; ACCH = '#5C9DFF'; ACCP = '#2D72E0'; ACCT = '#17336E'; ACCB = '#2B4F9C'
-        OK = '#3CC48E'; OKT = '#12352F'; WARN = '#E5A84A'; WARNT = '#3A2F1C'; BAD = '#F2756A'; BADT = '#3D2030'; GRAYT = '#1A2C58'
-        INFO = '#A9BCE6'; INFOT = '#1A2C58'; VERDE = '#3CC48E'; VERDET = '#12352F'
-        TRACK = '#1C3166'; CHK = '#5F78AD'; THUMB = '#33498A'; THUMBH = '#4760A3'; ROWH = '#15295A'; CHIP = '#1C3166'
-        BAR2 = '#3A5295'; CHART = '#5F78AD'; SHD = '#000000'; OVL = '#A0050B1F'
-        ES1 = '#3CC48E'; ES2 = '#E5A84A'; ES3 = '#8FA6D6'; ES4 = '#6F86BD'; ES5 = '#33498A'
-    }
     Dedalo = @{   # gris acero de nave, con luces de consola azules
         BG = '#1B2026'; SUR = '#14181C'; SRF = '#252C33'; INK = '#E6EAEE'; INK2 = '#CED4DB'; MUTE = '#9CA6B0'; SOFT = '#707A85'
         LINE = '#38424C'; LINE2 = '#2A3139'; HOV = '#2E363E'; BORD = '#46505B'; BTNH = '#2E363E'; NAVH = '#262D35'; NAVP = '#303942'
@@ -45,13 +36,15 @@ $McKayTemas = [ordered]@{
         TRACK = '#313942'; CHK = '#6A7581'; THUMB = '#47515B'; THUMBH = '#5C6772'; ROWH = '#2A3138'; CHIP = '#313942'
         BAR2 = '#4D5762'; CHART = '#707B87'; SHD = '#000000'; OVL = '#A0000000'
         ES1 = '#3CC48E'; ES2 = '#E5A84A'; ES3 = '#8E9AA8'; ES4 = '#6B7886'; ES5 = '#4D5762'
+        BARRA = '#4A9BE8'
     }
 }
-$McKayTemaNombres = @{ Claro = 'Claro'; Oscuro = 'Oscuro'; Azul = 'Azul marino'; Dedalo = 'Dédalo' }
+$McKayTemaNombres = @{ Claro = 'Claro'; Oscuro = 'Oscuro'; Dedalo = 'Dédalo' }
 
 $TemaActual = "$((Get-AjustesApp).Tema)"
+if ($TemaActual -eq 'Azul') { $TemaActual = 'Dedalo' }   # el Azul marino se quitó en la 3.3
 if ($env:MCKAY_TEMA) { $TemaActual = $env:MCKAY_TEMA }   # lo usan las pruebas automáticas
-if (-not $McKayTemas.Contains($TemaActual)) { $TemaActual = 'Claro' }
+if (-not $McKayTemas.Contains($TemaActual)) { $TemaActual = 'Dedalo' }
 # Se parte del claro: si a un tema le falta un color, usa el del claro
 $Pal = @{}
 foreach ($k in $McKayTemas.Claro.Keys) { $Pal[$k] = $McKayTemas.Claro[$k] }
@@ -61,7 +54,7 @@ foreach ($k in $McKayTemas[$TemaActual].Keys) { $Pal[$k] = $McKayTemas[$TemaActu
 function Set-BarraTitulo { param($Ventana)
     try {
         $h = (New-Object System.Windows.Interop.WindowInteropHelper($Ventana)).Handle
-        $oscuro = [int]($TemaActual -in 'Oscuro', 'Azul', 'Dedalo')
+        $oscuro = [int]($TemaActual -in 'Oscuro', 'Dedalo')
         [void][McKay.Dwm]::DwmSetWindowAttribute($h, 20, [ref]$oscuro, 4)
         foreach ($par in @(@(35, $Pal.BG), @(36, $Pal.INK))) {
             $c = [System.Windows.Media.ColorConverter]::ConvertFromString($par[1])

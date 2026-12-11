@@ -31,7 +31,7 @@ foreach ($cs in @(Get-ChildItem (Join-Path $app 'core') -Filter *.cs)) {
 }
 
 Write-Host '== 3. Interfaz (con cada tema de colores)'
-foreach ($tema in 'Claro', 'Oscuro', 'Azul') {
+foreach ($tema in 'Dedalo', 'Oscuro', 'Claro') {
     Write-Host "   Tema $tema"
     $env:MCKAY_TEMA = $tema
     $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$app\McKaySystem.ps1`" -Prueba" -NoNewWindow -PassThru

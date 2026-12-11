@@ -25,45 +25,65 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 # y la cierra cuando el proceso con permisos avisa que su ventana está lista.
 $NombreEventoListo = 'Local\McKay_VentanaLista'
 $script:Splash = $null
-function Show-Splash {
-    if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { return }
-    try {
-        $x = @"
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="McKay System" Width="460" Height="300"
+# Ventana de la pantalla de carga: órbita sobre un planeta (dibujo propio, splash-fondo.jpg).
+# Siempre oscura, con el tema que sea.
+function New-SplashVentana {
+    $fondo = Join-Path $AppDir 'splash-fondo.jpg'
+    $x = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="McKay System" Width="600" Height="360"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="False" FontFamily="Segoe UI Variable Text, Segoe UI">
-  <Border Margin="20" CornerRadius="16" Background="$($Pal.SRF)" BorderBrush="$($Pal.LINE)" BorderThickness="1">
-    <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Direction="270" Opacity="0.18"/></Border.Effect>
+  <Border Margin="20" CornerRadius="14" Background="#0A1020" BorderBrush="#2A3A55" BorderThickness="1" ClipToBounds="True">
+    <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="5" Direction="270" Opacity="0.35"/></Border.Effect>
     <Grid>
-      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
-        <Image x:Name="imgSplash" Width="76" Height="76" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
-        <TextBlock Text="McKay System" FontSize="25" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="$($Pal.INK)" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-        <TextBlock Text="Diagnóstico y mantenimiento de Windows" FontSize="12.5" Foreground="$($Pal.MUTE)" HorizontalAlignment="Center" Margin="0,3,0,0"/>
-      </StackPanel>
-      <StackPanel Grid.Row="1" Margin="40,0,40,24">
-        <Grid Height="4">
-          <Border CornerRadius="2" Background="$($Pal.TRACK)"/>
-          <Border x:Name="bdSplashBar" CornerRadius="2" HorizontalAlignment="Left" Width="20">
-            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#245BE8" Offset="0"/><GradientStop Color="#4FE0FF" Offset="1"/></LinearGradientBrush></Border.Background>
-          </Border>
-        </Grid>
-        <Grid Margin="0,9,0,0">
-          <TextBlock x:Name="txtSplashPaso" Text="Abriendo..." FontSize="11.5" Foreground="$($Pal.MUTE)"/>
-          <TextBlock Text="Versión $McKayVersion" FontSize="11" Foreground="$($Pal.SOFT)" HorizontalAlignment="Right"/>
-        </Grid>
-      </StackPanel>
+      <Border x:Name="bdSplashFondo" CornerRadius="13"/>
+      <Border CornerRadius="13">
+        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#C0050A14" Offset="0"/><GradientStop Color="#60050A14" Offset="0.55"/><GradientStop Color="#00050A14" Offset="1"/></LinearGradientBrush></Border.Background>
+      </Border>
+      <Border Height="2" VerticalAlignment="Top" Margin="36,0,36,0" Background="#4A9BE8" Opacity="0.85"/>
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel VerticalAlignment="Center" Margin="36,0,0,10">
+          <Image x:Name="imgSplash" Width="58" Height="58" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="McKay System" FontSize="30" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#F2F6FC" Margin="0,16,0,0"/>
+          <TextBlock Text="Diagnóstico y mantenimiento de Windows" FontSize="13" Foreground="#A9BCD8" Margin="0,4,0,0"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Margin="36,0,36,24">
+          <Grid Height="3">
+            <Border CornerRadius="1.5" Background="#33FFFFFF"/>
+            <Border x:Name="bdSplashBar" CornerRadius="1.5" HorizontalAlignment="Left" Width="20">
+              <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#245BE8" Offset="0"/><GradientStop Color="#4FE0FF" Offset="1"/></LinearGradientBrush></Border.Background>
+            </Border>
+          </Grid>
+          <Grid Margin="0,9,0,0">
+            <TextBlock x:Name="txtSplashPaso" Text="Abriendo..." FontSize="11.5" Foreground="#C9D6EA"/>
+            <TextBlock Text="Versión $McKayVersion" FontSize="11" Foreground="#8296B4" HorizontalAlignment="Right"/>
+          </Grid>
+        </StackPanel>
+      </Grid>
     </Grid>
   </Border>
 </Window>
 "@
-        $w = [Windows.Markup.XamlReader]::Parse($x)
-        try {
-            $ic = Join-Path $AppDir 'McKaySystem.ico'
-            if (Test-Path $ic) { $w.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ic)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
-            $lg = Join-Path $AppDir 'logo.png'
-            if (Test-Path $lg) { $w.FindName('imgSplash').Source = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($lg)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
-        } catch {}
+    $w = [Windows.Markup.XamlReader]::Parse($x)
+    function Get-Imagen([string]$Ruta) { [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($Ruta)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
+    try {
+        $ic = Join-Path $AppDir 'McKaySystem.ico'
+        if (Test-Path $ic) { $w.Icon = Get-Imagen $ic }
+        $lg = Join-Path $AppDir 'logo.png'
+        if (Test-Path $lg) { $w.FindName('imgSplash').Source = Get-Imagen $lg }
+        if (Test-Path $fondo) {
+            $ib = New-Object System.Windows.Media.ImageBrush (Get-Imagen $fondo)
+            $ib.Stretch = 'UniformToFill'
+            $w.FindName('bdSplashFondo').Background = $ib
+        }
+    } catch {}
+    $w
+}
+function Show-Splash {
+    if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { return }
+    try {
+        $w = New-SplashVentana
         $w.Show()
         $script:Splash = $w
         Set-Splash 'Abriendo...' 8
@@ -76,7 +96,7 @@ function Set-Splash { param([string]$Texto, [double]$Pct)
     try {
         if ($Texto) { $W.FindName('txtSplashPaso').Text = $Texto }
         $bar = $W.FindName('bdSplashBar')
-        $total = 380.0
+        $total = 488.0
         $a = New-Object System.Windows.Media.Animation.DoubleAnimation($bar.ActualWidth, [math]::Max(20, $total * [math]::Min(100, $Pct) / 100), (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(260))))
         $bar.BeginAnimation([System.Windows.FrameworkElement]::WidthProperty, $a)
     } catch {}
@@ -763,6 +783,8 @@ $Xaml = @'
       <RowDefinition Height="*"/>
     </Grid.RowDefinitions>
 
+    <!-- Línea de consola arriba de todo (solo en el tema Dédalo) -->
+    <Border Grid.Row="0" Height="2" VerticalAlignment="Top" Background="{{BARRA}}" Panel.ZIndex="5" IsHitTestVisible="False"/>
     <!-- Barra de título propia: se arrastra desde cualquier parte libre -->
     <Grid Grid.Row="0">
       <Grid.ColumnDefinitions>
@@ -1703,10 +1725,9 @@ $Xaml = @'
                     <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Colores" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <RadioButton x:Name="rbTemaDedalo" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#252C33" BorderBrush="#46505B" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#4A9BE8"/></Border><TextBlock Text="Dédalo" VerticalAlignment="Center"/></StackPanel></RadioButton>
                       <RadioButton x:Name="rbTemaClaro" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#F7F8FA" BorderBrush="#C3CAD4" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#1D5BD6"/></Border><TextBlock Text="Claro" VerticalAlignment="Center"/></StackPanel></RadioButton>
                       <RadioButton x:Name="rbTemaOscuro" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#1F242C" BorderBrush="#1F242C" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#3B82F6"/></Border><TextBlock Text="Oscuro" VerticalAlignment="Center"/></StackPanel></RadioButton>
-                      <RadioButton x:Name="rbTemaAzul" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#0A1633" BorderBrush="#0A1633" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#4FE0FF"/></Border><TextBlock Text="Azul marino" VerticalAlignment="Center"/></StackPanel></RadioButton>
-                      <RadioButton x:Name="rbTemaDedalo" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#252C33" BorderBrush="#46505B" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#4A9BE8"/></Border><TextBlock Text="Dédalo" VerticalAlignment="Center"/></StackPanel></RadioButton>
                     </StackPanel>
                   </Grid>
                   <Grid Margin="0,10,0,0">
@@ -3165,17 +3186,17 @@ $txtAjNombre.Add_LostFocus({ Save-AjustesDesdeVentana })
 $txtAjNombre.Add_KeyDown({ param($s, $e) if ("$($e.Key)" -eq 'Return') { Save-AjustesDesdeVentana } })
 foreach ($c in $chkAjAvisos, $rbAbrirInicio, $rbAbrirDiag, $rbAbrirAsis) { $c.Add_Click({ Save-AjustesDesdeVentana }) }
 # Colores: se guardan y se ven al volver a abrir la app (la ventana se arma con los colores al abrir)
-switch ($TemaActual) { 'Oscuro' { $rbTemaOscuro.IsChecked = $true } 'Azul' { $rbTemaAzul.IsChecked = $true } 'Dedalo' { $rbTemaDedalo.IsChecked = $true } default { $rbTemaClaro.IsChecked = $true } }
+switch ($TemaActual) { 'Oscuro' { $rbTemaOscuro.IsChecked = $true } 'Claro' { $rbTemaClaro.IsChecked = $true } default { $rbTemaDedalo.IsChecked = $true } }
 function Set-TemaElegido { param([string]$Tema)
     $a = Get-AjustesApp
-    if ("$($a.Tema)" -eq $Tema -or (-not $a.Tema -and $Tema -eq 'Claro')) { return }
+    if ("$($a.Tema)" -eq $Tema -or (-not $a.Tema -and $Tema -eq 'Dedalo')) { return }
     $a | Add-Member -NotePropertyName Tema -NotePropertyValue $Tema -Force
     Save-AjustesApp $a
     Write-McKayLog 'App' "Colores: $Tema"
     if ($Tema -eq $TemaActual) { $txtAjGuardado.Text = 'Guardado.'; return }
     if ($script:TrabajoMod -or $script:Trabajo) { $txtAjGuardado.Text = 'Guardado. Los colores nuevos se ven la próxima vez que abras McKay System.'; return }
     $txtAjGuardado.Text = 'Guardado. Los colores nuevos se ven al volver a abrir McKay System.'
-    Show-Dialogo -Titulo "¿Reabrir con los colores $(@{ Claro = 'claros'; Oscuro = 'oscuros'; Azul = 'azul marino'; Dedalo = 'Dédalo' }[$Tema])?" -Texto 'McKay System se cierra y se vuelve a abrir en unos segundos.' -Si 'Reabrir ahora' -No 'Más tarde' -Icono 'E790' -AlAceptar {
+    Show-Dialogo -Titulo "¿Reabrir con los colores $(@{ Claro = 'claros'; Oscuro = 'oscuros'; Dedalo = 'Dédalo' }[$Tema])?" -Texto 'McKay System se cierra y se vuelve a abrir en unos segundos.' -Si 'Reabrir ahora' -No 'Más tarde' -Icono 'E790' -AlAceptar {
         $script:CerrarYa = $true
         Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$(Join-Path $AppDir 'McKaySystem.ps1')`""
         $Win.Close()
@@ -3183,7 +3204,6 @@ function Set-TemaElegido { param([string]$Tema)
 }
 $rbTemaClaro.Add_Click({ Set-TemaElegido 'Claro' })
 $rbTemaOscuro.Add_Click({ Set-TemaElegido 'Oscuro' })
-$rbTemaAzul.Add_Click({ Set-TemaElegido 'Azul' })
 $rbTemaDedalo.Add_Click({ Set-TemaElegido 'Dedalo' })
 # Qué hay de nuevo: una vez, después de actualizar
 function Show-Novedades {

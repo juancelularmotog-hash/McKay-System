@@ -16,7 +16,7 @@ jobs:
         shell: powershell
         run: |
           $env:MCKAY_CAPTURA = Join-Path $PWD 'dist'
-          foreach ($tema in 'Claro', 'Oscuro', 'Azul', 'Dedalo') {
+          foreach ($tema in 'Dedalo', 'Oscuro', 'Claro') {
             $env:MCKAY_TEMA = $tema
             $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$PWD\app\McKaySystem.ps1`" -Prueba" -NoNewWindow -PassThru
             $null = $p.Handle
