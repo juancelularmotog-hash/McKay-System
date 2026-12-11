@@ -3,113 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>McKay System · Diagnóstico y mantenimiento de Windows</title>
+<title>McKay System · Tu PC sana y rápida, sin saber de computadoras</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<meta name="description" content="McKay System: diagnóstico con puntaje de salud, limpieza, optimización, reparación, drivers, seguridad y desinstalación a fondo para Windows 10 y 11. Gratis, en castellano y sin instalar nada raro.">
+<meta name="description" content="McKay System revisa tu PC con Windows, te dice qué tiene en palabras simples y lo arregla con tu confirmación. Gratis, sin publicidad, en castellano y con cada cambio que se puede deshacer.">
+<meta property="og:title" content="McKay System · Tu PC sana y rápida, sin saber de computadoras">
+<meta property="og:description" content="Diagnóstico con puntaje de salud, limpieza, optimización y reparación para Windows 10 y 11. Gratis, sin publicidad y en castellano.">
+<meta property="og:image" content="https://juancelularmotog-hash.github.io/McKay-System/capturas/colores-dedalo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* McKay System — página del producto.
    Mismos colores que el tema Dédalo de la app: gris acero de nave con luces de consola azules.
+   Recorrido: promesa → prueba visual → problemas que resuelve → cómo lo hace (capturas reales)
+   → todo lo que incluye → por qué confiar → comparación → novedades → preguntas → descarga.
    Lo que cambia con cada versión (número, descarga, novedades) se lee de GitHub al abrir la página. */
-:root{color-scheme:dark;--bg:#14181c;--bg2:#1b2026;--srf:#252c33;--srf2:#1f252b;--ink:#e6eaee;--mute:#9ca6b0;--soft:#707a85;--line:#38424c;--acc:#4a9be8;--acch:#66adf0;--ok:#3cc48e;--warn:#e5a84a;--bad:#f2756a;--font:"Segoe UI Variable Text","Segoe UI",Figtree,system-ui,sans-serif;--disp:"Segoe UI Variable Display","Segoe UI",Figtree,system-ui,sans-serif;--mono:"JetBrains Mono",Consolas,monospace}
+:root{color-scheme:dark;--bg:#14181c;--bg2:#1b2026;--srf:#252c33;--srf2:#1f252b;--ink:#e6eaee;--mute:#9ca6b0;--soft:#707a85;--line:#38424c;--acc:#4a9be8;--acch:#66adf0;--cyan:#4fe0ff;--ok:#3cc48e;--warn:#e5a84a;--bad:#f2756a;--font:"Segoe UI Variable Text","Segoe UI",Figtree,system-ui,sans-serif;--disp:"Segoe UI Variable Display","Segoe UI",Figtree,system-ui,sans-serif;--mono:"JetBrains Mono",Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font);overflow-x:clip}
-h1,h2,h3,h4{font-family:var(--disp);font-weight:600;letter-spacing:-.015em;line-height:1.12;margin:0;text-wrap:balance}
-h2{font-size:clamp(28px,3.4vw,40px)}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:600;letter-spacing:-.015em;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,3.6vw,44px)}
+p{text-wrap:pretty}
 a{color:var(--acch)}
-.band{padding-block:clamp(48px,6vw,92px);padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(56px,7vw,104px);padding-inline:max(5vw,16px)}
 .in{max-width:1180px;margin:0 auto}
-.lead{color:var(--mute);font-size:18px;max-width:42em;margin:14px 0 0}
-.kick{color:var(--acc);font:600 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 22px;border-radius:8px;font:600 16px var(--font);text-decoration:none;border:1px solid var(--line);background:var(--srf);color:var(--ink);cursor:pointer}
-.btn:hover{border-color:#56616d}
-.btn.pri{background:var(--acc);color:#fff;border-color:transparent}
+.center{text-align:center}.center .lead{margin-inline:auto}
+.lead{color:var(--mute);font-size:clamp(17px,1.5vw,19px);max-width:40em;margin:16px 0 0}
+.kick{color:var(--acc);font:600 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border-radius:10px;font:600 16px var(--font);text-decoration:none;border:1px solid var(--line);background:var(--srf);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.btn:hover{border-color:#56616d;transform:translateY(-1px)}
+.btn.pri{background:var(--acc);color:#fff;border-color:transparent;box-shadow:0 8px 28px -8px #4a9be8aa}
 .btn.pri:hover{background:var(--acch)}
 .btn:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.rv.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.rv{opacity:1;transform:none}}
 
-/* Cabecera con la órbita de la pantalla de carga */
+/* Cabecera */
 .hero{position:relative;background:#0a1020 url("app/splash-fondo.jpg") center 70%/cover no-repeat;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a1020e6 0%,#0a102099 45%,#14181c 100%)}
-.hero::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--acc)}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a1020f0 0%,#0a1020a6 40%,#14181c 100%)}
+.hero::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--acc),var(--cyan),var(--acc),transparent)}
 .hero>*{position:relative}
-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 26px;padding:18px max(5vw,16px);max-width:1280px;margin:0 auto}
+nav{display:flex;align-items:center;gap:8px 26px;padding:18px max(5vw,16px);max-width:1280px;margin:0 auto}
 .logo{display:flex;align-items:center;gap:10px;font:600 19px var(--disp);margin-right:auto;color:#fff;text-decoration:none}
 nav a.l{color:#c9d6ea;text-decoration:none;font-weight:500}
 nav a.l:hover{color:#fff}
-.htxt{text-align:center;padding:clamp(36px,6vw,80px) max(5vw,16px) 0;max-width:920px;margin:0 auto}
-.htxt h1{font-size:clamp(38px,5.6vw,64px)}
-.htxt p{color:#c9d6ea;font-size:clamp(17px,1.6vw,19px);margin:18px auto 0;max-width:38em}
-.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
-.cmd{display:flex;align-items:center;gap:10px;max-width:600px;margin:20px auto 0;background:#00000073;border:1px solid #ffffff26;border-radius:8px;padding:5px 5px 5px 14px;text-align:left}
-.cmd code{font:14px var(--mono);color:#fff;flex:1;overflow-wrap:anywhere}
-.cmd code b{color:var(--acch);font-weight:500}
-.cmd button{display:flex;align-items:center;gap:6px;background:#ffffff1f;color:#fff;border:0;min-height:38px;padding:0 12px;border-radius:6px;font:600 14px var(--font);cursor:pointer}
-.req{font-size:14px;color:#a9bcd8;margin-top:10px}
+nav .btn{min-height:40px;padding:0 16px;font-size:15px}
+.htxt{text-align:center;padding:clamp(40px,6vw,84px) max(5vw,16px) 0;max-width:960px;margin:0 auto}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff26;background:#ffffff0d;border-radius:999px;padding:5px 14px 5px 8px;font-size:14px;color:#c9d6ea;text-decoration:none;margin-bottom:22px}
+.pill b{background:var(--acc);color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.htxt h1{font-size:clamp(40px,6vw,72px);letter-spacing:-.025em}
+.htxt h1 em{font-style:normal;background:linear-gradient(90deg,#8fc4ff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.htxt p{color:#c9d6ea;font-size:clamp(17px,1.7vw,20px);margin:20px auto 0;max-width:36em}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-top:22px;color:#a9bcd8;font-size:14px}
+.trust span{display:inline-flex;align-items:center;gap:7px}
+.trust svg{color:var(--ok);width:17px;height:17px}
 
-/* Capturas con selector de colores */
-.shot{max-width:1120px;margin:clamp(36px,5vw,56px) auto 0;padding:0 max(3vw,12px)}
+/* Capturas con selector */
+.shot{max-width:1120px;margin:clamp(40px,5vw,60px) auto 0;padding:0 max(3vw,12px)}
 .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px}
 .tabs button{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#1f252bcc;color:var(--ink);font:600 14px var(--font);cursor:pointer}
 .tabs button[aria-pressed=true]{border-color:var(--acc);background:#1c3044}
 .sw{width:14px;height:14px;border-radius:4px;border:1px solid #ffffff40;display:grid;place-items:center}
 .sw i{width:5px;height:5px;border-radius:50%}
-.frame{border-radius:12px 12px 0 0;border:1px solid #ffffff2e;border-bottom:0;overflow:hidden;box-shadow:0 -10px 70px -10px #000c;background:#000;aspect-ratio:1240/720}
+.frame{position:relative;border-radius:12px 12px 0 0;border:1px solid #ffffff2e;border-bottom:0;overflow:hidden;box-shadow:0 -20px 90px -20px #4a9be855,0 -10px 70px -10px #000c;background:#000;aspect-ratio:1240/720}
 .frame img{display:block;width:100%;height:100%;object-fit:cover}
-.cap{color:var(--soft);font-size:13px;text-align:center;margin-top:10px}
 
-/* Secciones */
-.grp{margin-top:34px}
-.grp h3{font:600 14px var(--mono);color:var(--soft);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px}
-.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
-.mod{background:var(--srf);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
-.ic{grid-row:span 3;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;background:#1c3044;color:var(--acc)}
-.mod h4{font-size:17px}
-.mod p{margin:0;color:var(--mute);font-size:15px}
-.t{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
-.t::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.t.r{color:var(--ok)}.t.c{color:var(--acch)}
-.alt{background:var(--bg2)}
-.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:32px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.flow div{padding:22px;border-left:1px solid var(--line);background:var(--srf2)}
-.flow div:first-child{border-left:0}
-.flow b{display:block;font:600 18px var(--disp);margin-bottom:6px}
-.flow span{color:var(--acc);font:500 13px var(--mono)}
-.flow p{margin:6px 0 0;color:var(--mute);font-size:15px}
-.pts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:30px}
-.pt{background:var(--srf);border:1px solid var(--line);border-radius:10px;padding:20px}
-.pt h4{font-size:16px;display:flex;gap:10px;align-items:center;margin-bottom:6px}
+/* Franja de datos */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line);background:var(--bg2)}
+.stat{padding:28px 20px;text-align:center;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat b{display:block;font:600 clamp(28px,3vw,40px)/1.1 var(--disp);color:#fff}
+.stat span{color:var(--mute);font-size:15px}
+
+/* Problemas */
+.sint{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:36px;text-align:left}
+.si{display:flex;gap:14px;align-items:center;background:var(--srf);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-weight:600}
+.si span{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}
+
+/* Filas con captura */
+.feat{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:clamp(56px,7vw,96px)}
+.feat.inv{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.feat.inv .ft{order:2}
+.ft h3{font-size:clamp(26px,2.8vw,34px)}
+.ft p{color:var(--mute);font-size:17px;margin:14px 0 0}
+.ft ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.ft li{display:flex;gap:10px;align-items:flex-start;color:var(--ink)}
+.ft li svg{color:var(--ok);margin-top:3px}
+.fi{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -30px #000,0 0 0 1px #ffffff08;background:#000;aspect-ratio:1240/720}
+.fi img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* Todo lo que incluye */
+.grp{margin-top:30px}
+.grp h3{font:600 13px var(--mono);color:var(--soft);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:10px}
+.mod{display:flex;gap:14px;background:var(--srf);border:1px solid var(--line);border-radius:12px;padding:16px;transition:border-color .15s,transform .15s}
+.mod:hover{border-color:#4a5562;transform:translateY(-2px)}
+.ic{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;background:#1c3044;color:var(--acc);flex:none}
+.mod h4{font-size:16px}
+.mod p{margin:3px 0 0;color:var(--mute);font-size:14px;line-height:1.5}
+
+/* Confianza */
+.pts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:34px}
+.pt{background:var(--srf);border:1px solid var(--line);border-radius:12px;padding:22px}
+.pt h4{font-size:17px;display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .pt h4 svg{color:var(--ok)}
 .pt p{margin:0;color:var(--mute);font-size:15px}
-.nov{display:grid;gap:12px;margin-top:28px}
-.ver{background:var(--srf);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+
+/* Comparación */
+.cmp{margin-top:34px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--srf2)}
+.cmp table{width:100%;border-collapse:collapse;font-size:16px}
+.cmp th,.cmp td{padding:15px 20px;text-align:left;border-top:1px solid var(--line)}
+.cmp thead th{border-top:0;font:600 15px var(--disp);color:var(--mute);background:var(--bg2)}
+.cmp thead th.us{color:#fff;background:#1c3044}
+.cmp td.us{background:#1a2733}
+.cmp td:not(:first-child){width:24%}
+.y{color:var(--ok);font-weight:600}.n{color:var(--soft)}
+
+/* Novedades, descargar, preguntas */
+.nov{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:30px}
+.ver{background:var(--srf);border:1px solid var(--line);border-radius:12px;padding:20px}
 .ver h4{font-size:17px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .ver h4 small{color:var(--soft);font:500 13px var(--mono)}
-.ver ul{margin:8px 0 0;padding-left:20px;color:var(--mute)}
-.ver li{margin:3px 0}
-.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:26px}
-.opt{background:var(--srf);border:1px solid var(--line);border-radius:10px;padding:24px}
-.opt h3{font-size:20px;margin-bottom:8px}
+.ver ul{margin:10px 0 0;padding-left:18px;color:var(--mute);font-size:15px}
+.ver li{margin:4px 0}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:30px}
+.opt{background:var(--srf);border:1px solid var(--line);border-radius:12px;padding:26px}
+.opt h3{font-size:21px;margin-bottom:8px}
 .opt>p{margin:0;color:var(--mute)}
 .opt ol{margin:12px 0 18px;padding-left:20px;color:var(--mute)}
 .opt pre{margin:0 0 14px;background:#0c0f12;border:1px solid var(--line);color:#f2f2f2;border-radius:8px;padding:12px;font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .hash{margin-top:16px;color:var(--mute);font-size:14px}
 .hash code{display:block;font:13px var(--mono);color:var(--acch);overflow-wrap:anywhere;margin-top:4px}
-.qs{margin-top:24px;border-top:1px solid var(--line)}
+.qs{margin-top:26px;border-top:1px solid var(--line)}
 details{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;padding:18px 0;font:600 17px var(--disp);list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary{cursor:pointer;padding:19px 0;font:600 17px var(--disp);list-style:none;display:flex;justify-content:space-between;gap:16px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"+";color:var(--acc);font-size:22px;line-height:1}
 details[open] summary::after{content:"−"}
 details p{margin:0 0 18px;color:var(--mute);max-width:52em}
+
+/* Cierre */
+.fin{position:relative;background:#0a1020 url("app/splash-fondo.jpg") center 80%/cover no-repeat;overflow:hidden;text-align:center}
+.fin::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#14181c 0%,#0a1020b3 45%,#0a1020d9 100%)}
+.fin>*{position:relative}
+.fin h2{font-size:clamp(34px,4.6vw,56px)}
+.fin p{color:#c9d6ea;font-size:19px;margin:16px auto 0;max-width:34em}
 footer{background:#0f1215;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
-@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow div:nth-child(3){border-left:0}.flow div:nth-child(n+3){border-top:1px solid var(--line)}.opts{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){nav a.l{display:none}}
-@media(max-width:480px){.flow{grid-template-columns:minmax(0,1fr)}.flow div{border-left:0;border-top:1px solid var(--line)}.flow div:first-child{border-top:0}}
+
+@media(max-width:860px){.feat,.feat.inv{grid-template-columns:minmax(0,1fr)}.feat.inv .ft{order:0}.opts{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:640px){nav a.l{display:none}.cmp th,.cmp td{padding:12px 10px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -132,27 +178,37 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betwee
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-snail" viewBox="0 0 24 24"><path d="M4 17h12a4 4 0 1 0-4-4"/><path d="M12 13a2 2 0 1 1 2 2M4 17l-1-5M6 12l-1-4"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1.5 1 2 2.5 2 4 1-2 1-5 1-8z"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
 <symbol id="i-git" viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.9-2.3c3-.3 6-1.5 6-6.5a5 5 0 0 0-1.4-3.5 4.7 4.7 0 0 0-.1-3.5s-1.1-.3-3.6 1.4a12 12 0 0 0-6.4 0C6.1 1.5 5 1.8 5 1.8a4.7 4.7 0 0 0-.1 3.5A5 5 0 0 0 3.5 8.7c0 5 3 6.2 6 6.5a3 3 0 0 0-.9 2.3V21"/></symbol>
 </svg>
 
 <header class="hero">
   <nav aria-label="Principal">
     <a class="logo" href="#"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mkg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#245BE8"/><stop offset="1" stop-color="#0B1F5C"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mkg1)"/><path d="M17.3 46.7V19.8L32 37.1L46.7 19.8V46.7" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53.4" cy="10.6" r="3.5" fill="#4FE0FF"/></svg>McKay System</a>
-    <a class="l" href="#secciones">Secciones</a>
-    <a class="l" href="#seguridad">Seguridad</a>
-    <a class="l" href="#novedades">Novedades</a>
-    <a class="l" href="#instalar">Instalar</a>
+    <a class="l" href="#como">Cómo funciona</a>
+    <a class="l" href="#incluye">Qué incluye</a>
+    <a class="l" href="#confianza">Seguridad</a>
     <a class="l" href="#preguntas">Preguntas</a>
+    <a class="btn pri" href="#descargar">Descargar</a>
   </nav>
   <div class="htxt">
-    <h1>Todo el mantenimiento de tu PC con Windows, en un solo lugar</h1>
-    <p>Revisa el equipo de punta a punta, te da un puntaje de salud, te dice qué hacer primero y lo arregla con tu confirmación. Gratis, en castellano y con cada cambio que se puede deshacer.</p>
+    <a class="pill" href="#novedades"><b>Nuevo</b><span class="vActual">Última versión</span> · ver qué cambió</a>
+    <h1>Tu PC sana y rápida, <em>sin saber de computadoras</em></h1>
+    <p>McKay System revisa tu Windows de punta a punta, te dice qué tiene en palabras simples y lo arregla solo cuando vos decís que sí. Todo se puede deshacer.</p>
     <div class="acts">
-      <a class="btn pri" href="#instalar"><svg class="i"><use href="#i-save"/></svg>Descargar McKay System</a>
-      <a class="btn" href="https://github.com/juancelularmotog-hash/McKay-System"><svg class="i"><use href="#i-git"/></svg>Ver en GitHub</a>
+      <a class="btn pri" href="#descargar"><svg class="i"><use href="#i-save"/></svg>Descargar gratis</a>
+      <a class="btn" href="#como">Ver cómo funciona</a>
     </div>
-    <div class="cmd"><code id="one"><b>irm</b> https://raw.githubusercontent.com/juancelularmotog-hash/McKay-System/main/run.ps1 <b>| iex</b></code><button type="button" id="cp"><svg class="i"><use href="#i-copy"/></svg>Copiar</button></div>
-    <div class="req">Pegalo en PowerShell: descarga, instala y abre la app. Windows 10 y 11 · <span class="vActual">última versión</span></div>
+    <div class="trust">
+      <span><svg class="i"><use href="#i-check"/></svg>Gratis y sin publicidad</span>
+      <span><svg class="i"><use href="#i-check"/></svg>Nada sale de tu PC</span>
+      <span><svg class="i"><use href="#i-check"/></svg>Windows 10 y 11</span>
+      <span><svg class="i"><use href="#i-check"/></svg>En castellano</span>
+    </div>
   </div>
   <div class="shot">
     <div class="tabs" role="group" aria-label="Colores y pantallas">
@@ -164,57 +220,118 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betwee
       <button type="button" data-pag="-diagnostico" aria-pressed="false">Diagnóstico</button>
     </div>
     <div class="frame"><img id="shot" src="capturas/colores-dedalo.webp" width="1240" height="720" alt="Inicio de McKay System con el color Dédalo: puntaje de salud, Ahora mismo y Qué hacer primero"></div>
-    <p class="cap">Capturas reales de la app en una PC de pruebas. Dédalo es el color de fábrica; se cambia en Acerca de › Ajustes.</p>
   </div>
 </header>
 
-<section class="band" id="secciones">
-  <div class="in">
-    <div class="kick">Lo que hace</div>
-    <h2>Dieciséis secciones, un mismo criterio</h2>
-    <p class="lead">Lo que revisa solo mira y no cambia nada. Lo que cambia algo te muestra antes la lista exacta, viene todo desmarcado si podría ser tuyo y espera que toques Aplicar.</p>
-    <div id="grps"></div>
-  </div>
-</section>
+<div class="stats" aria-label="McKay System en números">
+  <div class="stat"><b>16</b><span>herramientas en una sola app</span></div>
+  <div class="stat"><b>0</b><span>datos enviados a internet</span></div>
+  <div class="stat"><b>$0</b><span>sin versión paga ni publicidad</span></div>
+  <div class="stat"><b>100 %</b><span>de los cambios se pueden deshacer</span></div>
+</div>
 
-<section class="band alt" id="como">
-  <div class="in">
-    <div class="kick">Cómo trabaja</div>
-    <h2>No hace falta saber de computadoras</h2>
-    <p class="lead">Cada hallazgo viene explicado en palabras simples, con qué tan importante es y un botón que te lleva a la sección que lo arregla.</p>
-    <div class="flow">
-      <div><span>1</span><b>Revisa</b><p>Hardware, discos, drivers, Windows, eventos de los últimos meses y seguridad.</p></div>
-      <div><span>2</span><b>Puntúa</b><p>Salud de 0 a 100 por área. Lo grave pesa más que lo cosmético.</p></div>
-      <div><span>3</span><b>Propone</b><p>Qué hacer primero, de lo más importante a lo menos.</p></div>
-      <div><span>4</span><b>Compara</b><p>Guarda cada diagnóstico para que veas cómo cambia la PC.</p></div>
+<section class="band">
+  <div class="in center rv">
+    <div class="kick">¿Te suena?</div>
+    <h2>La PC empieza a fallar y no sabés por dónde empezar</h2>
+    <p class="lead">Buscás en internet, encontrás diez programas que prometen "acelerarla" y ninguno te explica qué tiene. McKay System hace al revés: primero te dice qué le pasa, después te muestra cómo arreglarlo.</p>
+    <div class="sint">
+      <div class="si"><span style="background:#1c3044;color:var(--acc)"><svg class="i"><use href="#i-snail"/></svg></span>Anda lenta y tarda en prender</div>
+      <div class="si"><span style="background:#3a2f1e;color:var(--warn)"><svg class="i"><use href="#i-disk"/></svg></span>Se quedó sin espacio</div>
+      <div class="si"><span style="background:#3c2326;color:var(--bad)"><svg class="i"><use href="#i-fire"/></svg></span>Se calienta o hace ruido</div>
+      <div class="si"><span style="background:#1c3044;color:var(--acc)"><svg class="i"><use href="#i-wifi"/></svg></span>Internet va y viene</div>
+      <div class="si"><span style="background:#3c2326;color:var(--bad)"><svg class="i"><use href="#i-alert"/></svg></span>Pantallazos azules o cuelgues</div>
+      <div class="si"><span style="background:#17322b;color:var(--ok)"><svg class="i"><use href="#i-shield"/></svg></span>No sabés si está protegida</div>
     </div>
   </div>
 </section>
 
-<section class="band" id="seguridad">
+<section class="band" id="como" style="padding-top:0">
   <div class="in">
-    <div class="kick">Seguridad</div>
-    <h2>Hecho para no romper nada</h2>
-    <p class="lead">Un programa que toca Windows tiene que ganarse la confianza. McKay System usa las herramientas oficiales del sistema y deja todo registrado en tu PC.</p>
+    <div class="center rv"><div class="kick">Cómo funciona</div><h2>Revisa, te explica y recién ahí arregla</h2></div>
+
+    <div class="feat rv">
+      <div class="ft">
+        <div class="kick">1 · Diagnóstico</div>
+        <h3>Sabés cómo está tu PC en un par de minutos</h3>
+        <p>Revisa el hardware, los discos, los drivers, Windows y la seguridad, y te da un puntaje de salud de 0 a 100 con lo que conviene hacer primero.</p>
+        <ul>
+          <li><svg class="i"><use href="#i-check"/></svg>Cada problema explicado en palabras simples</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Un botón que te lleva directo a la solución</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Solo mira: no cambia nada</li>
+        </ul>
+      </div>
+      <div class="fi"><img src="capturas/colores-dedalo-diagnostico.webp" width="1240" height="720" loading="lazy" alt="Diagnóstico con puntaje de salud por área y la lista de lo que encontró"></div>
+    </div>
+
+    <div class="feat inv rv">
+      <div class="ft">
+        <div class="kick">2 · ¿Qué le pasa a mi PC?</div>
+        <h3>Contale qué le pasa, como se lo contarías a un técnico</h3>
+        <p>Marcás el síntoma y revisa solo eso. Te propone arreglos de lo más simple a lo más profundo, para que no toques nada de más.</p>
+        <ul>
+          <li><svg class="i"><use href="#i-check"/></svg>Lenta, sin internet, sin sonido, se calienta, pantallazo azul…</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Explica los códigos de error más comunes</li>
+        </ul>
+      </div>
+      <div class="fi"><img src="capturas/colores-dedalo-asistente.webp" width="1240" height="720" loading="lazy" alt="Pantalla ¿Qué le pasa a mi PC? con tarjetas de síntomas para marcar"></div>
+    </div>
+
+    <div class="feat rv">
+      <div class="ft">
+        <div class="kick">3 · Arreglos con tu permiso</div>
+        <h3>Ves cada cambio antes de que pase</h3>
+        <p>Limpiar, optimizar, actualizar o reparar: siempre aparece la lista exacta, con cuánto vas a ganar. Lo que podría ser tuyo viene desmarcado.</p>
+        <ul>
+          <li><svg class="i"><use href="#i-check"/></svg>Tus fotos, documentos y descargas tienen candado</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Todo queda en el Historial, con su botón para volver atrás</li>
+        </ul>
+      </div>
+      <div class="fi"><img src="capturas/colores-dedalo-limpiar.webp" width="1240" height="720" loading="lazy" alt="Limpiar mostrando cuánto se puede liberar y la lista de lo que se va a borrar, con casillas"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="incluye" style="background:var(--bg2)">
+  <div class="in">
+    <div class="center rv"><div class="kick">Qué incluye</div><h2>Todo lo que necesitás, en una sola app</h2>
+      <p class="lead">En lugar de instalar un programa para cada cosa. Sin instaladores raros y sin nada corriendo de fondo cuando la cerrás.</p></div>
+    <div id="grps"></div>
+  </div>
+</section>
+
+<section class="band" id="confianza">
+  <div class="in">
+    <div class="center rv"><div class="kick">Seguridad</div><h2>Hecho para no romper nada</h2>
+      <p class="lead">Un programa que toca Windows tiene que ganarse tu confianza. Por eso McKay System usa las herramientas oficiales del sistema y deja todo registrado en tu PC.</p></div>
     <div class="pts" id="pts"></div>
   </div>
 </section>
 
-<section class="band alt" id="novedades">
-  <div class="in">
-    <div class="kick">Novedades</div>
-    <h2>Qué cambió en las últimas versiones</h2>
-    <p class="lead">Se actualiza sola desde GitHub. Cada versión se prueba en una PC con Windows antes de publicarse.</p>
-    <div class="nov" id="nov"><p class="lead">Cargando…</p></div>
-    <p style="margin-top:18px"><a href="https://github.com/juancelularmotog-hash/McKay-System/releases">Ver todas las versiones en GitHub</a></p>
+<section class="band" style="background:var(--bg2)">
+  <div class="in rv">
+    <div class="center"><div class="kick">La diferencia</div><h2>No es otro "optimizador"</h2>
+      <p class="lead">Muchos optimizadores gratuitos asustan con alertas, te piden pagar para "arreglar todo" o borran sin explicar qué. McKay System está pensado al revés.</p></div>
+    <div class="cmp"><table>
+      <thead><tr><th scope="col"></th><th scope="col" class="us">McKay System</th><th scope="col">Muchos optimizadores</th></tr></thead>
+      <tbody id="cmpb"></tbody>
+    </table></div>
   </div>
 </section>
 
-<section class="band" id="instalar">
+<section class="band" id="novedades">
   <div class="in">
-    <div class="kick">Instalar</div>
-    <h2>Dos formas, el mismo programa</h2>
-    <p class="lead">Los informes, el historial y los respaldos se guardan solo en tu PC, en la carpeta McKaySystem de AppData. No se envía nada a ningún lado.</p>
+    <div class="center rv"><div class="kick">Novedades</div><h2>Mejora todo el tiempo</h2>
+      <p class="lead">Cada versión pasa pruebas automáticas en Windows antes de publicarse, y la app te avisa cuando hay una nueva.</p></div>
+    <div class="nov" id="nov"><p class="lead">Cargando…</p></div>
+    <p class="center" style="margin-top:20px"><a href="https://github.com/juancelularmotog-hash/McKay-System/releases">Ver todas las versiones</a></p>
+  </div>
+</section>
+
+<section class="band" id="descargar" style="background:var(--bg2)">
+  <div class="in">
+    <div class="center rv"><div class="kick">Descargar</div><h2>Empezá en un minuto</h2>
+      <p class="lead">Elegí la forma que te quede más cómoda. Las dos instalan lo mismo.</p></div>
     <div class="opts">
       <div class="opt"><h3>Con un comando</h3><p>Lo más rápido, y siempre baja la última versión.</p>
         <ol><li>Clic derecho en Inicio y abrí Terminal o PowerShell (no hace falta como administrador).</li><li>Pegá el comando y apretá Enter.</li><li>Se crea el acceso en el menú Inicio y en el Escritorio, y la app se abre sola.</li></ol>
@@ -222,17 +339,24 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betwee
         <button class="btn pri" type="button" id="cp2"><svg class="i"><use href="#i-copy"/></svg>Copiar comando</button></div>
       <div class="opt"><h3>Descargando el ZIP</h3><p>Para usarlo sin pegar comandos, o desde un pendrive.</p>
         <ol><li>Descargá el ZIP y descomprimilo.</li><li>Entrá a la carpeta app.</li><li>Doble clic en «Iniciar McKay System.bat».</li></ol>
-        <a class="btn pri" href="https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.zip"><svg class="i"><use href="#i-save"/></svg>Descargar ZIP <span class="vActual" style="font-weight:500;opacity:.8"></span></a>
+        <a class="btn pri" href="https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.zip"><svg class="i"><use href="#i-save"/></svg>Descargar ZIP <span class="vNum" style="font-weight:500;opacity:.85"></span></a>
         <div class="hash">Para comprobar que llegó entero, compará el resultado con el archivo McKay-System.zip.sha256 de la misma versión en GitHub:<code>Get-FileHash .\McKay-System.zip -Algorithm SHA256</code></div></div>
     </div>
   </div>
 </section>
 
-<section class="band alt" id="preguntas">
-  <div class="in">
-    <div class="kick">Preguntas</div>
-    <h2>Preguntas frecuentes</h2>
+<section class="band" id="preguntas">
+  <div class="in" style="max-width:860px">
+    <div class="center rv"><div class="kick">Preguntas</div><h2>Lo que todos preguntan</h2></div>
     <div class="qs" id="qs"></div>
+  </div>
+</section>
+
+<section class="band fin">
+  <div class="in rv">
+    <h2>Dale a tu PC la revisión que se merece</h2>
+    <p>Gratis, en castellano y sin sorpresas. Si algo no te convence, lo deshacés.</p>
+    <div class="acts"><a class="btn pri" href="#descargar"><svg class="i"><use href="#i-save"/></svg>Descargar gratis</a><a class="btn" href="https://github.com/juancelularmotog-hash/McKay-System"><svg class="i"><use href="#i-git"/></svg>Ver en GitHub</a></div>
   </div>
 </section>
 
@@ -246,7 +370,7 @@ const repo="juancelularmotog-hash/McKay-System";
 const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-// Capturas: color y pantalla
+// Capturas de la cabecera: color y pantalla
 let tema="dedalo",pag="";
 const img=document.getElementById("shot");
 const nomT={dedalo:"Dédalo",oscuro:"Oscuro",claro:"Claro"},nomP={"":"Inicio","-diagnostico":"Diagnóstico"};
@@ -256,66 +380,58 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
   img.src=`capturas/colores-${tema}${pag}.webp`;
   img.alt=`${nomP[pag]} de McKay System con el color ${nomT[tema]}`;
 }));
+["dedalo","oscuro","claro"].forEach(t=>["","-diagnostico"].forEach(p=>{const i=new Image();i.src=`capturas/colores-${t}${p}.webp`}));
 
-// Secciones (las mismas del menú de la app). l = solo mira
+// Las 16 secciones, como en el menú de la app
 const grps=[
- ["Empezar",[
-  ["home","Inicio","Puntaje de salud, qué hacer primero, el estado del disco y la protección, y cómo anda la PC ahora mismo: procesador, memoria, internet y batería.",1],
-  ["bolt","Mantenimiento completo","Revisa Seguridad, Limpiar, Actualizar, Drivers, Reparar y Optimizar juntos, deja marcado solo lo recomendado y lo aplica en orden.",0],
-  ["help","¿Qué le pasa a mi PC?","Marcás el síntoma (anda lenta, no hay internet, no se escucha, se calienta, pantallazo azul...) y revisa solo eso, con los arreglos de lo más simple a lo más profundo.",0]]],
- ["Revisar",[
-  ["pulse","Diagnóstico","Hardware, discos con su salud, drivers, Windows, cuelgues y pantallazos, y seguridad. Termina con un puntaje, un informe para guardar y el historial.",1],
-  ["disk","Qué ocupa el disco","Separa lo que se puede borrar, lo tuyo, los juegos y Windows, disco por disco. Lo seguro se borra desde ahí y va a la papelera.",0],
-  ["gauge","Rendimiento","Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. También muestra la placa de video y lo que frena la PC.",1],
-  ["shield","Seguridad","Lo que Defender no te muestra: rastros de virus, programas de acceso remoto, cuentas y carpetas compartidas, escondites típicos y protecciones de Windows apagadas.",0],
-  ["wifi","Internet y red","Velocidad, estabilidad, señal y canal del Wi-Fi, y comparación de servidores DNS. Guarda cada medición para comparar.",0]]],
- ["Mantener",[
-  ["sync","Actualizar","Primero lo urgente: programas con fallas de seguridad o sin soporte. Después componentes que faltan y versiones nuevas con winget. Windows Update no se toca.",0],
-  ["broom","Limpiar","Temporales, cachés de navegadores y apps, drivers viejos y restos de programas. Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive tienen un candado.",0],
-  ["sliders","Optimizar","Programas y tareas que arrancan solos, actualizadores de fondo, apps preinstaladas, publicidad y funciones de IA. Cada ajuste se puede deshacer.",0],
-  ["box","Desinstalar a fondo","El desinstalador del programa y después sus restos, con apps de la Store, juegos de Steam y programas sin desinstalador. Lo que se quita va a un respaldo.",0]]],
- ["Reparar",[
-  ["wrench","Reparar Windows","Las herramientas oficiales en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. Marca solo lo que hace falta.",0],
-  ["chip","Drivers","Dispositivos con problemas, drivers de Windows Update y la página de soporte de tu equipo. Respalda todos tus drivers antes de instalar.",0],
-  ["undo","Historial de cambios","Todo lo que cambió McKay System, del más nuevo al más viejo, con su botón para volver atrás.",0],
-  ["doc","Ficha técnica","Una página para imprimir o mandar con todo el equipo: procesador, placa, cada memoria, discos con su salud y la batería. Ideal para vender o comprar una PC usada.",1]]]
+ ["Empezar",[["home","Inicio","Puntaje, qué hacer primero y cómo anda la PC ahora mismo."],["bolt","Mantenimiento completo","Revisa todo junto y aplica lo recomendado en orden."],["help","¿Qué le pasa a mi PC?","Marcás el síntoma y revisa solo eso."]]],
+ ["Revisar",[["pulse","Diagnóstico","Hardware, discos, drivers, Windows y seguridad, con informe."],["disk","Qué ocupa el disco","Lo que se puede borrar, lo tuyo, los juegos y Windows."],["gauge","Rendimiento","Velocidad del procesador, la memoria y el disco."],["shield","Seguridad","Lo que el antivirus no te muestra."],["wifi","Internet y red","Velocidad, Wi-Fi, estabilidad y DNS más rápido."]]],
+ ["Mantener",[["sync","Actualizar","Lo urgente primero: programas con fallas de seguridad."],["broom","Limpiar","Temporales, cachés y restos, con tus archivos bajo candado."],["sliders","Optimizar","Lo que arranca solo, publicidad y apps que sobran."],["box","Desinstalar a fondo","El programa y todos sus restos, con respaldo."]]],
+ ["Reparar",[["wrench","Reparar Windows","DISM, SFC y más, solo lo que hace falta."],["chip","Drivers","Dispositivos con problemas y drivers oficiales."],["undo","Historial de cambios","Todo lo que cambió, con su botón para volver atrás."],["doc","Ficha técnica","Todo el equipo en una página, ideal para vender o comprar."]]]
 ];
-document.getElementById("grps").innerHTML=grps.map(g=>`<div class="grp"><h3>${g[0]}</h3><div class="mods">${g[1].map(m=>`<article class="mod"><span class="ic">${ic(m[0])}</span><h4>${m[1]}</h4><p>${m[2]}</p><span class="t ${m[3]?"r":"c"}">${m[3]?"Solo mira":"Pregunta antes de cambiar"}</span></article>`).join("")}</div></div>`).join("");
+document.getElementById("grps").innerHTML=grps.map(g=>`<div class="grp rv"><h3>${g[0]}</h3><div class="mods">${g[1].map(m=>`<article class="mod"><span class="ic">${ic(m[0])}</span><div><h4>${m[1]}</h4><p>${m[2]}</p></div></article>`).join("")}</div></div>`).join("");
 
 const pts=[
- ["Pregunta antes de tocar","Cada cambio aparece en una lista con su explicación. Lo que podría ser tuyo viene desmarcado y nada se aplica hasta que lo confirmás."],
- ["Todo se puede deshacer","Historial de cambios junta lo que hizo la app y lo vuelve atrás: ajustes, actualizaciones, restos desinstalados y drivers respaldados."],
- ["Tus archivos con candado","Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive nunca se tocan. Lo que se borra va a la papelera o a un respaldo."],
- ["Permisos solo al aplicar","La app se abre sin permisos de administrador. Windows te los pide recién cuando aplicás un cambio que los necesita."],
- ["Versiones probadas y verificadas","Cada versión pasa pruebas automáticas en Windows antes de salir, se descarga con su huella SHA256 y desde Acerca de podés volver a la anterior."],
- ["Nada sale de tu PC","No hay cuentas, publicidad ni envío de datos. Informes, historial y registro de acciones quedan en tu carpeta de AppData."]
+ ["check","Pregunta antes de tocar","Cada cambio aparece en una lista con su explicación. Lo que podría ser tuyo viene desmarcado y nada se aplica hasta que lo confirmás."],
+ ["undo","Todo se puede deshacer","El Historial junta lo que hizo la app y lo vuelve atrás: ajustes, actualizaciones, restos desinstalados y drivers respaldados."],
+ ["lock","Tus archivos con candado","Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive nunca se tocan. Lo que se borra va a la papelera o a un respaldo."],
+ ["shield","Permisos solo al aplicar","La app se abre sin permisos de administrador. Windows te los pide recién cuando aplicás un cambio que los necesita."],
+ ["sync","Versiones probadas","Cada versión pasa pruebas automáticas en Windows antes de salir, se descarga verificada y desde la app podés volver a la anterior."],
+ ["wifi","Nada sale de tu PC","Sin cuentas, sin publicidad y sin envío de datos. Informes, historial y registro quedan en tu carpeta de AppData."]
 ];
-document.getElementById("pts").innerHTML=pts.map(p=>`<div class="pt"><h4>${ic("shield")}${p[0]}</h4><p>${p[1]}</p></div>`).join("");
+document.getElementById("pts").innerHTML=pts.map(p=>`<div class="pt rv"><h4>${ic(p[0])}${p[1]}</h4><p>${p[2]}</p></div>`).join("");
+
+const cmp=["Gratis de verdad, sin versión paga para \"arreglar\"","Sin publicidad ni programas de regalo","Te muestra cada cambio antes de hacerlo","Cada cambio se puede deshacer","Explica en castellano simple, sin alarmas","Nunca toca tus archivos personales","Código a la vista para revisarlo"];
+document.getElementById("cmpb").innerHTML=cmp.map(c=>`<tr><td>${esc(c)}</td><td class="us"><span class="y">✓ Sí</span></td><td><span class="n">No siempre</span></td></tr>`).join("");
 
 const qs=[
  ["¿Es seguro usarlo en mi compu?","Las secciones que revisan no cambian nada. Las que cambian algo usan las herramientas oficiales de Windows (winget, DISM, SFC), muestran antes la lista exacta y guardan un respaldo. Además, el código está a la vista en GitHub."],
+ ["¿Es gratis de verdad?","Sí. No hay versión paga, ni publicidad, ni programas extra. Tampoco te pide crear una cuenta."],
  ["¿Necesita permisos de administrador?","Para abrirla, no. Windows te los pide recién cuando aplicás algo que los necesita, como reparar Windows o cambiar un ajuste de seguridad."],
  ["¿Windows muestra un aviso al abrir el .bat del ZIP?","Puede pasar con archivos bajados de internet. Si aparece, tocá «Más información» y «Ejecutar de todas formas», o usá el comando de PowerShell, que no muestra ese aviso."],
  ["¿Necesito internet?","Para revisar la PC, no. Para actualizar programas, buscar drivers, medir la velocidad o bajar una versión nueva de la app, sí."],
- ["¿Funciona en Windows 10?","Sí, en Windows 10 y 11, en notebooks y PCs de escritorio de cualquier marca."],
- ["¿Puedo cambiar los colores?","Sí: Dédalo (el de fábrica), Oscuro y Claro, en Acerca de › Ajustes."],
+ ["¿Funciona en mi PC?","En Windows 10 y 11, en notebooks y PCs de escritorio de cualquier marca."],
  ["¿Se lo puedo pasar a un amigo?","Sí, mandale el link de esta página. Se usa gratis; lo que no se puede, sin autorización, es modificarlo ni repartir versiones cambiadas (Licencia Orión 1.0)."]
 ];
 document.getElementById("qs").innerHTML=qs.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join("");
 
 // Versión publicada y novedades, leídas de GitHub (así la página nunca queda atrasada)
 fetch(`https://api.github.com/repos/${repo}/releases/latest`).then(r=>r.ok?r.json():null).then(j=>{
-  if(!j||!j.tag_name)return;
-  document.querySelectorAll(".vActual").forEach(e=>e.textContent=`versión ${j.tag_name.replace(/^v/,"")}`);
+  if(!j||!j.tag_name)return;const v=j.tag_name.replace(/^v/,"");
+  document.querySelectorAll(".vActual").forEach(e=>e.textContent=`Versión ${v}`);
+  document.querySelectorAll(".vNum").forEach(e=>e.textContent=`· ${v}`);
 }).catch(()=>{});
 fetch(`https://raw.githubusercontent.com/${repo}/main/app/novedades.json`).then(r=>r.json()).then(lista=>{
-  lista=[].concat(lista).slice(0,5);
+  lista=[].concat(lista).slice(0,3);
   document.getElementById("nov").innerHTML=lista.map(v=>`<article class="ver"><h4>Versión ${esc(v.Version)}${v.Fecha?`<small>${esc(v.Fecha.split("-").reverse().join("/"))}</small>`:""}</h4><ul>${[].concat(v.Cambios).map(c=>`<li>${esc(c)}</li>`).join("")}</ul></article>`).join("");
 }).catch(()=>{document.getElementById("nov").innerHTML=`<p class="lead">No se pudieron cargar. <a href="https://github.com/${repo}/releases">Miralas en GitHub</a>.</p>`});
 
 const copiar=(btn,id,txt)=>btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(document.getElementById(id).textContent);btn.lastChild.textContent="Copiado"}catch(e){btn.lastChild.textContent="Seleccioná y copiá"}setTimeout(()=>btn.lastChild.textContent=txt,1800)});
-copiar(document.getElementById("cp"),"one","Copiar");
 copiar(document.getElementById("cp2"),"one2","Copiar comando");
+
+// Aparecer al bajar
+const io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}}),{threshold:.12}):null;
+document.querySelectorAll(".rv").forEach(el=>io?io.observe(el):el.classList.add("on"));
 }
 </script>
 </body>
