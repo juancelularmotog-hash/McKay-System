@@ -94,7 +94,7 @@ if ('licencia' -in $Ids) {
 Seccion 'Procesador'
 Fila 'Modelo' (Limpio $cpu.Name)
 Fila 'Núcleos e hilos' ("{0} núcleos / {1} hilos" -f $cpu.NumberOfCores, $cpu.NumberOfLogicalProcessors)
-if ($cpu.MaxClockSpeed) { Fila 'Velocidad base' ("{0:N2} GHz" -f ($cpu.MaxClockSpeed / 1000)) }
+if ($cpu.MaxClockSpeed) { Fila 'Velocidad (según Windows)' ("{0:N2} GHz" -f ($cpu.MaxClockSpeed / 1000)) }
 $cache = @(); if ($cpu.L2CacheSize) { $cache += "L2 {0:N1} MB" -f ($cpu.L2CacheSize / 1024) }; if ($cpu.L3CacheSize) { $cache += "L3 {0:N0} MB" -f ($cpu.L3CacheSize / 1024) }
 Fila 'Caché' ($cache -join ' · ')
 Fila 'Zócalo' (Limpio $cpu.SocketDesignation)
@@ -171,7 +171,7 @@ foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Sort-O
 $bt = @(Get-PnpDevice -Class Bluetooth -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match '(?i)adapter|radio|wireless|bluetooth' -and $_.FriendlyName -notmatch '(?i)enumerator|le |rfcomm|avrcp|service|protocol|device \(|transport' } | Select-Object -First 1)
 if ($bt.Count) { Fila 'Bluetooth' (Limpio $bt[0].FriendlyName) }
 foreach ($snd in @(Get-CimInstance Win32_SoundDevice -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '(?i)virtual|steam streaming|nvidia virtual|oculus|voicemeeter' } | Select-Object -First 3)) { Fila 'Sonido' (Limpio $snd.Name) }
-$cam = @(Get-PnpDevice -Class Camera, Image -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -notmatch '(?i)virtual|obs' } | Select-Object -First 2)
+$cam = @(Get-PnpDevice -Class Camera, Image -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -notmatch '(?i)virtual|obs' } | Sort-Object FriendlyName -Unique | Select-Object -First 2)
 foreach ($c in $cam) { Fila 'Cámara' (Limpio $c.FriendlyName) }
 
 $discosHtml = ''

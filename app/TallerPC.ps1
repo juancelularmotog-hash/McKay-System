@@ -135,7 +135,7 @@ $Menu = @(
     @{ K = 'Actualizar';    I = 'E895'; T = 'Actualizar' }
     @{ K = 'Limpiar';       I = 'E74D'; T = 'Limpiar' }
     @{ K = 'Optimizar';     I = 'E713'; T = 'Optimizar' }
-    @{ K = 'Desinstalar';   I = 'E738'; T = 'Desinstalar a fondo' }
+    @{ K = 'Desinstalar';   I = 'E7B8'; T = 'Desinstalar a fondo' }
     @{ G = 'Reparar' }
     @{ K = 'Reparar';       I = 'E90F'; T = 'Reparar Windows' }
     @{ K = 'Drivers';       I = 'EC7A'; T = 'Drivers' }
@@ -152,7 +152,7 @@ $ModInfo = @{
     Mantenimiento = @{ T = 'Mantenimiento completo'; S = 'Mantenimiento.ps1'; D = 'Analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar Windows y Optimizar juntos (3 a 5 minutos) y te deja marcado solo lo recomendado. Revisás la lista, tocás Aplicar y se hace todo en orden, con punto de restauración antes de actualizar.' }
     Asistente  = @{ T = '¿Qué le pasa a mi PC?'; S = 'Asistente.ps1'; D = 'Marcá lo que le pasa a la PC. El asistente hace solo los chequeos de ese problema, te explica lo que encontró y te propone arreglos, de lo más simple a lo más profundo.' }
     Red        = @{ T = 'Internet y red'; S = 'Red.ps1'; D = 'Mide la velocidad, la estabilidad y la señal del Wi-Fi, compara servidores DNS y revisa si tu canal está saturado. Tarda 1 a 2 minutos; no uses internet mientras mide. Guarda cada medición para comparar.' }
-    Ficha      = @{ T = 'Ficha técnica'; S = 'Ficha.ps1'; D = 'Una página para imprimir o mandar con todo el equipo: procesador, RAM, discos con su salud y horas de uso, batería con su historial de capacidad, licencia de Windows y el último puntaje. Ideal para vender o comprar una PC usada.' }
+    Ficha      = @{ T = 'Ficha técnica'; S = 'Ficha.ps1'; D = 'Una página para imprimir o mandar con todo el equipo: procesador, placa madre, cada memoria RAM (marca, modelo y ranura), placa de video, pantalla, red, discos (marca, modelo, salud, desgaste y horas de uso), batería con su historial, licencia de Windows y el último puntaje. Ideal para vender o comprar una PC usada.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'No hace análisis de virus (para eso está Windows Defender): revisa lo que Defender no te muestra. Las amenazas que encontró y los rastros que dejaron, programas de acceso remoto (AnyDesk, TeamViewer...) y cuentas de administrador que no son la tuya, carpetas compartidas y red, escondites típicos de virus (tareas, servicios, registro), navegador secuestrado, macros de Office y protecciones de Windows apagadas. Antes de cambiar algo guarda una copia.' }
     Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas y tareas programadas que arrancan solos, actualizadores que quedan corriendo de fondo, apps que siguen activas cerradas, apps que vienen con Windows y casi nadie usa, funciones de IA, Edge de fondo, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
@@ -168,7 +168,7 @@ $ModSub = @{
     Mantenimiento = 'Analiza todo, deja marcado lo recomendado y lo aplica en orden.'
     Asistente = 'Marcá qué le pasa y revisa solo eso.'
     Red = 'Velocidad, estabilidad, Wi-Fi y servidores DNS.'
-    Ficha = 'Todo el equipo en una página para imprimir o mandar.'
+    Ficha = 'Todo el hardware (RAM, placa, discos, video) en una página.'
     Rendimiento = 'Velocidad real del procesador, la memoria y el disco.'
     Seguridad = 'Rastros de virus, acceso remoto, red y protecciones de Windows.'
     Optimizar = 'Arranque, segundo plano, publicidad y privacidad. Todo se puede deshacer.'
@@ -772,9 +772,10 @@ $Xaml = @'
 
               <Border x:Name="bxAdmin" Background="{{WARNT}}" CornerRadius="10" Padding="14,10" Margin="0,14,0,0" Visibility="Collapsed">
                 <Grid>
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                  <TextBlock Style="{StaticResource Ico}" Text="&#xE7BA;" FontSize="15" Foreground="{{WARN}}" VerticalAlignment="Top" Margin="0,1,0,0"/>
-                  <TextBlock Grid.Column="1" Foreground="#5E3A00" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="Taller PC está abierto sin permisos de administrador: varias tareas no van a poder hacerse. Cerralo y abrilo de nuevo aceptando el permiso."/>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Ico}" Text="&#xE7BA;" FontSize="15" Foreground="{{WARN}}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Foreground="#5E3A00" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="Taller PC está abierto sin permisos de administrador: varias tareas no van a poder hacerse."/>
+                  <Button x:Name="btnReabrirAdmin" Grid.Column="2" Style="{StaticResource Btn}" Content="Abrir con permisos" Margin="12,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
               </Border>
 
@@ -919,7 +920,7 @@ $Xaml = @'
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border Width="34" Height="34" CornerRadius="9" Background="{{OKT}}" HorizontalAlignment="Left"><TextBlock Style="{StaticResource Ico}" Text="&#xEA18;" Foreground="{{OK}}" HorizontalAlignment="Center"/></Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Seguridad" FontWeight="SemiBold"/><TextBlock Text="Defender, firewall y más" FontSize="12" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Seguridad" FontWeight="SemiBold"/><TextBlock Text="Rastros de virus y acceso remoto" FontSize="12" Foreground="{{MUTE}}"/></StackPanel>
                     <TextBlock Grid.Column="2" Style="{StaticResource Ico}" Text="&#xE76C;" FontSize="11" Foreground="{{SOFT}}"/>
                   </Grid>
                 </Button>
@@ -1563,7 +1564,7 @@ function Update-Inicio {
     $txtDiagTit.Text = Get-TituloPuntaje $total
     $txtDiagDelta.Text = if ($hist.Count -gt 1) {
         $dif = $total - [int]$hist[1].Total
-        if ($dif -gt 0) { "$dif puntos más que el anterior" } elseif ($dif -lt 0) { "$(-$dif) puntos menos que el anterior" } else { 'Igual que el anterior' }
+        if ($dif -gt 0) { "$dif $(if ($dif -eq 1) { 'punto' } else { 'puntos' }) más que el anterior" } elseif ($dif -lt 0) { "$(-$dif) $(if ($dif -eq -1) { 'punto' } else { 'puntos' }) menos que el anterior" } else { 'Igual que el anterior' }
     } else { "Diagnóstico de $cuando" }
     $hb = @($hist | Select-Object -First 6)
     [array]::Reverse($hb)
@@ -1853,7 +1854,11 @@ function Complete-Modulo {
         return
     }
     if ($s.Error) {
-        Set-ModFin 'error' 'Algo salió mal' "Detalle: $($s.Error)"
+        if (-not (Test-Admin) -and "$($s.Error)" -match '(?i)requires elevation|requiere elevaci|access is denied|acceso denegado|administrator|administrador') {
+            Set-ModFin 'error' 'Esto necesita permisos de administrador' 'Taller PC está abierto sin permisos, y esta parte los necesita para funcionar. Andá a Inicio y tocá "Abrir con permisos" (Windows te va a preguntar si dejás que haga cambios: decí que sí).'
+        } else {
+            Set-ModFin 'error' 'Algo salió mal' "Detalle: $($s.Error)"
+        }
         Write-TallerLog $script:ModActual "ERROR: $($s.Error)"
         return
     }
@@ -2115,6 +2120,14 @@ $btnBuscarAct.Add_Click({
         } else { $txtAct.Text = "Tenés la última versión ($TallerVersion)." }
     } catch { $txtAct.Text = 'No se pudo consultar GitHub. ¿Hay conexión a internet?' }
 })
+function Restart-ConPermisos {
+    try {
+        Start-Process powershell.exe -Verb RunAs -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`""
+        $Win.Close()
+    } catch {}   # dijo que no: sigue abierta como está
+}
+$btnReabrirAdmin.Add_Click({ Restart-ConPermisos })
+
 function Start-Actualizacion {
     $cmd = "irm https://raw.githubusercontent.com/$TallerRepo/main/run.ps1 | iex"
     Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`""

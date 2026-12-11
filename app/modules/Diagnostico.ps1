@@ -900,7 +900,7 @@ if ($listaAv.Count) { Tabla ($listaAv | Select-Object Programa, Editor, Instalad
 Sub 'Programas instalados hace más de 5 años (verificar si se siguen usando)'
 $noTocar = 'Visual C\+\+|\.NET|Microsoft Edge|Windows SDK|Update for|Intel|Realtek|NVIDIA|AMD|Driver|Controlador|Chipset|Synaptics|ELAN|Bluetooth|Dell (Power|QuickSet|SupportAssist)'
 $viejosP = @($progsInfo | Where-Object { $_._Fecha -and $_._Fecha -lt (Get-Date).AddYears(-5) -and $_._Nombre -notmatch $noTocar } | Sort-Object _Fecha)
-if ($viejosP.Count) { Tabla ($viejosP | Select-Object -First 30 Programa, Versión, Editor, Instalado); Hallazgo 'Programas antiguos' 'MEJORA' "$($viejosP.Count) programa(s) instalados hace más de 5 años." -Accion 'Revisar si se siguen usando.' -Modulo 'Limpiar' }
+if ($viejosP.Count) { Tabla ($viejosP | Select-Object -First 30 Programa, Versión, Editor, Instalado); Hallazgo 'Programas antiguos' 'MEJORA' "$($viejosP.Count) programa(s) instalados hace más de 5 años." -Accion 'Revisar si se siguen usando.' -Modulo 'Desinstalar' }
 else { Out-R 'Ninguno.' }
 
 Sub 'Los 10 programas que más espacio ocupan'
