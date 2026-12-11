@@ -4,7 +4,7 @@
     ------------------------------
     Analizar: prueba de velocidad (procesador, memoria y disco) comparada con
               valores típicos y con tus mediciones anteriores, y revisa lo que
-              frena la PC: plan de energía, TRIM, discos para optimizar, RAM sin
+              frena la PC y los datos de la placa de video: plan de energía, TRIM, discos para optimizar, RAM sin
               perfil XMP/DOCP, temperatura y días sin reiniciar.
     Ejecutar: aplica los ajustes marcados (plan de energía, TRIM, optimizar discos).
 #>
@@ -119,6 +119,44 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'info:disco' -Grupo 'Prueba de velocidad' -Titulo "Disco $env:SystemDrive ($tipoDisco)" -Detalle ("Lectura {0} MB/s, escritura {1} MB/s. Referencia: {2}.{3}" -f $disco.Lectura, $disco.Escritura, $ref, (Comparar $disco.Lectura $prev.DiscoLectura)) -Tamano "$($disco.Lectura) MB/s" -Marcado $false
         if ($fisico.MediaType -eq 'HDD') { Add-Item -Id 'info:hdd' -Grupo 'Qué conviene mejorar' -Titulo 'Windows está en un disco rígido (HDD)' -Detalle 'Es lo que más frena una PC hoy. Pasar a un SSD la hace varias veces más rápida al arrancar y abrir programas.' -Marcado $false }
     } elseif (Test-Admin) { Log '   No se pudo medir el disco (winsat no respondió).' 'Yellow' }
+
+    # Placa de video: modelo, memoria, driver y si es integrada o dedicada (solo datos, no es una prueba)
+    $claseVideo = 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}'
+    $regVideo = @(Get-ChildItem $claseVideo -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^\d{4}$' } | ForEach-Object { Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue })
+    $placas = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name -and $_.Name -notmatch '(?i)Basic Display|Remote Display|Virtual|Parsec|Mirage|DameWare|Citrix|Meta Virtual' })
+    $nPlaca = 0
+    foreach ($v in $placas) {
+        $nPlaca++
+        $nom = "$($v.Name)".Trim()
+        # Memoria de video: AdapterRAM se corta en 4 GB; el registro del driver tiene el valor real
+        $vram = 0
+        $r = $regVideo | Where-Object { "$($_.DriverDesc)" -eq $nom } | Select-Object -First 1
+        if ($r) {
+            $q = $r.'HardwareInformation.qwMemorySize'
+            if ($q -is [byte[]] -and $q.Length -ge 8) { $vram = [BitConverter]::ToUInt64($q, 0) } elseif ($q) { $vram = [double]$q }
+            if (-not $vram) {
+                $m = $r.'HardwareInformation.MemorySize'
+                if ($m -is [byte[]] -and $m.Length -ge 4) { $vram = [BitConverter]::ToUInt32($m, 0) } elseif ($m) { $vram = [double]$m }
+            }
+        }
+        if (-not $vram -and $v.AdapterRAM -gt 0) { $vram = [double]$v.AdapterRAM }
+        $dedicada = $nom -match '(?i)NVIDIA|GeForce|Quadro|RTX|GTX|Radeon\s*(RX|Pro|R[579]|HD\s*[5-8]\d{3}M?)|Arc\s*A\d|FirePro'
+        if ($nom -match '(?i)Radeon\(TM\)\s*Graphics|Radeon\s*Vega|Intel.*(UHD|HD|Iris)') { $dedicada = $false }
+        $tipo = if ($dedicada) { 'Dedicada' } else { 'Integrada (usa parte de la RAM)' }
+        $memTxt = if ($vram -ge 1GB) { "$(Format-Tamano $vram) de memoria de video" } elseif ($vram -gt 0) { "$(Format-Tamano $vram) reservados" } else { '' }
+        $fDrv = $null; try { $fDrv = [datetime]$v.DriverDate } catch {}
+        $drvTxt = "Driver $($v.DriverVersion)$(if ($fDrv) { ' del ' + $fDrv.ToString('dd/MM/yyyy') })"
+        $res = if ($v.CurrentHorizontalResolution) { "Pantalla a $($v.CurrentHorizontalResolution)×$($v.CurrentVerticalResolution)$(if ($v.CurrentRefreshRate) { " · $($v.CurrentRefreshRate) Hz" })" } else { '' }
+        $viejo = $fDrv -and $fDrv -lt (Get-Date).AddYears(-1)
+        $partes = @($tipo, $memTxt, $drvTxt, $res) | Where-Object { $_ }
+        $det = ($partes -join ' · ') + '.'
+        if ($viejo) { $det += ' El driver tiene más de un año: en Drivers podés buscar uno más nuevo, sobre todo si jugás o editás video.' }
+        Log ("   Placa de video: {0} ({1})" -f $nom, $tipo)
+        Add-Item -Id "info:gpu$nPlaca" -Grupo 'Placa de video' -Titulo $nom -Detalle $det -Tamano $(if ($vram -ge 1GB) { Format-Tamano $vram } else { '' }) -Url $(if ($viejo) { 'taller:Drivers' } else { '' }) -Marcado $false
+    }
+    if ($placas.Count -gt 1 -and @($placas | Where-Object { "$($_.Name)" -match '(?i)NVIDIA|GeForce|Radeon\s*(RX|Pro)|Arc\s*A\d' }).Count) {
+        Add-Item -Id 'info:gpudos' -Grupo 'Placa de video' -Titulo 'Tiene dos placas de video' -Detalle 'Windows usa la integrada para ahorrar batería y la dedicada para juegos y programas pesados. Si un juego anda lento, en Configuración > Pantalla > Gráficos podés elegir que use la de alto rendimiento.' -Url 'ms-settings:display-advancedgraphics' -Marcado $false
+    }
 
     Paso 'Revisando lo que puede frenar la PC' $pasos
     $plan = ((& powercfg.exe /getactivescheme) -join ' ')

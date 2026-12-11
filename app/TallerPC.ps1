@@ -1720,7 +1720,7 @@ function Get-TituloPuntaje { param([int]$v)
 # Qué revisa cada módulo (chips de la pantalla de inicio del módulo) y cuánto tarda
 $ModRevisa = @{
     Mantenimiento = @(@('EA18', 'Seguridad'), @('E74D', 'Limpieza'), @('E895', 'Actualizaciones'), @('EC7A', 'Drivers'), @('E90F', 'Reparar Windows'), @('E713', 'Ajustes de Optimizar'))
-    Rendimiento   = @(@('E770', 'Procesador'), @('E770', 'Memoria RAM'), @('EDA2', 'Disco'), @('E7E8', 'Plan de energía'), @('E946', 'Qué conviene mejorar'))
+    Rendimiento   = @(@('E770', 'Procesador'), @('E770', 'Memoria RAM'), @('EDA2', 'Disco'), @('E7F4', 'Placa de video'), @('E7E8', 'Plan de energía'), @('E946', 'Qué conviene mejorar'))
     Seguridad     = @(@('E7BA', 'Rastros de virus'), @('E77B', 'Acceso remoto y cuentas'), @('E701', 'Red y carpetas compartidas'), @('E72E', 'Escondites de virus'), @('E774', 'Navegador y Office'), @('EA18', 'Protecciones de Windows'))
     Red           = @(@('EC4A', 'Velocidad'), @('E701', 'Estabilidad (ping)'), @('E701', 'Señal y canal del Wi-Fi'), @('E774', 'DNS más rápido'))
     Actualizar    = @(@('E895', 'Programas desactualizados'), @('EA18', 'Con fallas de seguridad'), @('E7BA', 'Sin soporte'), @('E7B8', 'Componentes que faltan'), @('EA18', 'Lista de virus de Defender'))
@@ -1766,6 +1766,7 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
         if ($g -match '^drivers') { return @((Glifo 'EC7A'), $Tonos.Azul) }
         return @((Glifo 'E81C'), $Tonos.Gris)
     }
+    if ($g -eq 'placa de video') { return @((Glifo 'E7F4'), $Tonos.Azul) }
     if ($Clave -eq 'Espacio') {
         if ($g -match 'elegí|elegi|rápido|rapido') { return @((Glifo 'EDA2'), $Tonos.Azul) }
         if ($g -match 'sobra') { return @((Glifo 'E74D'), $Tonos.Verde) }
