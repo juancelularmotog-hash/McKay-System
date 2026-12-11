@@ -39,8 +39,10 @@ foreach ($cs in 'Escaner', 'BuscaRestos') {
 $EsAdmin = Test-Admin
 
 # Ocultos: los necesita Windows u otros programas. Solo se ven con "Mostrar también los ocultos".
-$Ocultar = '(?i)driver|controlador|chipset|redistributable|visual c\+\+|\.net (runtime|framework|desktop)|microsoft \.net|asp\.net|webview2|directx|microsoft edge|windows (sdk|software development|app runtime|desktop runtime)|vcredist|msxml|realtek|synaptics|\belan\b|intel\(r\) (management|serial io|rapid)|amd (chipset|ryzen master)|nvidia (graphics|physx|hd audio|frameview|usbc)'
-$OcultarEditor = '(?i)^(intel|intel corporation|realtek|realtek semiconductor corp\.?|nvidia corporation|advanced micro devices, inc\.|synaptics|elan microelectronics)$'
+$Ocultar = '(?i)driver|controlador|chipset|redistributable|visual c\+\+|\.net (runtime|framework|desktop)|microsoft \.net|asp\.net|webview2|directx|microsoft edge|windows (sdk|software development|app runtime|desktop runtime)|vcredist|msxml|realtek|synaptics|\belan\b|intel\(r\) (management|serial io|rapid)|amd (chipset|ryzen master)|nvidia (graphics|physx|hd audio|frameview|usbc)|wireless lan|bluetooth|wi-?fi|\bwlan\b|qualcomm|killer (performance|network|wireless)|quickset|touchpad|precision touch|vulkan run ?time|compatibility fix database|audio driver|smart sound|management engine|thunderbolt|firmware'
+$OcultarEditor = '(?i)^(intel|intel corporation|realtek|realtek semiconductor corp\.?|nvidia corporation|advanced micro devices, inc\.|synaptics|elan microelectronics|qualcomm.*|rivet networks|killer networking|conexant.*|waves audio.*|dolby laboratories.*|lunarg, inc\.)$'
+# Fabricantes de hardware: un ejecutable suyo en una carpeta "sin desinstalador" suele ser parte de un driver
+$EmpresaHardware = '(?i)\b(intel|realtek|nvidia|advanced micro devices|amd|qualcomm|synaptics|elan|dell|hewlett|hp inc|lenovo|asus|asustek|acer|micro-star|msi|conexant|waves|dolby|rivet|killer|broadcom|mediatek|alps|cirrus|tobii)\b'
 # Nunca se ofrece: Taller PC mismo
 $Nunca = '(?i)^taller pc'
 # Apps de la Store que nunca se ofrecen: la Store, el instalador de apps (lo usa Actualizar), Seguridad de
@@ -237,6 +239,11 @@ function Get-SinDesinstalador { param($Registrados)
     if ($null -eq $script:CacheTareas) { $script:CacheTareas = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notlike '\Microsoft\*' }) }
     foreach ($sv in $script:CacheServicios) { $e = (Split-Comando "$($sv.PathName)")[0]; if ($e -match '^[A-Za-z]:\\') { $usados.Add($e) } }
     foreach ($t in $script:CacheTareas) { foreach ($a in @($t.Actions)) { $e = [Environment]::ExpandEnvironmentVariables("$($a.Execute)").Trim('"'); if ($e -match '^[A-Za-z]:\\') { $usados.Add($e) } } }
+    foreach ($k in $ClavesArranque) {
+        $props = Get-ItemProperty $k -ErrorAction SilentlyContinue
+        if ($props) { foreach ($v in $props.PSObject.Properties) { if ($v.Name -notlike 'PS*') { $e = (Split-Comando "$($v.Value)")[0]; if ($e -match '^[A-Za-z]:\\') { $usados.Add($e) } } } }
+    }
+    foreach ($c in $CarpetasArranque) { foreach ($l in @(Get-ChildItem -LiteralPath $c -Filter *.lnk -ErrorAction SilentlyContinue)) { $e = Get-DestinoLnk $l.FullName; if ($e -match '^[A-Za-z]:\\') { $usados.Add($e) } } }
     $infos = @($Registrados | ForEach-Object { $i = New-Object TallerPC.ProgInfo; $i.Nombre = "$($_.Nombre)"; $i.Editor = "$($_.Editor)"; $i })
     $res = New-Object System.Collections.Generic.List[object]
 
@@ -278,6 +285,9 @@ function Get-SinDesinstalador { param($Registrados)
         if (@($res | Where-Object { $_.Ubicacion -ieq $lugarRuta }).Count) { return }
         # Ejecutable principal: el de nombre más parecido, castigando desinstaladores y reportes de errores (SortListExecutables)
         $principal = $exes | Sort-Object { [TallerPC.BuscaRestos]::Distancia($_.Name.ToLowerInvariant(), $nombre.ToLowerInvariant(), 3) + $(if ($_.Name -match '(?i)^uninstall(er)?\.exe$|unins00') { 20 } elseif ($_.Name -match '(?i)report|crash') { 10 } elseif ($_.Name -match '(?i)uninsta') { 4 } elseif ($_.Name -match '(?i)unins') { 2 } else { 0 }) } | Select-Object -First 1
+        # Seguridad: si el ejecutable es de un fabricante de hardware, es parte de un driver o utilidad del equipo
+        $empresa = ''; try { $empresa = "$([Diagnostics.FileVersionInfo]::GetVersionInfo($principal.FullName).CompanyName)" } catch {}
+        if ($empresa -match $EmpresaHardware) { return }
         $m = [TallerPC.Escaner]::Medir($lugarRuta, 200000)
         $res.Add([pscustomobject]@{ Nombre = $nombre; Editor = $editor; Version = ''; Ubicacion = $lugarRuta; Icono = $principal.FullName; TamanoKB = $m.Tam / 1KB
             Fecha = $lugar.CreationTime; Clave = "dir:$lugarRuta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $false })

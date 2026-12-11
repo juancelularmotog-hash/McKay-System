@@ -2041,7 +2041,7 @@ function Show-Modulo { param([string]$Clave)
 
 # Recalcula el resumen, el texto del botón y el pie cada vez que cambia una casilla
 function Update-Seleccion {
-    $eleg = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' })
+    $eleg = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and ($script:VerOcultos -or -not $_.Oculto) })
     $marc = @($eleg | Where-Object { $_.Marcado })
     $n = $marc.Count
     $bytes = 0.0
@@ -2314,8 +2314,9 @@ $btnModEmpezar.Add_Click({ Start-Modulo 'Analizar' })
 $btnModOtra.Add_Click({ Start-Modulo 'Analizar' })
 $btnModInicio.Add_Click({ Go-To 'Inicio' })
 $btnModDiag.Add_Click({ Go-To 'Diag' })
-$btnModTodos.Add_Click({ foreach ($i in $script:ModItems) { if ($i.VerCheck -eq 'Visible') { $i.Marcado = $true } }; Update-Seleccion })
-$btnModNinguno.Add_Click({ foreach ($i in $script:ModItems) { $i.Marcado = $false }; Update-Seleccion })
+$script:EnLote = $false
+$btnModTodos.Add_Click({ $script:EnLote = $true; foreach ($i in $script:ModItems) { if ($i.VerCheck -eq 'Visible') { $i.Marcado = $true } }; $script:EnLote = $false; Update-Seleccion })
+$btnModNinguno.Add_Click({ $script:EnLote = $true; foreach ($i in $script:ModItems) { $i.Marcado = $false }; $script:EnLote = $false; Update-Seleccion })
 $btnModLog.Add_Click({
     if ($txtModLog.Visibility -eq 'Visible') { $txtModLog.Visibility = 'Collapsed'; $txtModLogBtn.Text = 'Ver detalle técnico' }
     else { $txtModLog.Visibility = 'Visible'; $txtModLogBtn.Text = 'Ocultar detalle técnico'; $txtModLog.ScrollToEnd() }
@@ -2339,6 +2340,10 @@ $btnModAplicar.Add_Click({
 $btnModReiniciar.Add_Click({
     Show-Dialogo -Titulo '¿Reiniciar la PC ahora?' -Texto 'Guardá lo que tengas abierto antes: se cierra todo.' -Si 'Reiniciar' -No 'Ahora no' -Icono 'E7E8' -Tono 'Ambar' -AlAceptar { Write-TallerLog 'App' 'Reinicio pedido por el usuario'; Restart-Computer -Force }
 })
+# Las casillas también se pueden cambiar sin clic (teclado, lectores de pantalla): el resumen se actualiza igual
+$cambioCasilla = [System.Windows.RoutedEventHandler]{ param($s, $e) if ($e.OriginalSource -is [System.Windows.Controls.CheckBox] -and -not $script:EnLote) { Update-Seleccion } }
+$lstMod.AddHandler([System.Windows.Controls.Primitives.ToggleButton]::CheckedEvent, $cambioCasilla)
+$lstMod.AddHandler([System.Windows.Controls.Primitives.ToggleButton]::UncheckedEvent, $cambioCasilla)
 $lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
     param($s, $e)
     $src = $e.OriginalSource
@@ -2361,7 +2366,7 @@ foreach ($b in $btnTipoTodos, $btnTipoProg, $btnTipoStore) { $b.Add_Click({ para
 $btnVerOcultos.Add_Click({
     if ($script:VerOcultos) {
         # Al esconderlos, se desmarcan: que no quede nada elegido que no se ve
-        foreach ($i in $script:ModItems) { if ($i.Oculto) { $i.Marcado = $false } }
+        $script:EnLote = $true; foreach ($i in $script:ModItems) { if ($i.Oculto) { $i.Marcado = $false } }; $script:EnLote = $false
         $script:VerOcultos = $false; Update-FiltroOrden; Update-Seleccion; return
     }
     Show-Dialogo -Titulo '¿Mostrar los ocultos?' -Texto 'Son partes que Windows no muestra porque las usan otros programas o el propio Windows: componentes internos, drivers, Visual C++, .NET y paneles del hardware. Si quitás uno que hace falta, puede dejar de andar otro programa, el sonido, la pantalla o el touchpad. Aparecen marcados como OCULTO y sus restos vienen sin marcar.' -Si 'Mostrarlos' -No 'Cancelar' -Icono 'E7BA' -Tono 'Ambar' -AlAceptar { $script:VerOcultos = $true; Update-FiltroOrden }
