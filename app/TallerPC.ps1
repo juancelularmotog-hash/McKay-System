@@ -1312,14 +1312,14 @@ $Xaml = @'
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
                       <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource TarjetaSintoma}" Margin="0,0,8,8" ToolTip="{Binding Detalle}">
-                        <Grid>
+                        <Grid VerticalAlignment="Center" Margin="6,0,0,0">
                           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                          <Border Width="34" Height="34" CornerRadius="9" Background="{Binding Fondo}" VerticalAlignment="Top">
-                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="16" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
+                          <Border Width="44" Height="44" CornerRadius="12" Background="{Binding Fondo}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="20" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
                           </Border>
-                          <StackPanel Grid.Column="1" Margin="11,0,22,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="13.5" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="32" Margin="0,2,0,0"/>
+                          <StackPanel Grid.Column="1" Margin="14,0,24,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                           </StackPanel>
                         </Grid>
                       </ToggleButton>
