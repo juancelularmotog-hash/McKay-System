@@ -163,6 +163,10 @@ function Get-Veredicto { param([string]$Ruta)
             return @('sobra', 'Sobra', $x.Motivo)
         }
     }
+    if ($r -match '(?i)^[a-z]:\\(dell|hp|lenovo|asus|acer|msi|toshiba|samsung)\\') {
+        if ($r -match '(?i)retaildemo') { return @('sobra', 'Sobra', 'Videos y fotos del modo demostración que usan las PC de exhibición en los negocios. En tu PC no sirven.') }
+        return @('tuyo', 'Revisalo vos', 'Drivers y programas que bajó la herramienta del fabricante. Si ya están instalados, suelen sobrar.')
+    }
     if ($r -match '(?i)^[a-z]:\\(windows\.old|\$windows\.~bt|\$windows\.~ws|esd)(\\|$)') { return @('sobra', 'Sobra', 'Restos de una actualización grande de Windows. Se borran desde Limpiar.') }
     if ((Test-Adentro $r "$win\Temp") -or (Test-Adentro $r "$win\SoftwareDistribution\Download") -or $r -match '(?i)\\appdata\\local\\temp(\\|$)') { return @('sobra', 'Sobra', 'Archivos temporales. Se borran desde Limpiar.') }
     if (Test-Adentro $r $win) { return @('notocar', 'No tocar', 'Es parte de Windows.') }
@@ -200,7 +204,9 @@ foreach ($obj in $objetivos) {
     $notocar = New-Object System.Collections.Generic.List[object]
     function Add-Lista { param($Lista, [string]$Titulo, [string]$Detalle, [double]$Bytes, [string]$Url)
         if ($Url -and $mostradas.Contains($Url.TrimEnd('\'))) { return }
-        if ($Url) { [void]$mostradas.Add($Url.TrimEnd('\')) }
+        if ($Url) { foreach ($m in $mostradas) { if ($m -match '^[A-Za-z]:\\' -and $Url.StartsWith($m + '\', [StringComparison]::OrdinalIgnoreCase)) { return } } }
+        # una carpeta tuya entera (ej. Descargas) no tapa lo que tiene adentro
+        if ($Url -and -not ($personales -contains $Url.TrimEnd('\'))) { [void]$mostradas.Add($Url.TrimEnd('\')) }
         $Lista.Add([pscustomobject]@{ T = $Titulo; D = $Detalle; B = $Bytes; U = $Url })
     }
 
@@ -280,14 +286,14 @@ foreach ($obj in $objetivos) {
         switch ($v[0]) {
             'sobra'   { Add-Lista $sobra (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta }
             'tuyo'    { Add-Lista $tuyo (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta }
-            'notocar' { Add-Lista $notocar (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta }
+            'notocar' { if (-not (Test-Adentro $a.Ruta $win)) { Add-Lista $notocar (Split-Path $a.Ruta -Leaf) $det $a.Tam $a.Ruta } }
         }
     }
 
     # --- No tocar ---
     foreach ($a in @($e.Grandes | Select-Object -First 30)) {
         $v = Get-Veredicto $a.Ruta
-        if ($v[0] -eq 'notocar') { Add-Lista $notocar (Split-Path $a.Ruta -Leaf) "$($v[2]) · $(Split-Path $a.Ruta -Parent)" $a.Tam $a.Ruta }
+        if ($v[0] -eq 'notocar' -and -not (Test-Adentro $a.Ruta $win)) { Add-Lista $notocar (Split-Path $a.Ruta -Leaf) "$($v[2]) · $(Split-Path $a.Ruta -Parent)" $a.Tam $a.Ruta }
     }
     if ($raiz -eq $env:SystemDrive) {
         $tw = Tam $win
