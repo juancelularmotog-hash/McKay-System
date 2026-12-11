@@ -301,14 +301,16 @@ if ($Modo -eq 'Analizar') {
     foreach ($a in @(Get-AccesosRotos)) {
         Add-Item -Id "lnk:$($a.Ruta)" -Grupo 'Restos de programas' -Titulo "Acceso directo roto en el menú Inicio: $($a.Nombre)" -Detalle ("{0}Apunta a un programa que ya no existe: {1}" -f $(if ($a.Todos) { 'En el menú Inicio de todos los usuarios. ' } else { '' }), $a.Destino) -Marcado $true
     }
+    # Programas que figuran como instalados pero ya no están (mismo criterio que Bulk Crap Uninstaller:
+    # desinstalador inexistente, o producto MSI que Windows Installer ya no conoce)
+    $esAdmin = Test-Admin
     foreach ($k in $ClavesUninst) {
         foreach ($e in @(Get-ChildItem $k -ErrorAction SilentlyContinue)) {
             $p = Get-ItemProperty $e.PSPath -ErrorAction SilentlyContinue
-            if (-not $p.DisplayName -or -not $p.UninstallString -or $p.SystemComponent -eq 1 -or "$($p.UninstallString)" -match '(?i)msiexec') { continue }
-            $exe = RutaExe $p.UninstallString
-            if ((EsRutaCompleta $exe) -and -not (Test-Path -LiteralPath $exe)) {
-                Add-Item -Id "uninst:$($e.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::', '')" -Grupo 'Restos de programas' -Titulo "En la lista de instalados pero ya borrado: $($p.DisplayName)" -Detalle 'Su desinstalador ya no existe. Solo se quita de la lista.' -Marcado $true
-            }
+            if (-not $p.DisplayName -or -not $p.UninstallString -or $p.SystemComponent -eq 1) { continue }
+            if (-not (Test-EntradaRota ([pscustomobject]@{ Desinstalar = "$($p.UninstallString)" }))) { continue }
+            $nec = ($k -like 'HKLM:*') -and -not $esAdmin
+            Add-Item -Id "uninst:$($e.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::', '')" -Grupo 'Restos de programas' -Titulo "En la lista de instalados pero ya borrado: $($p.DisplayName)" -Detalle ("Su desinstalador ya no existe. Solo se quita de la lista (queda copia .reg).{0}" -f $(if ($nec) { ' Necesita abrir Taller PC con permisos de administrador.' } else { '' })) -Marcado (-not $nec)
         }
     }
 

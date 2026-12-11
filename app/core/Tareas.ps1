@@ -282,22 +282,69 @@ function Split-Comando { param([string]$Comando)
     return @($c, '')
 }
 
-# Desinstala con el desinstalador del propio programa. Los MSI se hacen solos;
-# el resto abre su ventana y la persona sigue los pasos. Devuelve $true si quedó desinstalado.
+# Cómo se va a desinstalar un programa (mismas reglas que Bulk Crap Uninstaller):
+#   msi        : instalador de Windows, en silencio (necesita permisos si es para todos los usuarios)
+#   msi-ventana: instalador de Windows sin permisos: muestra su ventana para poder pedirlos
+#   silencioso : el programa declara su propio comando silencioso (QuietUninstallString)
+#   inno       : desinstalador Inno Setup (unins000.exe), que acepta /VERYSILENT
+#   ventana    : cualquier otro (NSIS, InstallShield...): se abre su ventana y se siguen sus pasos
+#   store      : app de la Microsoft Store
+function Get-FormaDesinstalar { param($P)
+    if ($P.EsStore) { return 'store' }
+    $u = "$($P.Desinstalar)"
+    if ($u -match '(?i)msiexec' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
+        if ((Test-Admin) -or "$($P.Clave)" -like 'HKEY_CURRENT_USER*') { return 'msi' } else { return 'msi-ventana' }
+    }
+    if ($P.Silencioso) { return 'silencioso' }
+    $exe = (Split-Comando $u)[0]
+    try { if ([IO.Path]::GetFileNameWithoutExtension($exe) -match '^(?i)unins\d{3}$' -and (Test-Path -LiteralPath $exe)) { return 'inno' } } catch {}
+    return 'ventana'
+}
+
+# ¿Figura como instalado pero ya no está? (CheckIsValid de BCU)
+#   - MSI: Windows Installer ya no conoce el producto
+#   - otro: la ruta del desinstalador es completa y el archivo no existe
+function Test-EntradaRota { param($P)
+    $u = "$($P.Desinstalar)"
+    if (-not $u) { return $false }
+    if ($u -match '(?i)msiexec' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
+        $guid = $matches[1]
+        try {
+            if (-not $script:InstaladorMsi) { $script:InstaladorMsi = New-Object -ComObject WindowsInstaller.Installer }
+            return ([int]$script:InstaladorMsi.ProductState($guid) -eq -1)
+        } catch { return $false }
+    }
+    $exe = (Split-Comando $u)[0] -replace '^\\\?\?\\', ''
+    if ($exe -notmatch '^[A-Za-z]:\\') { return $false }
+    return -not (Test-Path -LiteralPath $exe)
+}
+
+# Desinstala con el desinstalador del propio programa. Devuelve $true si quedó desinstalado.
 function Uninstall-Programa { param($Programa)
     $ruta = "Registry::$($Programa.Clave)"
     $u = $Programa.Desinstalar
-    if ($u -match '(?i)msiexec' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
+    $forma = Get-FormaDesinstalar $Programa
+    if ($forma -eq 'msi' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
         Log '   Desinstalando en silencio (instalador de Windows)...'
-        $code = Invoke-Externo 'msiexec.exe' "/x $($matches[1]) /qn /norestart" -Silencioso
+        $code = Invoke-Externo 'msiexec.exe' "/x $($matches[1]) /qn REBOOT=ReallySuppress /norestart" -Silencioso
         if ($code -in 3010, 1641) { $script:PideReinicio = $true }
         Start-Sleep -Seconds 2
         return -not (Test-Path $ruta)
     }
-    $cmd = if ($Programa.Silencioso) { $Programa.Silencioso } else { $u }
-    $exe, $argumentos = Split-Comando $cmd
+    if ($forma -eq 'msi-ventana' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
+        $exe = "$env:windir\System32\msiexec.exe"; $argumentos = "/x $($matches[1]) REBOOT=ReallySuppress"
+        Log '   Se abre el instalador de Windows: confirmá y aceptá el permiso que pide.' 'Yellow'
+    } elseif ($forma -eq 'silencioso') {
+        $exe, $argumentos = Split-Comando $Programa.Silencioso
+        Log '   Desinstalando en silencio (comando del propio programa)...'
+    } elseif ($forma -eq 'inno') {
+        $exe = (Split-Comando $u)[0]; $argumentos = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+        Log '   Desinstalando en silencio (Inno Setup)...'
+    } else {
+        $exe, $argumentos = Split-Comando $u
+        Log '   Se abre el desinstalador del programa: seguí sus pasos en esa ventana.' 'Yellow'
+    }
     if (-not (Test-Path -LiteralPath $exe)) { Log "   No se encontró el desinstalador: $exe" 'Yellow'; return $false }
-    if (-not $Programa.Silencioso) { Log '   Se abre el desinstalador del programa: seguí sus pasos en esa ventana.' 'Yellow' }
     $inicio = Get-Date
     try {
         $proc = if ($argumentos) { Start-Process -FilePath $exe -ArgumentList $argumentos -PassThru } else { Start-Process -FilePath $exe -PassThru }
@@ -307,7 +354,7 @@ function Uninstall-Programa { param($Programa)
     # Muchos desinstaladores se copian a Temp y siguen desde ahí: esperar a que terminen (máximo 15 minutos)
     $limite = $inicio.AddMinutes(15)
     while ((Test-Path $ruta) -and (Get-Date) -lt $limite -and -not ($Sync -and $Sync.Cancelado)) {
-        $vivos = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)^(au_|un_a|un_|unins|uninst|_iu|setup)' -or $_.Path -eq $exe } | Where-Object { try { $_.StartTime -ge $inicio.AddSeconds(-2) } catch { $false } })
+        $vivos = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)^(au_|un_a|un_|unins|uninst|_iu|setup|msiexec)' -or $_.Path -eq $exe } | Where-Object { try { $_.StartTime -ge $inicio.AddSeconds(-2) } catch { $false } })
         if (-not $vivos.Count) { break }
         Start-Sleep -Seconds 2
     }

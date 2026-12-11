@@ -1281,11 +1281,18 @@ $Xaml = @'
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid x:Name="bxModFiltro" Margin="14,8,14,6" Visibility="Collapsed">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Grid MaxWidth="320" HorizontalAlignment="Left" Width="320">
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <Grid Width="300" HorizontalAlignment="Left" Margin="0,0,12,0">
                     <TextBox x:Name="txtModFiltro" Height="32" Padding="30,6,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
                     <TextBlock Style="{StaticResource Ico}" Text="&#xE721;" FontSize="13" Foreground="{{MUTE}}" Margin="10,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
                     <TextBlock x:Name="txtModFiltroPh" Text="Buscar un programa" Foreground="{{SOFT}}" FontSize="13" Margin="31,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                   </Grid>
+                  <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,0,0" HorizontalAlignment="Left">
+                    <TextBlock Text="Mostrar:" Style="{StaticResource Mute}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Button x:Name="btnTipoTodos" Style="{StaticResource BtnLink}" Content="Todos" Tag="todos"/>
+                    <Button x:Name="btnTipoProg" Style="{StaticResource BtnLink}" Content="Programas" Tag="prog"/>
+                    <Button x:Name="btnTipoStore" Style="{StaticResource BtnLink}" Content="Apps de la Store" Tag="app"/>
+                  </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Ordenar:" Style="{StaticResource Mute}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <Button x:Name="btnOrdAz" Style="{StaticResource BtnLink}" Content="A-Z" Tag="az"/>
@@ -1557,7 +1564,7 @@ function Get-IconoPrograma { param([string]$Ruta)
     $img = $null
     try {
         if ($r -match '^[A-Za-z]:\\' -and (Test-Path -LiteralPath $r -PathType Leaf)) {
-            if ($r -match '(?i)\.ico$') {
+            if ($r -match '(?i)\.(ico|png)$') {
                 $img = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($r)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
             } elseif ($r -match '(?i)\.(exe|dll)$') {
                 $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($r)
@@ -1573,15 +1580,21 @@ function Get-IconoPrograma { param([string]$Ruta)
 }
 
 # Buscador y orden de la lista (por ahora en Desinstalar a fondo)
-$script:Orden = 'az'; $script:FiltroQ = ''
+$script:Orden = 'az'; $script:FiltroQ = ''; $script:Tipo = 'todos'
 $script:ModTablero = $false; $script:ModTiles = $false
 function Update-FiltroOrden {
     $v = $lstMod.Items
     $q = "$($txtModFiltro.Text)".Trim()
     $txtModFiltroPh.Visibility = if ($q) { 'Collapsed' } else { 'Visible' }
-    if ($q) {
-        $script:FiltroQ = (Get-SinAcentos $q).ToLower()
-        $v.Filter = [Predicate[object]]{ param($o) try { "$($o.Busca)".Contains($script:FiltroQ) } catch { $true } }
+    $script:FiltroQ = if ($q) { (Get-SinAcentos $q).ToLower() } else { '' }
+    if ($q -or $script:Tipo -ne 'todos') {
+        $v.Filter = [Predicate[object]]{ param($o)
+            try {
+                if ($script:Tipo -eq 'app' -and -not "$($o.Id)".StartsWith('app:')) { return $false }
+                if ($script:Tipo -eq 'prog' -and -not "$($o.Id)".StartsWith('prog:')) { return $false }
+                return (-not $script:FiltroQ) -or "$($o.Busca)".Contains($script:FiltroQ)
+            } catch { return $true }
+        }
     } else { $v.Filter = $null }
     $v.SortDescriptions.Clear(); $v.GroupDescriptions.Clear()
     switch ($script:Orden) {
@@ -1591,6 +1604,7 @@ function Update-FiltroOrden {
         default { $v.GroupDescriptions.Add((New-Object System.Windows.Data.PropertyGroupDescription 'Grupo')) }
     }
     foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.FontWeight = if ("$($b.Tag)" -eq $script:Orden) { [System.Windows.FontWeights]::Bold } else { [System.Windows.FontWeights]::Normal } }
+    foreach ($b in $btnTipoTodos, $btnTipoProg, $btnTipoStore) { $b.FontWeight = if ("$($b.Tag)" -eq $script:Tipo) { [System.Windows.FontWeights]::Bold } else { [System.Windows.FontWeights]::Normal } }
 }
 
 # Barra de progreso hecha con dos columnas proporcionales (lleno / vacío)
@@ -1681,6 +1695,12 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
         if ($g -match 'sin cambios') { return @((Glifo 'E823'), $Tonos.Ambar) }
         if ($g -match 'archivos más grandes|archivos mas grandes') { return @((Glifo 'E8A5'), $Tonos.Violeta) }
         return @((Glifo 'E8B7'), $Tonos.Azul)
+    }
+    if ($Clave -eq 'Desinstalar') {
+        if ($g -match 'restos seguros') { return @((Glifo 'E74D'), $Tonos.Verde) }
+        if ($g -match 'revisalos') { return @((Glifo 'E77B'), $Tonos.Ambar) }
+        if ($g -match 'cómo funciona|como funciona') { return @((Glifo 'E946'), $Tonos.Gris) }
+        return @((Glifo 'E7B8'), $Tonos.Azul)
     }
     if ($Clave -eq 'Seguridad') {
         if ($g -match 'amenaza|rastro|escondite') { return @((Glifo 'E7BA'), $Tonos.Rojo) }
@@ -2227,7 +2247,7 @@ function Complete-Modulo {
         if ($conFiltro) {
             # Texto de búsqueda sin acentos, calculado una sola vez por programa
             foreach ($it in $script:ModItems) { $it.Busca = (Get-SinAcentos "$($it.Titulo) $($it.Detalle)").ToLower() }
-            $script:Orden = 'az'; $txtModFiltro.Text = ''; Update-FiltroOrden
+            $script:Orden = 'az'; $script:Tipo = 'todos'; $txtModFiltro.Text = ''; Update-FiltroOrden
         }
         $script:ModFase = "$($s.Fase)"
         $txtModAnalizar.Text = if ($s.Fase -eq 'Elegir') { 'Empezar de nuevo' } else { 'Analizar de nuevo' }
@@ -2330,6 +2350,7 @@ $Win.Add_PreviewKeyDown({
 # Buscador y orden
 $txtModFiltro.Add_TextChanged({ Update-FiltroOrden })
 foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.Add_Click({ param($s) $script:Orden = "$($s.Tag)"; Update-FiltroOrden }) }
+foreach ($b in $btnTipoTodos, $btnTipoProg, $btnTipoStore) { $b.Add_Click({ param($s) $script:Tipo = "$($s.Tag)"; Update-FiltroOrden }) }
 # Tarjetas del asistente: al tocar una, se actualiza el resumen
 $cambioTarjeta = [System.Windows.RoutedEventHandler]{ Update-Seleccion }
 $lstTiles.AddHandler([System.Windows.Controls.Primitives.ToggleButton]::CheckedEvent, $cambioTarjeta)

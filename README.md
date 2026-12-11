@@ -32,7 +32,7 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 | Seguridad | Disponible | No hace análisis de virus (eso es Windows Defender): revisa lo que Defender no muestra. Amenazas que encontró y sus rastros; programas de acceso remoto (AnyDesk, TeamViewer...), Asistencia y escritorio remoto, cuentas de administrador extra; carpetas compartidas, SMBv1, Wi-Fi privado, DNS cambiado, reglas de firewall raras; tareas, servicios e inicio sospechosos, cambios de registro típicos de virus; navegador secuestrado, macros de Office, proxy, hosts, exclusiones y extensiones; protecciones de Windows (programas no deseados, ransomware, LSA, integridad de memoria, parches). Guarda copia antes de cambiar. |
 | Qué ocupa el disco | Disponible | Elegís discos y te dice qué hacer con lo que pesa, en palabras simples: arriba un resumen ("podés liberar X sin perder nada"), después "Sobra" (restos de programas que ya no tenés, temporales, instaladores que quedaron), "Revisalo vos" (videos, descargas, grabaciones, copias), "Juegos" y "No tocar" (Windows lo necesita). Al final, el detalle técnico. Solo mira: no borra nada (lo que sobra se borra desde Limpiar). |
 | Optimizar | Disponible | Lo que demora el arranque según Windows, programas de inicio, tareas programadas que arrancan solas (y las de datos de uso de Windows), actualizadores de fondo a manual, apps que siguen activas cerradas, apps preinstaladas, funciones de IA (Copilot, Recall, Paint, Bloc de notas), Edge de fondo, publicidad, privacidad básica y efectos visuales. Todo se puede deshacer; después de reiniciar muestra el antes y después. |
-| Desinstalar a fondo | Disponible | Desinstalador del programa y después sus restos (carpetas y registro), revisados antes. Los restos van a una carpeta de respaldo, no se borran directo. |
+| Desinstalar a fondo | Disponible | Programas y apps de la Microsoft Store. Cierra el programa si está abierto, usa su desinstalador (en silencio cuando se puede) y después busca sus restos con el puntaje de confianza de [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller): carpetas, registro, arranque, tareas, servicios y accesos directos. Todo va a una carpeta de respaldo, no se borra directo. |
 
 **Ayuda**
 
@@ -73,6 +73,7 @@ app/
   core/Avisos.ps1           notificaciones al terminar tareas largas
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
   core/Escaner.cs           recorre el disco rápido para Qué ocupa el disco
+  core/BuscaRestos.cs       busca restos de un programa con puntaje de confianza (adaptado de Bulk Crap Uninstaller, Apache 2.0)
   core/Desinstalar.ps1      desinstalador (Configuración > Aplicaciones > Taller PC)
   core/Restos.ps1           detecta carpetas de programas que ya desinstalaste (Limpiar y Qué ocupa el disco)
 ```

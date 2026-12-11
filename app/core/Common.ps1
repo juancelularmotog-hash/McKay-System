@@ -3,7 +3,7 @@
     TALLER PC - funciones compartidas por la app y los módulos
 #>
 
-$TallerVersion = '1.13.3'
+$TallerVersion = '1.14.0'
 $TallerRepo    = 'juancelularmotog-hash/taller-pc'
 $TallerWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
 # Modo portátil (pendrive): si la carpeta app tiene portable.txt, los datos van al pendrive, una carpeta por PC
