@@ -15,6 +15,7 @@ param([switch]$SinElevar, [switch]$Lanzado, [switch]$Prueba, [switch]$PedirPermi
 $AppDir = $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Avisos.ps1')
+. (Join-Path $AppDir 'ui\Temas.ps1')
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
@@ -31,25 +32,25 @@ function Show-Splash {
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="McKay System" Width="460" Height="300"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="False" FontFamily="Segoe UI Variable Text, Segoe UI">
-  <Border Margin="20" CornerRadius="16" Background="#FFFFFF" BorderBrush="#E2E6EC" BorderThickness="1">
+  <Border Margin="20" CornerRadius="16" Background="$($Pal.SRF)" BorderBrush="$($Pal.LINE)" BorderThickness="1">
     <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Direction="270" Opacity="0.18"/></Border.Effect>
     <Grid>
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
         <Image x:Name="imgSplash" Width="76" Height="76" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
-        <TextBlock Text="McKay System" FontSize="25" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#13161B" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-        <TextBlock Text="Diagnóstico y mantenimiento de Windows" FontSize="12.5" Foreground="#5B6370" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+        <TextBlock Text="McKay System" FontSize="25" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="$($Pal.INK)" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+        <TextBlock Text="Diagnóstico y mantenimiento de Windows" FontSize="12.5" Foreground="$($Pal.MUTE)" HorizontalAlignment="Center" Margin="0,3,0,0"/>
       </StackPanel>
       <StackPanel Grid.Row="1" Margin="40,0,40,24">
         <Grid Height="4">
-          <Border CornerRadius="2" Background="#E8EBF0"/>
+          <Border CornerRadius="2" Background="$($Pal.TRACK)"/>
           <Border x:Name="bdSplashBar" CornerRadius="2" HorizontalAlignment="Left" Width="20">
             <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#245BE8" Offset="0"/><GradientStop Color="#4FE0FF" Offset="1"/></LinearGradientBrush></Border.Background>
           </Border>
         </Grid>
         <Grid Margin="0,9,0,0">
-          <TextBlock x:Name="txtSplashPaso" Text="Abriendo..." FontSize="11.5" Foreground="#5B6370"/>
-          <TextBlock Text="Versión $McKayVersion" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right"/>
+          <TextBlock x:Name="txtSplashPaso" Text="Abriendo..." FontSize="11.5" Foreground="$($Pal.MUTE)"/>
+          <TextBlock Text="Versión $McKayVersion" FontSize="11" Foreground="$($Pal.SOFT)" HorizontalAlignment="Right"/>
         </Grid>
       </StackPanel>
     </Grid>
@@ -146,20 +147,14 @@ function Show-Error { param([string]$Texto)
     [System.Windows.MessageBox]::Show($Texto, 'McKay System', 'OK', 'Error') | Out-Null
 }
 
-# --- Colores (diseño claro) ------------------------------------------------
-$Pal = @{
-    BG = '#EDF0F4'; SUR = '#F7F8FA'; SRF = '#FFFFFF'; INK = '#13161B'; MUTE = '#5B6370'; SOFT = '#8B93A0'
-    LINE = '#E2E6EC'; LINE2 = '#EDF0F4'; HOV = '#E6E9EE'
-    ACC = '#1D5BD6'; ACCH = '#1A50BD'; ACCT = '#EBF2FE'; ACCB = '#C7D8F8'
-    OK = '#0B7A55'; OKT = '#E3F4EC'; WARN = '#9A5700'; WARNT = '#FDF0DC'; BAD = '#B4291F'; BADT = '#FCE8E6'; GRAYT = '#EEF0F3'
-}
+# --- Colores: los define ui\Temas.ps1 según el tema elegido en Ajustes ----------
 # Colores de los íconos de las listas. La regla de toda la app:
 #   verde = bien o hecho · ámbar = revisar · rojo = problema · pizarra/gris = información
 #   el azul queda solo para botones, links y lo seleccionado (nunca para decir si algo está bien o mal)
 # Azul y Violeta quedaron como nombres viejos: hoy son el tono "información" (pizarra), sin violeta.
 $Tonos = @{
-    Azul  = @('#41506A', '#ECEFF4'); Verde = @('#0C8A6A', '#E1F3EE'); Violeta = @('#41506A', '#ECEFF4')
-    Gris  = @('#5B6370', '#EEF0F3'); Rojo = @($Pal.BAD, $Pal.BADT); Ambar = @($Pal.WARN, $Pal.WARNT)
+    Azul  = @($Pal.INFO, $Pal.INFOT); Verde = @($Pal.VERDE, $Pal.VERDET); Violeta = @($Pal.INFO, $Pal.INFOT)
+    Gris  = @($Pal.MUTE, $Pal.GRAYT); Rojo = @($Pal.BAD, $Pal.BADT); Ambar = @($Pal.WARN, $Pal.WARNT)
 }
 # Puntaje: 70 o más bien (verde), 50 a 69 regular (ámbar), menos de 50 mal (rojo). Igual que el informe.
 function ColorValorApp { param([int]$v) if ($v -ge 70) { $Pal.OK } elseif ($v -ge 50) { $Pal.WARN } else { $Pal.BAD } }
@@ -307,7 +302,7 @@ namespace McKay {
 }
 
 # --- Menú lateral en XAML ---------------------------------------------------
-$tplNav = '<RadioButton x:Name="nav@K" Tag="@K" Style="{StaticResource Nav}" GroupName="nav"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ico@K" Style="{StaticResource Ico}" Text="&#x@I;" FontSize="15" Foreground="{{MUTE}}"/><TextBlock Grid.Column="1" Text="@T" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/><Border x:Name="bdgB@K" Grid.Column="2" Background="#E4E8EE" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Visibility="Collapsed"><TextBlock x:Name="bdg@K" FontSize="11" FontWeight="SemiBold" Foreground="{{MUTE}}"/></Border></Grid></RadioButton>'
+$tplNav = '<RadioButton x:Name="nav@K" Tag="@K" Style="{StaticResource Nav}" GroupName="nav"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ico@K" Style="{StaticResource Ico}" Text="&#x@I;" FontSize="15" Foreground="{{MUTE}}"/><TextBlock Grid.Column="1" Text="@T" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/><Border x:Name="bdgB@K" Grid.Column="2" Background="{{CHIP}}" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Visibility="Collapsed"><TextBlock x:Name="bdg@K" FontSize="11" FontWeight="SemiBold" Foreground="{{MUTE}}"/></Border></Grid></RadioButton>'
 $navXaml = foreach ($m in $Menu) {
     if ($m.G) { '<TextBlock Text="' + $m.G + '" Foreground="{{MUTE}}" FontSize="11.5" FontWeight="SemiBold" Margin="10,7,0,2"/>'; continue }
     $tplNav.Replace('@K', $m.K).Replace('@I', $m.I).Replace('@T', $m.T)
@@ -357,7 +352,7 @@ $Xaml = @'
           <ControlTemplate TargetType="ContentControl">
             <Grid>
               <Border CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0">
-                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="1" Direction="270" Opacity="0.08" Color="#101828"/></Border.Effect>
+                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="1" Direction="270" Opacity="0.08" Color="{{SHD}}"/></Border.Effect>
               </Border>
               <Border CornerRadius="12" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="{TemplateBinding Padding}">
                 <ContentPresenter/>
@@ -372,7 +367,7 @@ $Xaml = @'
     <Style x:Key="Btn" TargetType="Button">
       <Setter Property="Background" Value="{{SRF}}"/>
       <Setter Property="Foreground" Value="{{INK}}"/>
-      <Setter Property="BorderBrush" Value="#D6DBE2"/>
+      <Setter Property="BorderBrush" Value="{{BORD}}"/>
       <Setter Property="FontSize" Value="13.5"/>
       <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Height" Value="34"/>
@@ -386,8 +381,8 @@ $Xaml = @'
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_bd" Property="Background" Value="#F3F5F8"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="t_bd" Property="Background" Value="#E9EDF2"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_bd" Property="Background" Value="{{BTNH}}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="t_bd" Property="Background" Value="{{TRACK}}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="t_bd" Property="Opacity" Value="0.5"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -416,7 +411,7 @@ $Xaml = @'
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_bd" Property="Background" Value="{{ACCH}}"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="t_bd" Property="Background" Value="#17459F"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="t_bd" Property="Background" Value="{{ACCP}}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="t_bd" Property="Opacity" Value="0.45"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -469,10 +464,10 @@ $Xaml = @'
           <ControlTemplate TargetType="Button">
             <Grid>
               <Border CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0">
-                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="1" Direction="270" Opacity="0.08" Color="#101828"/></Border.Effect>
+                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="1" Direction="270" Opacity="0.08" Color="{{SHD}}"/></Border.Effect>
               </Border>
               <Border x:Name="t_tlsh" CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0" Visibility="Hidden">
-                <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.13" Color="#101828"/></Border.Effect>
+                <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.13" Color="{{SHD}}"/></Border.Effect>
               </Border>
               <Border x:Name="t_bd" CornerRadius="12" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="14,12">
                 <ContentPresenter HorizontalAlignment="Stretch"/>
@@ -497,8 +492,8 @@ $Xaml = @'
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_bd" Property="Background" Value="#E1E5EB"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="t_bd" Property="Background" Value="#D5DAE1"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_bd" Property="Background" Value="{{NAVH}}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="t_bd" Property="Background" Value="{{NAVP}}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -526,7 +521,7 @@ $Xaml = @'
 
     <!-- Menú lateral -->
     <Style x:Key="Nav" TargetType="RadioButton">
-      <Setter Property="Foreground" Value="#2C323B"/>
+      <Setter Property="Foreground" Value="{{INK2}}"/>
       <Setter Property="FontSize" Value="13.5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -535,7 +530,7 @@ $Xaml = @'
           <ControlTemplate TargetType="RadioButton">
             <Grid Margin="0,0,0,1">
               <Border x:Name="t_sh" CornerRadius="7" Background="{{SRF}}" Visibility="Collapsed">
-                <Border.Effect><DropShadowEffect BlurRadius="6" ShadowDepth="1" Direction="270" Opacity="0.10" Color="#101828"/></Border.Effect>
+                <Border.Effect><DropShadowEffect BlurRadius="6" ShadowDepth="1" Direction="270" Opacity="0.10" Color="{{SHD}}"/></Border.Effect>
               </Border>
               <Border x:Name="t_bd" Background="Transparent" CornerRadius="7" Height="27" Padding="10,0">
                 <ContentPresenter VerticalAlignment="Center"/>
@@ -565,7 +560,7 @@ $Xaml = @'
           <ControlTemplate TargetType="CheckBox">
             <StackPanel Orientation="Horizontal" Background="Transparent">
               <Grid Width="18" Height="18" VerticalAlignment="Center">
-                <Border x:Name="t_box" CornerRadius="5" Background="{{SRF}}" BorderBrush="#A5ADB9" BorderThickness="1"/>
+                <Border x:Name="t_box" CornerRadius="5" Background="{{SRF}}" BorderBrush="{{CHK}}" BorderThickness="1"/>
                 <Path x:Name="t_mark" Data="M4.2,9.2 L7.5,12.3 L13.8,5.6" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
               </Grid>
               <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
@@ -593,7 +588,7 @@ $Xaml = @'
           <ControlTemplate TargetType="RadioButton">
             <StackPanel Orientation="Horizontal" Background="Transparent">
               <Grid Width="18" Height="18" VerticalAlignment="Center">
-                <Ellipse x:Name="t_ring" Fill="{{SRF}}" Stroke="#A5ADB9" StrokeThickness="1"/>
+                <Ellipse x:Name="t_ring" Fill="{{SRF}}" Stroke="{{CHK}}" StrokeThickness="1"/>
                 <Ellipse x:Name="t_dot" Width="8" Height="8" Fill="#FFFFFF" Visibility="Collapsed"/>
               </Grid>
               <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
@@ -615,7 +610,7 @@ $Xaml = @'
     <Style TargetType="ProgressBar">
       <Setter Property="Height" Value="6"/>
       <Setter Property="Foreground" Value="{{ACC}}"/>
-      <Setter Property="Background" Value="#E9EDF2"/>
+      <Setter Property="Background" Value="{{TRACK}}"/>
       <Setter Property="Maximum" Value="100"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -641,9 +636,9 @@ $Xaml = @'
                 <Thumb>
                   <Thumb.Template>
                     <ControlTemplate TargetType="Thumb">
-                      <Border x:Name="t_th" Background="#C3CAD4" CornerRadius="3"/>
+                      <Border x:Name="t_th" Background="{{THUMB}}" CornerRadius="3"/>
                       <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_th" Property="Background" Value="#9EA7B3"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_th" Property="Background" Value="{{THUMBH}}"/></Trigger>
                       </ControlTemplate.Triggers>
                     </ControlTemplate>
                   </Thumb.Template>
@@ -667,7 +662,7 @@ $Xaml = @'
                     <Thumb>
                       <Thumb.Template>
                         <ControlTemplate TargetType="Thumb">
-                          <Border Background="#C3CAD4" CornerRadius="3"/>
+                          <Border Background="{{THUMB}}" CornerRadius="3"/>
                         </ControlTemplate>
                       </Thumb.Template>
                     </Thumb>
@@ -698,7 +693,7 @@ $Xaml = @'
                     <ContentPresenter/>
                   </Border>
                   <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_row" Property="Background" Value="#F4F6F9"/></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_row" Property="Background" Value="{{ROWH}}"/></Trigger>
                     <Trigger Property="IsSelected" Value="True">
                       <Setter TargetName="t_row" Property="Background" Value="{{ACCT}}"/>
                       <Setter TargetName="t_row" Property="BorderBrush" Value="{{ACCB}}"/>
@@ -741,7 +736,7 @@ $Xaml = @'
           <ControlTemplate TargetType="ToggleButton">
             <Grid>
               <Border x:Name="t_tsh" CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0" Visibility="Hidden">
-                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270" Opacity="0.12" Color="#101828"/></Border.Effect>
+                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270" Opacity="0.12" Color="{{SHD}}"/></Border.Effect>
               </Border>
               <Border x:Name="t_tb" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="12,10">
                 <Grid>
@@ -792,7 +787,7 @@ $Xaml = @'
       </Border>
       <Popup x:Name="popBuscar" Grid.Column="1" PlacementTarget="{Binding ElementName=txtBuscar}" Placement="Bottom" VerticalOffset="10" HorizontalOffset="-34" StaysOpen="False" AllowsTransparency="True">
         <Border Width="420" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="10" Padding="0,6" Margin="0,0,12,12">
-          <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.14" Color="#101828"/></Border.Effect>
+          <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.14" Color="{{SHD}}"/></Border.Effect>
           <ListBox x:Name="lstBuscar" Style="{StaticResource Lista}" MaxHeight="320">
             <ListBox.ItemTemplate>
               <DataTemplate>
@@ -831,13 +826,13 @@ $Xaml = @'
           <Button x:Name="btnEquipo" Style="{StaticResource Plano}" Margin="2,2,2,6" ToolTip="Ver la ficha técnica de esta PC">
             <Grid>
               <Border CornerRadius="10" Background="{{SRF}}" Margin="1,2,1,0">
-                <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="1" Direction="270" Opacity="0.08" Color="#101828"/></Border.Effect>
+                <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="1" Direction="270" Opacity="0.08" Color="{{SHD}}"/></Border.Effect>
               </Border>
               <Border CornerRadius="10" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="10,8">
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Border Width="32" Height="32" CornerRadius="8" Background="#ECEFF4" HorizontalAlignment="Left">
-                    <TextBlock x:Name="txtPcIco" Style="{StaticResource Ico}" Text="&#xE770;" FontSize="16" Foreground="#41506A" HorizontalAlignment="Center"/>
+                  <Border Width="32" Height="32" CornerRadius="8" Background="{{INFOT}}" HorizontalAlignment="Left">
+                    <TextBlock x:Name="txtPcIco" Style="{StaticResource Ico}" Text="&#xE770;" FontSize="16" Foreground="{{INFO}}" HorizontalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="txtPcNombre" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -923,7 +918,7 @@ $Xaml = @'
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                       <Grid Width="84" Height="84">
-                        <Ellipse Stroke="#E8EBF0" StrokeThickness="7"/>
+                        <Ellipse Stroke="{{TRACK}}" StrokeThickness="7"/>
                         <Path x:Name="arcInicio" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         <TextBlock x:Name="txtScore" FontSize="23" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Grid>
@@ -938,7 +933,7 @@ $Xaml = @'
                               <Grid.ColumnDefinitions><ColumnDefinition Width="86"/><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/></Grid.ColumnDefinitions>
                               <TextBlock Text="{Binding Nombre}" FontSize="12.5" Foreground="{{MUTE}}"/>
                               <Grid Grid.Column="1" Height="5" VerticalAlignment="Center">
-                                <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                                <Border Background="{{TRACK}}" CornerRadius="2.5"/>
                                 <Grid>
                                   <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Lleno}"/><ColumnDefinition Width="{Binding Vacio}"/></Grid.ColumnDefinitions>
                                   <Border Background="{Binding Color}" CornerRadius="2.5"/>
@@ -965,7 +960,7 @@ $Xaml = @'
                           </StackPanel>
                           <TextBlock x:Name="txtVivoCpu" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                             <Grid Height="5" Margin="0,7,0,0">
-                              <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                              <Border Background="{{TRACK}}" CornerRadius="2.5"/>
                               <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoCpuA" Width="0*"/><ColumnDefinition x:Name="cVivoCpuB" Width="100*"/></Grid.ColumnDefinitions>
                                 <Border x:Name="bdVivoCpu" Background="{{OK}}" CornerRadius="2.5"/>
@@ -981,7 +976,7 @@ $Xaml = @'
                           </StackPanel>
                           <TextBlock x:Name="txtVivoRam" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                             <Grid Height="5" Margin="0,7,0,0">
-                              <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                              <Border Background="{{TRACK}}" CornerRadius="2.5"/>
                               <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoRamA" Width="0*"/><ColumnDefinition x:Name="cVivoRamB" Width="100*"/></Grid.ColumnDefinitions>
                                 <Border x:Name="bdVivoRam" Background="{{OK}}" CornerRadius="2.5"/>
@@ -1099,10 +1094,10 @@ $Xaml = @'
                         <TextBlock Text=" libres" Style="{StaticResource Mute}" FontSize="13" VerticalAlignment="Bottom" Margin="4,0,0,5"/>
                       </StackPanel>
                       <Grid Height="7" Margin="0,10,0,0">
-                        <Border Background="#E8EBF0" CornerRadius="3.5"/>
+                        <Border Background="{{TRACK}}" CornerRadius="3.5"/>
                         <Grid>
                           <Grid.ColumnDefinitions><ColumnDefinition x:Name="cDiscoA" Width="0*"/><ColumnDefinition x:Name="cDiscoB" Width="100*"/></Grid.ColumnDefinitions>
-                          <Border Background="#BCC4CF" CornerRadius="3.5"/>
+                          <Border Background="{{BAR2}}" CornerRadius="3.5"/>
                         </Grid>
                       </Grid>
                       <TextBlock x:Name="txtDiscoSalud" FontSize="12" Foreground="{{MUTE}}" Margin="0,9,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
@@ -1181,7 +1176,7 @@ $Xaml = @'
                   <TextBlock Text="Diagnosticando tu PC" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
                   <TextBlock x:Name="txtPaso" Style="{StaticResource Mute}" Margin="0,3,0,0" Text="Preparando..."/>
                   <Grid Height="6" Margin="0,14,0,0">
-                    <Border Background="#E9EDF2" CornerRadius="3"/>
+                    <Border Background="{{TRACK}}" CornerRadius="3"/>
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition x:Name="cDiagA" Width="0*"/><ColumnDefinition x:Name="cDiagB" Width="100*"/></Grid.ColumnDefinitions>
                       <Border Background="{{ACC}}" CornerRadius="3"/>
@@ -1233,7 +1228,7 @@ $Xaml = @'
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                       <Grid Width="92" Height="92">
-                        <Ellipse Stroke="#E8EBF0" StrokeThickness="7"/>
+                        <Ellipse Stroke="{{TRACK}}" StrokeThickness="7"/>
                         <Path x:Name="arcDiag" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         <TextBlock x:Name="txtDiagScore" FontSize="26" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Grid>
@@ -1273,7 +1268,7 @@ $Xaml = @'
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
                               <TextBlock Text="{Binding Nombre}" FontSize="13" Foreground="{{MUTE}}"/>
                               <Grid Height="5" Margin="0,6,0,0">
-                                <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                                <Border Background="{{TRACK}}" CornerRadius="2.5"/>
                                 <Grid>
                                   <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Lleno}"/><ColumnDefinition Width="{Binding Vacio}"/></Grid.ColumnDefinitions>
                                   <Border Background="{Binding Color}" CornerRadius="2.5"/>
@@ -1422,7 +1417,7 @@ $Xaml = @'
                       <Button x:Name="btnModCancelar" Style="{StaticResource Btn}" Content="Cancelar" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
                     <Grid Height="6" Margin="0,16,0,0">
-                      <Border Background="#E9EDF2" CornerRadius="3"/>
+                      <Border Background="{{TRACK}}" CornerRadius="3"/>
                       <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition x:Name="cModA" Width="0*"/><ColumnDefinition x:Name="cModB" Width="100*"/></Grid.ColumnDefinitions>
                         <Border Background="{{ACC}}" CornerRadius="3"/>
@@ -1490,19 +1485,19 @@ $Xaml = @'
                   <WrapPanel x:Name="wpEspDiscos" Margin="0,0,0,8" Visibility="Collapsed"/>
                   <StackPanel x:Name="spEspBarras"/>
                   <WrapPanel Margin="0,6,0,0">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#0C8A6A" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Se puede borrar" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#D98A1C" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Tuyo" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#8A96AD" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Juegos" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#4A5568" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Windows y programas" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#C3CAD5" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Otros" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
-                    <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Stroke="#C3CAD5" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Libre" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="{{ES1}}" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Se puede borrar" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="{{ES2}}" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Tuyo" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="{{ES3}}" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Juegos" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="{{ES4}}" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Windows y programas" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="{{ES5}}" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Otros" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
+                    <StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Stroke="{{ES5}}" StrokeThickness="1" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Libre" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
                   </WrapPanel>
                   <UniformGrid Columns="4" Margin="0,10,-8,0">
                     <Button x:Name="btnEspSobra" Style="{StaticResource Plano}" Tag="sobra" Margin="0,0,8,0">
                       <Border x:Name="bdEspSobra" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
                         <StackPanel>
                           <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="8" Height="8" Fill="#0C8A6A" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Ellipse Width="8" Height="8" Fill="{{ES1}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="Se puede borrar" FontSize="12" Foreground="{{MUTE}}"/>
                           </StackPanel>
                           <TextBlock x:Name="txtEspSobra" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
@@ -1514,7 +1509,7 @@ $Xaml = @'
                       <Border x:Name="bdEspTuyo" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
                         <StackPanel>
                           <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="8" Height="8" Fill="#D98A1C" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Ellipse Width="8" Height="8" Fill="{{ES2}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="Revisalo vos" FontSize="12" Foreground="{{MUTE}}"/>
                           </StackPanel>
                           <TextBlock x:Name="txtEspTuyo" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
@@ -1526,7 +1521,7 @@ $Xaml = @'
                       <Border x:Name="bdEspJuegos" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
                         <StackPanel>
                           <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="8" Height="8" Fill="#8A96AD" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Ellipse Width="8" Height="8" Fill="{{ES3}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="Juegos" FontSize="12" Foreground="{{MUTE}}"/>
                           </StackPanel>
                           <TextBlock x:Name="txtEspJuegos" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
@@ -1538,7 +1533,7 @@ $Xaml = @'
                       <Border x:Name="bdEspWindows" CornerRadius="10" Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="12,8">
                         <StackPanel>
                           <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="8" Height="8" Fill="#4A5568" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Ellipse Width="8" Height="8" Fill="{{ES4}}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="Windows y programas" FontSize="12" Foreground="{{MUTE}}"/>
                           </StackPanel>
                           <TextBlock x:Name="txtEspWindows" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,1,0,0"/>
@@ -1553,7 +1548,7 @@ $Xaml = @'
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <Grid Width="300" HorizontalAlignment="Left" Margin="0,0,12,0">
-                    <TextBox x:Name="txtModFiltro" Height="32" Padding="30,6,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
+                    <TextBox x:Name="txtModFiltro" Foreground="{{INK}}" CaretBrush="{{INK}}" Height="32" Padding="30,6,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
                     <TextBlock Style="{StaticResource Ico}" Text="&#xE721;" FontSize="13" Foreground="{{MUTE}}" Margin="10,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
                     <TextBlock x:Name="txtModFiltroPh" Text="Buscar un programa" Foreground="{{SOFT}}" FontSize="13" Margin="31,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                   </Grid>
@@ -1652,7 +1647,7 @@ $Xaml = @'
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource Ico}" Text="&#xE72E;" FontSize="14" Foreground="{{ACC}}" VerticalAlignment="Top" Margin="0,1,0,0"/>
-                    <TextBlock x:Name="txtDetNota" Grid.Column="1" FontSize="12.5" TextWrapping="Wrap" Foreground="#2C323B"/>
+                    <TextBlock x:Name="txtDetNota" Grid.Column="1" FontSize="12.5" TextWrapping="Wrap" Foreground="{{INK2}}"/>
                   </Grid>
                 </Border>
               </Grid>
@@ -1691,7 +1686,7 @@ $Xaml = @'
                     <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <TextBlock Text="Cómo te saluda" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                      <TextBox x:Name="txtAjNombre" Width="220" Height="30" Padding="8,5,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
+                      <TextBox x:Name="txtAjNombre" Foreground="{{INK}}" CaretBrush="{{INK}}" Width="220" Height="30" Padding="8,5,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
                       <TextBlock Text="vacío = tu nombre de Windows" Style="{StaticResource Mute}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
                   </Grid>
@@ -1702,6 +1697,15 @@ $Xaml = @'
                       <RadioButton x:Name="rbAbrirInicio" Content="Inicio" GroupName="abrir" Margin="0,0,16,0"/>
                       <RadioButton x:Name="rbAbrirDiag" Content="Diagnóstico" GroupName="abrir" Margin="0,0,16,0"/>
                       <RadioButton x:Name="rbAbrirAsis" Content="¿Qué le pasa a mi PC?" GroupName="abrir"/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Colores" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <RadioButton x:Name="rbTemaClaro" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#F7F8FA" BorderBrush="#C3CAD4" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#1D5BD6"/></Border><TextBlock Text="Claro" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                      <RadioButton x:Name="rbTemaOscuro" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#1F242C" BorderBrush="#1F242C" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#3B82F6"/></Border><TextBlock Text="Oscuro" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                      <RadioButton x:Name="rbTemaAzul" GroupName="tema" Margin="0,0,16,0"><StackPanel Orientation="Horizontal"><Border Width="16" Height="16" CornerRadius="4" Background="#D6E7FA" BorderBrush="#A9C8F5" BorderThickness="1" Margin="0,0,6,0"><Ellipse Width="6" Height="6" Fill="#1C5FE0"/></Border><TextBlock Text="Azul" VerticalAlignment="Center"/></StackPanel></RadioButton>
                     </StackPanel>
                   </Grid>
                   <Grid Margin="0,10,0,0">
@@ -1751,7 +1755,7 @@ $Xaml = @'
     </Grid>
 
     <!-- Cuadro de confirmación propio (en lugar de los carteles grises de Windows) -->
-    <Grid x:Name="ovDlg" Grid.RowSpan="2" Visibility="Collapsed" Background="#5913161B">
+    <Grid x:Name="ovDlg" Grid.RowSpan="2" Visibility="Collapsed" Background="{{OVL}}">
       <Border Width="470" Background="{{SRF}}" CornerRadius="12" Padding="24,22" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="{{LINE}}" BorderThickness="1">
         <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="6" Direction="270" Opacity="0.22"/></Border.Effect>
         <StackPanel>
@@ -2197,11 +2201,11 @@ function Show-Evolucion { param($Hist)
     foreach ($g in 50, 70) {
         $ln = New-Object System.Windows.Shapes.Line
         $ln.X1 = 0; $ln.X2 = $ancho; $ln.Y1 = & $y $g; $ln.Y2 = $ln.Y1
-        $ln.Stroke = Pincel '#E6E9EE'; $ln.StrokeThickness = 1; $ln.StrokeDashArray = [System.Windows.Media.DoubleCollection]::Parse('3 3')
+        $ln.Stroke = Pincel $Pal.HOV; $ln.StrokeThickness = 1; $ln.StrokeDashArray = [System.Windows.Media.DoubleCollection]::Parse('3 3')
         [void]$cvEvo.Children.Add($ln)
     }
     $pl = New-Object System.Windows.Shapes.Polyline
-    $pl.Stroke = Pincel '#A3ACB9'; $pl.StrokeThickness = 2; $pl.StrokeLineJoin = 'Round'
+    $pl.Stroke = Pincel $Pal.CHART; $pl.StrokeThickness = 2; $pl.StrokeLineJoin = 'Round'
     for ($i = 0; $i -lt $h.Count; $i++) { [void]$pl.Points.Add((New-Object System.Windows.Point(($m + $i * $dx), (& $y ([int]$h[$i].Total))))) }
     [void]$cvEvo.Children.Add($pl)
     for ($i = 0; $i -lt $h.Count; $i++) {
@@ -2209,7 +2213,7 @@ function Show-Evolucion { param($Hist)
         $ult = ($i -eq $h.Count - 1)
         $d = if ($ult) { 10.0 } else { 7.0 }
         $el = New-Object System.Windows.Shapes.Ellipse
-        $el.Width = $d; $el.Height = $d; $el.Fill = Pincel (ColorValorApp $v); $el.Stroke = Pincel '#FFFFFF'; $el.StrokeThickness = 1.5
+        $el.Width = $d; $el.Height = $d; $el.Fill = Pincel (ColorValorApp $v); $el.Stroke = Pincel $Pal.SRF; $el.StrokeThickness = 1.5
         $el.ToolTip = "$v de 100 · $(Format-FechaCorta "$($h[$i].Fecha)")"
         [System.Windows.Controls.Canvas]::SetLeft($el, $m + $i * $dx - $d / 2)
         [System.Windows.Controls.Canvas]::SetTop($el, (& $y $v) - $d / 2)
@@ -3105,6 +3109,7 @@ $Win.Add_Closed({ $script:Vivo.Fin = $true; try { $script:VivoTimer.Stop() } cat
 $Win.Add_SourceInitialized({
     # Esquinas redondeadas de Windows 11 (en Windows 10 no hace nada)
     try { $h = (New-Object System.Windows.Interop.WindowInteropHelper($Win)).Handle; $v = 2; [void][McKay.Dwm]::DwmSetWindowAttribute($h, 33, [ref]$v, 4) } catch {}
+    Set-BarraTitulo $Win
 })
 
 # --- Arranque ----------------------------------------------------------------
@@ -3158,6 +3163,26 @@ function Save-AjustesDesdeVentana {
 $txtAjNombre.Add_LostFocus({ Save-AjustesDesdeVentana })
 $txtAjNombre.Add_KeyDown({ param($s, $e) if ("$($e.Key)" -eq 'Return') { Save-AjustesDesdeVentana } })
 foreach ($c in $chkAjAvisos, $rbAbrirInicio, $rbAbrirDiag, $rbAbrirAsis) { $c.Add_Click({ Save-AjustesDesdeVentana }) }
+# Colores: se guardan y se ven al volver a abrir la app (la ventana se arma con los colores al abrir)
+switch ($TemaActual) { 'Oscuro' { $rbTemaOscuro.IsChecked = $true } 'Azul' { $rbTemaAzul.IsChecked = $true } default { $rbTemaClaro.IsChecked = $true } }
+function Set-TemaElegido { param([string]$Tema)
+    $a = Get-AjustesApp
+    if ("$($a.Tema)" -eq $Tema -or (-not $a.Tema -and $Tema -eq 'Claro')) { return }
+    $a | Add-Member -NotePropertyName Tema -NotePropertyValue $Tema -Force
+    Save-AjustesApp $a
+    Write-McKayLog 'App' "Colores: $Tema"
+    if ($Tema -eq $TemaActual) { $txtAjGuardado.Text = 'Guardado.'; return }
+    if ($script:TrabajoMod -or $script:Trabajo) { $txtAjGuardado.Text = 'Guardado. Los colores nuevos se ven la próxima vez que abras McKay System.'; return }
+    $txtAjGuardado.Text = 'Guardado. Los colores nuevos se ven al volver a abrir McKay System.'
+    Show-Dialogo -Titulo "¿Reabrir con los colores $(@{ Claro = 'claros'; Oscuro = 'oscuros'; Azul = 'azules' }[$Tema])?" -Texto 'McKay System se cierra y se vuelve a abrir en unos segundos.' -Si 'Reabrir ahora' -No 'Más tarde' -Icono 'E790' -AlAceptar {
+        $script:CerrarYa = $true
+        Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$(Join-Path $AppDir 'McKaySystem.ps1')`""
+        $Win.Close()
+    }
+}
+$rbTemaClaro.Add_Click({ Set-TemaElegido 'Claro' })
+$rbTemaOscuro.Add_Click({ Set-TemaElegido 'Oscuro' })
+$rbTemaAzul.Add_Click({ Set-TemaElegido 'Azul' })
 # Qué hay de nuevo: una vez, después de actualizar
 function Show-Novedades {
     $a = Get-AjustesApp

@@ -35,10 +35,10 @@ function New-EspBarra { param($D)
     $t2.FontSize = 12; $t2.Foreground = Pincel $Pal.MUTE; $t2.HorizontalAlignment = 'Right'; $t2.VerticalAlignment = 'Center'
     [void]$cab.Children.Add($t1); [void]$cab.Children.Add($t2)
     $bd = New-Object System.Windows.Controls.Border
-    $bd.Height = 12; $bd.Margin = New-Object System.Windows.Thickness(0, 6, 0, 0); $bd.Background = Pincel '#E8EBF0'; $bd.CornerRadius = New-Object System.Windows.CornerRadius(6)
+    $bd.Height = 12; $bd.Margin = New-Object System.Windows.Thickness(0, 6, 0, 0); $bd.Background = Pincel $Pal.TRACK; $bd.CornerRadius = New-Object System.Windows.CornerRadius(6)
     $g = New-Object System.Windows.Controls.Grid
     $col = 0
-    foreach ($seg in @(@($sob, '#0C8A6A'), @($tu, '#D98A1C'), @($jue, '#8A96AD'), @($winN, '#4A5568'), @($otros, '#C3CAD5'), @($lib, 'Transparent'))) {
+    foreach ($seg in @(@($sob, $Pal.ES1), @($tu, $Pal.ES2), @($jue, $Pal.ES3), @($winN, $Pal.ES4), @($otros, $Pal.ES5), @($lib, 'Transparent'))) {
         if ([double]$seg[0] -le 0) { continue }
         $cd = New-Object System.Windows.Controls.ColumnDefinition
         $cd.Width = New-Object System.Windows.GridLength([double]$seg[0], [System.Windows.GridUnitType]::Star)
@@ -111,12 +111,12 @@ function Test-EspTab { param($o, [string]$Tab)
 function Set-EspTab { param([string]$Tab)
     $script:EspTab = $Tab
     $lstMod.Items.Filter = [Predicate[object]]{ param($o) try { Test-EspTab $o $script:EspTab } catch { $true } }
-    $colores = @{ sobra = '#0C8A6A'; tuyo = '#D98A1C'; juegos = '#8A96AD'; detalle = '#4A5568' }
+    $colores = @{ sobra = $Pal.ES1; tuyo = $Pal.ES2; juegos = $Pal.ES3; detalle = $Pal.ES4 }
     foreach ($par in @(@('sobra', $bdEspSobra), @('tuyo', $bdEspTuyo), @('juegos', $bdEspJuegos), @('detalle', $bdEspWindows))) {
         $sel = ($par[0] -eq $Tab)
         $par[1].BorderBrush = Pincel $(if ($sel) { $colores[$par[0]] } else { $Pal.LINE })
         $par[1].BorderThickness = New-Object System.Windows.Thickness($(if ($sel) { 2 } else { 1 }))
-        $par[1].Background = Pincel $(if ($sel) { '#FFFFFF' } else { $Pal.SUR })
+        $par[1].Background = Pincel $(if ($sel) { $Pal.SRF } else { $Pal.SUR })
     }
     $txtEspTab.Text = switch ($Tab) {
         'sobra'   { 'Restos de programas que ya no tenés, temporales e instaladores que quedaron. Marcá lo que quieras y tocá Borrar: va a la papelera, carpeta incluida.' }

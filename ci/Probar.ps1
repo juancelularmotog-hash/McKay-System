@@ -30,11 +30,16 @@ foreach ($cs in @(Get-ChildItem (Join-Path $app 'core') -Filter *.cs)) {
     catch { Write-Host "::error file=app/core/$($cs.Name)::$($_.Exception.Message)"; $fallas++ }
 }
 
-Write-Host '== 3. Interfaz'
-$p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$app\McKaySystem.ps1`" -Prueba" -NoNewWindow -PassThru
-$null = $p.Handle   # sin esto, ExitCode queda vacío
-if (-not $p.WaitForExit(180000)) { try { $p.Kill() } catch {}; Write-Host '::error::La interfaz no terminó en 3 minutos.'; $fallas++ }
-elseif ($p.ExitCode -ne 0) { Write-Host "::error::La prueba de la interfaz falló (código $($p.ExitCode))."; $fallas++ }
+Write-Host '== 3. Interfaz (con cada tema de colores)'
+foreach ($tema in 'Claro', 'Oscuro', 'Azul') {
+    Write-Host "   Tema $tema"
+    $env:MCKAY_TEMA = $tema
+    $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$app\McKaySystem.ps1`" -Prueba" -NoNewWindow -PassThru
+    $null = $p.Handle   # sin esto, ExitCode queda vacío
+    if (-not $p.WaitForExit(180000)) { try { $p.Kill() } catch {}; Write-Host "::error::La interfaz ($tema) no terminó en 3 minutos."; $fallas++ }
+    elseif ($p.ExitCode -ne 0) { Write-Host "::error::La prueba de la interfaz ($tema) falló (código $($p.ExitCode))."; $fallas++ }
+}
+$env:MCKAY_TEMA = $null
 
 Write-Host '== 4. Módulos (Analizar)'
 $perfil = $env:USERPROFILE

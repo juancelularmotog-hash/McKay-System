@@ -4,7 +4,7 @@
     Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0.
 #>
 
-$McKayVersion = '3.1.0'
+$McKayVersion = '3.2.0'
 $McKayCopyright = '© 2026 Juan · Licencia Orión 1.0'
 $McKayRepo    = 'juancelularmotog-hash/taller-pc'
 $McKayWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
@@ -29,7 +29,7 @@ function Format-Fecha { param([string]$Texto)
 }
 # Ajustes de la app (ajustes.json): nombre del saludo, avisos, sección al abrir, última versión vista
 function Get-AjustesApp {
-    $a = [ordered]@{ Nombre = ''; Avisos = $true; Abrir = 'Inicio'; UltimaVersionVista = '' }
+    $a = [ordered]@{ Nombre = ''; Avisos = $true; Abrir = 'Inicio'; Tema = 'Claro'; UltimaVersionVista = '' }
     $f = Join-Path $McKayDatos 'ajustes.json'
     if (Test-Path $f) { try { $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($p in $j.PSObject.Properties) { $a[$p.Name] = $p.Value } } catch {} }
     [pscustomobject]$a

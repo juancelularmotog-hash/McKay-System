@@ -47,7 +47,29 @@ Probar 'Qué ocupa el disco' {
     $script:ModItems = @($lista); $lstMod.ItemsSource = $script:ModItems
     Show-EspacioPanel; Set-EspDisco 'D: · '; Set-EspTab 'tuyo'; Set-EspDisco 'todos'; Update-Seleccion
 }
+# Captura de Inicio con los colores del tema (la usan las versiones publicadas como vista previa)
+if ($env:MCKAY_CAPTURA) {
+    Probar 'Captura' {
+        Show-Pagina 'Inicio'; Update-Vivo
+        $raiz = $Win.Content; $ancho = 1240; $alto = 720
+        $raiz.Measure((New-Object System.Windows.Size($ancho, $alto)))
+        $raiz.Arrange((New-Object System.Windows.Rect(0, 0, $ancho, $alto)))
+        $raiz.UpdateLayout()
+        $dv = New-Object System.Windows.Media.DrawingVisual
+        $dc = $dv.RenderOpen()
+        $dc.DrawRectangle((Pincel $Pal.BG), $null, (New-Object System.Windows.Rect(0, 0, $ancho, $alto)))
+        $dc.DrawRectangle((New-Object System.Windows.Media.VisualBrush($raiz)), $null, (New-Object System.Windows.Rect(0, 0, $ancho, $alto)))
+        $dc.Close()
+        $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($ancho, $alto, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+        $bmp.Render($dv)
+        $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+        $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+        if (-not (Test-Path $env:MCKAY_CAPTURA)) { New-Item -ItemType Directory $env:MCKAY_CAPTURA -Force | Out-Null }
+        $fs = [IO.File]::Create((Join-Path $env:MCKAY_CAPTURA "colores-$($TemaActual.ToLower()).png"))
+        try { $enc.Save($fs) } finally { $fs.Close() }
+    }
+}
 foreach ($a in $avisos) { Write-Host "::warning::$a" }
 foreach ($f in $fallas) { Write-Host "::error::$f" }
-Write-Host ("::notice::Interfaz probada: {0} fallas, {1} avisos" -f $fallas.Count, $avisos.Count)
+Write-Host ("::notice::Interfaz probada ({0}): {1} fallas, {2} avisos" -f $TemaActual, $fallas.Count, $avisos.Count)
 $PruebaCodigo = $(if ($fallas.Count) { 1 } else { 0 })

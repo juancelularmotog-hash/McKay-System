@@ -27,13 +27,15 @@ jobs:
       - name: Probar
         if: steps.ver.outputs.nueva == 'si'
         shell: powershell
+        env:
+          MCKAY_CAPTURA: ${{ github.workspace }}/dist
         run: .\ci\Probar.ps1
       - name: Armar el paquete
         if: steps.ver.outputs.nueva == 'si'
         shell: powershell
         run: |
           $v = (Get-Content app\version.txt -Raw).Trim()
-          New-Item -ItemType Directory dist | Out-Null
+          New-Item -ItemType Directory dist -Force | Out-Null
           Compress-Archive -Path app -DestinationPath dist\McKay-System.zip
           $h = (Get-FileHash dist\McKay-System.zip -Algorithm SHA256).Hash.ToLower()
           Set-Content dist\McKay-System.zip.sha256 "$h  McKay-System.zip" -Encoding ascii
@@ -45,4 +47,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ steps.ver.outputs.tag }}" dist/McKay-System.zip dist/McKay-System.zip.sha256 --target "${{ github.sha }}" --title "McKay System ${{ steps.ver.outputs.tag }}" --notes-file dist/notas.md
+        run: |
+          archivos=(dist/McKay-System.zip dist/McKay-System.zip.sha256)
+          for f in dist/colores-*.png; do [ -e "$f" ] && archivos+=("$f"); done
+          gh release create "${{ steps.ver.outputs.tag }}" "${archivos[@]}" --target "${{ github.sha }}" --title "McKay System ${{ steps.ver.outputs.tag }}" --notes-file dist/notas.md
