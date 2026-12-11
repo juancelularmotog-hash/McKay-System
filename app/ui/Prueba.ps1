@@ -64,10 +64,23 @@ if ($env:MCKAY_CAPTURA -and $TemaActual -eq 'Dedalo') {
 }
 # Captura de Inicio con los colores del tema (la usan las versiones publicadas como vista previa)
 if ($env:MCKAY_CAPTURA) {
-    foreach ($pag in @(@('Inicio', ''), @('Diag', '-diagnostico'), @('Acerca', '-ajustes'), @('Limpiar', '-seccion'))) {
+    # Deja correr la interfaz (temporizadores, módulos en segundo plano) sin mostrar la ventana
+    function Wait-Ui { param([int]$Ms)
+        $frame = New-Object System.Windows.Threading.DispatcherFrame
+        $t = New-Object System.Windows.Threading.DispatcherTimer
+        $t.Interval = [TimeSpan]::FromMilliseconds($Ms)
+        $t.Add_Tick({ $t.Stop(); $frame.Continue = $false }.GetNewClosure())
+        $t.Start(); [System.Windows.Threading.Dispatcher]::PushFrame($frame)
+    }
+    function Wait-Modulo { for ($i = 0; $i -lt 240 -and $script:TrabajoMod; $i++) { Wait-Ui 500 }; Wait-Ui 800 }
+    # [pantalla, sufijo, qué hacer antes]
+    foreach ($pag in @(@('Inicio', '', ''), @('Diag', '-diagnostico', ''), @('Acerca', '-ajustes', ''), @('Asistente', '-asistente', 'esperar'), @('Limpiar', '-limpiar', 'analizar'))) {
     $script:PagCaptura = $pag
     Probar "Captura $($pag[0])" {
+        Wait-Modulo
         Show-Pagina $script:PagCaptura[0]; if ($script:PagCaptura[0] -eq 'Inicio') { Update-Vivo }
+        if ($script:PagCaptura[2] -eq 'analizar') { Start-Modulo 'Analizar' }
+        if ($script:PagCaptura[2]) { Wait-Ui 500; Wait-Modulo }
         foreach ($pg in $pgInicio, $pgDiag, $pgAcerca, $pgModulo) { $pg.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $null); $pg.Opacity = 1; $pg.RenderTransform = $null }
         $raiz = $Win.Content; $ancho = 1240; $alto = 720
         $raiz.Measure((New-Object System.Windows.Size($ancho, $alto)))
