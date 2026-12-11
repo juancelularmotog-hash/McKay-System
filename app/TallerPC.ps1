@@ -661,23 +661,23 @@ $Xaml = @'
         </Grid>
       </Border>
     </DataTemplate>
-    <Style x:Key="Tile" TargetType="ToggleButton">
+    <Style x:Key="TarjetaSintoma" TargetType="ToggleButton">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="b" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+            <Border x:Name="t_tb" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="16,14">
               <Grid>
                 <ContentPresenter/>
-                <Border x:Name="chk" Width="22" Height="22" CornerRadius="11" Background="{{ACC}}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+                <Border x:Name="t_tchk" Width="22" Height="22" CornerRadius="11" Background="{{ACC}}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
                   <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" FontSize="11" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
                 </Border>
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{{ACCB}}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{{ACC}}"/><Setter TargetName="b" Property="Background" Value="{{ACCT}}"/><Setter TargetName="chk" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_tb" Property="BorderBrush" Value="{{ACCB}}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="t_tb" Property="BorderBrush" Value="{{ACC}}"/><Setter TargetName="t_tb" Property="Background" Value="{{ACCT}}"/><Setter TargetName="t_tchk" Property="Visibility" Value="Visible"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -1262,7 +1262,7 @@ $Xaml = @'
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource Tile}" Margin="0,0,10,10">
+                      <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource TarjetaSintoma}" Margin="0,0,10,10">
                         <StackPanel>
                           <Border Width="38" Height="38" CornerRadius="10" Background="{Binding Fondo}" HorizontalAlignment="Left">
                             <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="18" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
@@ -1465,7 +1465,27 @@ try {
     $Xaml = $Xaml.Replace('{{NAV}}', ($navXaml -join "`n"))
     foreach ($k in $Pal.Keys) { $Xaml = $Xaml.Replace("{{$k}}", $Pal[$k]) }
     $Win = [Windows.Markup.XamlReader]::Parse($Xaml)
-} catch { Show-Error "No se pudo crear la ventana: $($_.Exception.Message)"; exit 1 }
+} catch {
+    # Si la ventana no se puede crear, la app no llega a mostrar el aviso de versión nueva.
+    # Por eso se busca acá: si en GitHub hay otra versión, se ofrece instalarla en el momento.
+    $fallo = $_.Exception.Message
+    Close-Splash; Send-VentanaLista
+    Write-TallerLog 'App' "ERROR al crear la ventana: $fallo"
+    $remota = ''
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $remota = "$(Invoke-RestMethod "https://raw.githubusercontent.com/$TallerRepo/main/app/version.txt?t=$([DateTime]::Now.Ticks)" -TimeoutSec 10 -UseBasicParsing)".Trim()
+    } catch {}
+    if ($remota -match '^\d+(\.\d+)+$' -and $remota -ne $TallerVersion) {
+        $r = [System.Windows.MessageBox]::Show("Taller PC no pudo abrirse, pero ya hay una versión nueva ($remota) que puede arreglarlo.`n`n¿Instalarla ahora? Tarda unos segundos y se abre sola.", 'Taller PC', 'YesNo', 'Warning')
+        if ($r -eq 'Yes') {
+            Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/$TallerRepo/main/run.ps1 | iex`""
+        }
+    } else {
+        [System.Windows.MessageBox]::Show("No se pudo crear la ventana: $fallo", 'Taller PC', 'OK', 'Error') | Out-Null
+    }
+    exit 1
+}
 Update-Splash $script:Splash
 
 # Referencias a los controles con nombre (los de las plantillas quedan en $null: no se usan)
