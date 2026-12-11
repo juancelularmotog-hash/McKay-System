@@ -25,6 +25,19 @@ function Format-Fecha { param([string]$Texto)
     if ($f.Year -eq (Get-Date).Year) { return "el $($f.ToString('dd/MM'))$hora" }
     return "el $($f.ToString('dd/MM/yyyy'))$hora"
 }
+# Ajustes de la app (ajustes.json): nombre del saludo, avisos, sección al abrir, última versión vista
+function Get-AjustesApp {
+    $a = [ordered]@{ Nombre = ''; Avisos = $true; Abrir = 'Inicio'; UltimaVersionVista = '' }
+    $f = Join-Path $TallerDatos 'ajustes.json'
+    if (Test-Path $f) { try { $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($p in $j.PSObject.Properties) { $a[$p.Name] = $p.Value } } catch {} }
+    [pscustomobject]$a
+}
+function Save-AjustesApp { param($A)
+    try {
+        if (-not (Test-Path $TallerDatos)) { New-Item -ItemType Directory -Path $TallerDatos -Force | Out-Null }
+        [IO.File]::WriteAllText((Join-Path $TallerDatos 'ajustes.json'), (ConvertTo-Json $A), (New-Object System.Text.UTF8Encoding($true)))
+    } catch {}
+}
 # Logo para los informes HTML (el mismo dibujo que logo.png y TallerPC.ico)
 $McKayLogoSvg  = '<svg class="logo" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><defs><linearGradient id="mkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#245BE8"/><stop offset="1" stop-color="#0B1F5C"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mkg)"/><path d="M17.3 46.7V19.8L32 37.1L46.7 19.8V46.7" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53.4" cy="10.6" r="3.5" fill="#4FE0FF"/></svg>'
 # Modo portátil (pendrive): si la carpeta app tiene portable.txt, los datos van al pendrive, una carpeta por PC

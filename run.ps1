@@ -9,7 +9,7 @@
       2. La guarda en %LOCALAPPDATA%\TallerPC\app (tus informes e historial no se tocan).
       3. Crea el acceso directo "McKay System" en el menu Inicio y en el Escritorio,
          y la registra en Configuracion > Aplicaciones (con su desinstalador).
-      4. Abre la app (pide permiso de administrador).
+      4. Abre la app (los permisos de administrador los pide recien al aplicar algo).
 #>
 & {
     $ErrorActionPreference = 'Stop'
@@ -24,12 +24,37 @@
 
     Write-Host ''
     Write-Host '  MCKAY SYSTEM' -ForegroundColor Cyan
-    Write-Host '  Descargando la ultima version desde GitHub...'
+    Write-Host '  Descargando la ultima version publicada desde GitHub...'
     try {
-        Invoke-WebRequest "https://github.com/$repo/archive/refs/heads/main.zip" -OutFile $zip -UseBasicParsing
-        Expand-Archive -Path $zip -DestinationPath $tmp -Force
-        $origen = Join-Path (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName 'app'
+        # 1. La ultima version publicada (probada en GitHub antes de salir), con su huella SHA256
+        $origen = $null
+        try {
+            $url = "https://github.com/$repo/releases/latest/download/McKay-System.zip"
+            Invoke-WebRequest $url -OutFile $zip -UseBasicParsing
+            $huellaArch = "$zip.sha256"
+            Invoke-WebRequest "$url.sha256" -OutFile $huellaArch -UseBasicParsing
+            $esperada = ((Get-Content $huellaArch -Raw).Trim() -split '\s+')[0].ToLower()
+            $real = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+            Remove-Item $huellaArch -Force -ErrorAction SilentlyContinue
+            if ($esperada -ne $real) { throw 'La descarga llego danada (la huella no coincide). Volve a intentar.' }
+            Expand-Archive -Path $zip -DestinationPath $tmp -Force
+            $origen = Join-Path $tmp 'app'
+            Write-Host '  Descarga verificada.' -ForegroundColor Green
+        } catch {
+            if ("$($_.Exception.Message)" -match 'huella') { throw }
+            # 2. Si todavia no hay versiones publicadas: lo ultimo del repositorio
+            Remove-Item $zip, $tmp -Recurse -Force -ErrorAction SilentlyContinue
+            Invoke-WebRequest "https://github.com/$repo/archive/refs/heads/main.zip" -OutFile $zip -UseBasicParsing
+            Expand-Archive -Path $zip -DestinationPath $tmp -Force
+            $origen = Join-Path (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName 'app'
+        }
         if (-not (Test-Path (Join-Path $origen 'TallerPC.ps1'))) { throw 'La descarga no tiene los archivos esperados.' }
+        # Se guarda la version que estaba, para poder volver a ella desde Acerca de
+        if (Test-Path (Join-Path $destino 'TallerPC.ps1')) {
+            $anterior = Join-Path $base 'app.anterior'
+            Remove-Item $anterior -Recurse -Force -ErrorAction SilentlyContinue
+            Copy-Item -Path $destino -Destination $anterior -Recurse -Force -ErrorAction SilentlyContinue
+        }
         if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
         New-Item -ItemType Directory -Path $destino -Force | Out-Null
         Copy-Item -Path (Join-Path $origen '*') -Destination $destino -Recurse -Force

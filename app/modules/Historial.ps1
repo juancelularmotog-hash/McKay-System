@@ -5,6 +5,7 @@
     Analizar: junta en una sola lista lo que hizo McKay System y se puede
               deshacer, del más nuevo al más viejo:
                 · Optimizar (optimizar.json)
+                · El registro único de cambios (cambios.json): ajustes de Seguridad
                 · Actualizar: volver a la versión anterior (versiones.json, 60 días)
                 · Las copias de respaldo de TallerPC\respaldos:
                     desinstalados_<fecha>  carpetas y archivos movidos, .reg y tareas
@@ -131,6 +132,15 @@ if ($Modo -eq 'Analizar') {
         }
     }
 
+    # Registro único de cambios (ajustes de Seguridad y lo que se sume)
+    foreach ($c in @(Get-CambiosApp)) {
+        $f = [datetime]::MinValue; [void][datetime]::TryParseExact("$($c.Fecha)", 'yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$f)
+        $menos = if ("$($c.Modulo)" -eq 'Seguridad') { ' Ojo: vuelve a dejar ese punto de seguridad como estaba, o sea, menos protegido. Hacelo solo si el cambio te trajo un problema.' } else { '' }
+        $grupos.Add([pscustomobject]@{ Fecha = $f; Grupo = "$($c.Modulo) · $(Format-Fecha "$($c.Fecha)")"; Items = @(
+            [pscustomobject]@{ Id = "app:$($c.Id)"; Titulo = "Volver atrás: $($c.Titulo)"; Detalle = "Lo deja como estaba antes del cambio.$menos"; Tamano = '' }
+        ) })
+    }
+
     Paso 'Revisando las copias de respaldo' 4
     foreach ($c in @(Get-ChildItem -LiteralPath $BaseRespaldos -Directory -ErrorAction SilentlyContinue)) {
         $info = Get-InfoCarpeta $c.Name
@@ -222,6 +232,15 @@ foreach ($id in $Ids) {
     $tipo, $dato = $id -split ':', 2
     try {
         switch ($tipo) {
+            'app' {
+                $c = @(Get-CambiosApp | Where-Object { $_.Id -eq $dato }) | Select-Object -First 1
+                if (-not $c) { throw 'Ese cambio ya no está en el registro.' }
+                Paso "Volviendo atrás: $($c.Titulo)" $total
+                Undo-CambioApp $c
+                Remove-CambioApp $dato
+                if ("$($c.Deshacer.Nombre)" -in 'EnableLUA', 'RunAsPPL') { $reinicio = $true }
+                $res.Add("Vuelto atrás: $($c.Titulo).")
+            }
             'opt' {
                 Paso 'Volviendo atrás los cambios de Optimizar' $total
                 $r = Invoke-ModuloInterno 'Optimizar' 'Ejecutar' @('deshacer')
@@ -249,7 +268,7 @@ foreach ($id in $Ids) {
                 $src = Join-Path $base $rel
                 $orig = $rel.Substring(0, 1) + ':' + $rel.Substring(1)
                 Paso "Devolviendo $(Split-Path $orig -Leaf)" $total
-                if (Test-Path -LiteralPath $orig) { throw "ya hay algo en $orig: no se pisa" }
+                if (Test-Path -LiteralPath $orig) { throw "ya hay algo en ${orig}: no se pisa" }
                 $padre = Get-Padre $orig
                 if ($padre -and -not (Test-Path -LiteralPath $padre)) { New-Item -ItemType Directory -Path $padre -Force | Out-Null }
                 try { Move-Item -LiteralPath $src -Destination $orig -Force -ErrorAction Stop }

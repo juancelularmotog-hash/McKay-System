@@ -37,6 +37,59 @@ function Paso { param([string]$Titulo, [int]$Total = 0)
 #   Marcado: si viene tildado por defecto | Url: en vez de casilla muestra un botón "Abrir"
 #   Imagen: ruta de un .exe/.ico para mostrar su ícono real | Fecha: número aaaammdd para ordenar
 #   Oculto: solo se ve si se activa "Mostrar también los ocultos" (Desinstalar a fondo)
+# ---------- Registro único de cambios (lo lee Historial de cambios) ----------
+# Cada cambio guarda cómo volverlo atrás. Tipos de "Deshacer":
+#   reg      Clave, Nombre, Existia, Valor, TipoReg   -> vuelve a poner el valor (o lo borra si no existía)
+#   mp       Param, Valor                              -> Set-MpPreference -<Param> <Valor>
+#   firewall Perfiles                                  -> vuelve a apagar esos perfiles
+#   usuario  Sufijo (-500/-501)                        -> vuelve a activar la cuenta
+#   smb1                                               -> vuelve a activar SMBv1
+#   redperfil Indice, Categoria                        -> vuelve a poner la categoría de red
+$ArchivoCambiosApp = Join-Path $TallerDatos 'cambios.json'
+function Get-CambiosApp {
+    if (Test-Path $ArchivoCambiosApp) { try { return @(Get-Content $ArchivoCambiosApp -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch {} }
+    return @()
+}
+function Save-CambiosApp { param($Lista)
+    [IO.File]::WriteAllText($ArchivoCambiosApp, (ConvertTo-Json @($Lista) -Depth 5), (New-Object System.Text.UTF8Encoding($true)))
+}
+function Add-CambioApp { param([string]$Modulo, [string]$Titulo, [hashtable]$Deshacer)
+    try {
+        $l = @(Get-CambiosApp)
+        $l += [pscustomobject]@{ Id = [guid]::NewGuid().ToString('N').Substring(0, 12); Fecha = (Get-Date).ToString('yyyy-MM-dd HH:mm'); Modulo = $Modulo; Titulo = $Titulo; Deshacer = [pscustomobject]$Deshacer }
+        Save-CambiosApp ($l | Select-Object -Last 300)
+    } catch {}
+}
+function Remove-CambioApp { param([string]$Id) Save-CambiosApp @(Get-CambiosApp | Where-Object { $_.Id -ne $Id }) }
+# Valor actual de un valor del registro (para poder volver a él)
+function Get-RegAntes { param([string]$Clave, [string]$Nombre)
+    $r = @{ Tipo = 'reg'; Clave = $Clave; Nombre = $Nombre; Existia = $false; Valor = $null; TipoReg = 'String' }
+    try {
+        $k = Get-Item -Path $Clave -ErrorAction Stop
+        $v = $k.GetValue($Nombre, $null, 'DoNotExpandEnvironmentNames')
+        if ($null -ne $v) { $r.Existia = $true; $r.Valor = $v; $r.TipoReg = "$($k.GetValueKind($Nombre))" }
+    } catch {}
+    $r
+}
+# Vuelve atrás un cambio del registro único
+function Undo-CambioApp { param($C)
+    $d = $C.Deshacer
+    switch ("$($d.Tipo)") {
+        'reg' {
+            if ($d.Existia) {
+                if (-not (Test-Path $d.Clave)) { New-Item -Path $d.Clave -Force | Out-Null }
+                Set-ItemProperty -Path $d.Clave -Name $d.Nombre -Value $d.Valor -Type $d.TipoReg -ErrorAction Stop
+            } else { Remove-ItemProperty -Path $d.Clave -Name $d.Nombre -ErrorAction SilentlyContinue }
+        }
+        'mp' { $p = @{}; $p[$d.Param] = $d.Valor; Set-MpPreference @p -ErrorAction Stop }
+        'firewall' { if (@($d.Perfiles).Count) { Set-NetFirewallProfile -Profile @($d.Perfiles) -Enabled False -ErrorAction Stop } }
+        'usuario' { Get-LocalUser | Where-Object { "$($_.SID)" -like "*$($d.Sufijo)" } | Enable-LocalUser -ErrorAction Stop }
+        'smb1' { Set-SmbServerConfiguration -EnableSMB1Protocol $true -Force -ErrorAction Stop }
+        'redperfil' { Set-NetConnectionProfile -InterfaceIndex ([int]$d.Indice) -NetworkCategory $d.Categoria -ErrorAction Stop }
+        default { throw "No se sabe cómo deshacer este cambio ($($d.Tipo))." }
+    }
+}
+
 function Add-Item { param([string]$Id, [string]$Grupo, [string]$Titulo, [string]$Detalle = '', [string]$Tamano = '', [bool]$Marcado = $true, [string]$Url = '', [string]$Imagen = '', [long]$Fecha = 0, [bool]$Oculto = $false)
     $Items.Add([pscustomobject]@{ Id = $Id; Grupo = $Grupo; Titulo = $Titulo; Detalle = $Detalle; Tamano = $Tamano; Marcado = $Marcado; Url = $Url; Imagen = $Imagen; Fecha = $Fecha; Oculto = $Oculto })
 }

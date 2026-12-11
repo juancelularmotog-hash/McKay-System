@@ -6,7 +6,7 @@
     Se abre desde el menú Inicio o con el comando de instalación:
         irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
 #>
-param([switch]$SinElevar, [switch]$Lanzado, [switch]$Prueba)   # -Prueba: arma la ventana, prueba las pantallas sin mostrarlas y sale (lo usan las pruebas automáticas)
+param([switch]$SinElevar, [switch]$Lanzado, [switch]$Prueba, [switch]$PedirPermisos)   # -Prueba: arma la ventana, prueba las pantallas sin mostrarlas y sale (lo usan las pruebas automáticas)
 
 $AppDir = $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
@@ -99,7 +99,9 @@ function Send-VentanaLista {
 }
 
 # --- Permisos de administrador y modo STA (WPF lo necesita) -------------
-if (-not (Test-Admin) -and -not $SinElevar -and -not $Prueba) {
+# Desde la 2.6 la ventana se abre SIN permisos de administrador: los pide recién al aplicar
+# (core\Elevado.ps1). Este bloque queda para quien abre la app con -PedirPermisos.
+if ($PedirPermisos -and -not (Test-Admin) -and -not $SinElevar -and -not $Prueba) {
     Show-Splash
     $evento = $null
     try { $evento = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, $NombreEventoListo) } catch {}
@@ -863,11 +865,11 @@ $Xaml = @'
                 </Button>
               </Grid>
 
-              <Border x:Name="bxAdmin" Background="{{WARNT}}" CornerRadius="8" Padding="12,4,6,4" Margin="0,12,0,0" Visibility="Collapsed">
+              <Border x:Name="bxAdmin" Background="{{GRAYT}}" CornerRadius="8" Padding="12,4,6,4" Margin="0,12,0,0" Visibility="Collapsed">
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <TextBlock Style="{StaticResource Ico}" Text="&#xE7BA;" FontSize="13" Foreground="{{WARN}}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Foreground="#5E3A00" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="Sin permisos de administrador: algunas tareas no se van a poder hacer."/>
+                  <TextBlock Style="{StaticResource Ico}" Text="&#xE72E;" FontSize="13" Foreground="{{MUTE}}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Foreground="{{MUTE}}" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="Abierta sin permisos de administrador: Windows te los pide recién cuando aplicás algo."/>
                   <Button x:Name="btnReabrirAdmin" Grid.Column="2" Style="{StaticResource BtnLink}" Content="Abrir con permisos" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
               </Border>
@@ -1673,8 +1675,37 @@ $Xaml = @'
                   <TextBlock x:Name="txtAct" Style="{StaticResource Mute}" Margin="0,3,0,12" Text="McKay System se descarga siempre desde GitHub. Podés ver si hay una versión nueva."/>
                   <WrapPanel>
                     <Button x:Name="btnBuscarAct" Style="{StaticResource BtnAcc}" Content="Buscar actualizaciones" Margin="0,0,8,0"/>
-                    <Button x:Name="btnInstalarAct" Style="{StaticResource Btn}" Content="Actualizar ahora" Visibility="Collapsed"/>
+                    <Button x:Name="btnInstalarAct" Style="{StaticResource Btn}" Content="Actualizar ahora" Visibility="Collapsed" Margin="0,0,8,0"/>
+                    <Button x:Name="btnVolverVer" Style="{StaticResource Btn}" Visibility="Collapsed"/>
                   </WrapPanel>
+                </StackPanel>
+              </ContentControl>
+              <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
+                <StackPanel>
+                  <TextBlock Text="Ajustes" Style="{StaticResource H2}"/>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Cómo te saluda" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <TextBox x:Name="txtAjNombre" Width="220" Height="30" Padding="8,5,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
+                      <TextBlock Text="vacío = tu nombre de Windows" Style="{StaticResource Mute}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Al abrir, mostrar" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                      <RadioButton x:Name="rbAbrirInicio" Content="Inicio" GroupName="abrir" Margin="0,0,16,0"/>
+                      <RadioButton x:Name="rbAbrirDiag" Content="Diagnóstico" GroupName="abrir" Margin="0,0,16,0"/>
+                      <RadioButton x:Name="rbAbrirAsis" Content="¿Qué le pasa a mi PC?" GroupName="abrir"/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Avisos de Windows" VerticalAlignment="Center"/>
+                    <CheckBox x:Name="chkAjAvisos" Grid.Column="1" Content="Avisarme cuando termina una tarea larga"/>
+                  </Grid>
+                  <TextBlock x:Name="txtAjGuardado" Style="{StaticResource Mute}" FontSize="12" Margin="0,10,0,0" Text="Los cambios se guardan solos."/>
                 </StackPanel>
               </ContentControl>
               <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
@@ -2916,8 +2947,11 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     $script:SyncMod = [hashtable]::Synchronized(@{
         Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
         Paso = 0; Total = 1; Estado = 'Preparando'; Modo = $Modo
-        Items = $null; Resumen = $null; Error = $null; Terminado = $false; Cancelado = $false; PidExterno = 0; Fase = ''
+        Items = $null; Resumen = $null; Error = $null; Terminado = $false; Cancelado = $false; PidExterno = 0; Fase = ''; DirElevado = ''
     })
+    # Aplicar siempre pide permisos (salvo la ficha); algunas revisiones también, porque Windows solo se las muestra a un administrador
+    $elevar = -not (Test-Admin) -and (($Modo -eq 'Ejecutar' -and $script:ModActual -ne 'Ficha') -or ($Modo -eq 'Analizar' -and $script:ModActual -in 'Reparar', 'Seguridad', 'Mantenimiento', 'Rendimiento'))
+    if ($elevar) { $txtModPaso.Text = 'Windows te va a pedir permiso de administrador...' }
     $btnModCancelar.IsEnabled = $true
     $iss = [initialsessionstate]::CreateDefault()
     $iss.ExecutionPolicy = 'Bypass'
@@ -2927,8 +2961,57 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     $ps = [powershell]::Create()
     $ps.Runspace = $rs
     [void]$ps.AddScript({
-        param($Ruta, $Modo, $Ids, $Desm, $Sync)
+        param($Ruta, $Modo, $Ids, $Desm, $Sync, $Elevar, $Ayudante)
         try { [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('es-AR') } catch {}
+        if ($Elevar) {
+            # Lo corre core\Elevado.ps1 con permisos; acá solo se pasa su progreso a la ventana
+            $utf8 = New-Object System.Text.UTF8Encoding($false)
+            $dir = Join-Path $env:TEMP ('mckay_' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+            try {
+                New-Item -ItemType Directory -Path $dir -Force | Out-Null
+                [IO.File]::WriteAllText((Join-Path $dir 'pedido.json'), (ConvertTo-Json @{ Ruta = $Ruta; Modo = $Modo; Ids = @($Ids); Desmarcados = @($Desm) } -Depth 3), $utf8)
+                $Sync.DirElevado = $dir
+                try { $p = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$Ayudante`" -Dir `"$dir`"" }
+                catch { $Sync.Error = 'PERMISO_NEGADO'; return }
+                $Sync.Log.Enqueue('   Trabajando con permisos de administrador.')
+                $log = Join-Path $dir 'log.txt'; $pos = 0L; $resto = ''
+                $leer = {
+                    if (-not (Test-Path $log)) { return }
+                    try {
+                        $fs = New-Object IO.FileStream($log, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+                        try {
+                            if ($fs.Length -gt $pos) {
+                                [void]$fs.Seek($pos, 'Begin'); $buf = New-Object byte[] ($fs.Length - $pos); $n = $fs.Read($buf, 0, $buf.Length); $pos = $pos + $n
+                                $txt = $resto + $utf8.GetString($buf, 0, $n)
+                                $partes = $txt -split "`r?`n"; $resto = $partes[-1]
+                                if ($partes.Count -gt 1) { foreach ($l in $partes[0..($partes.Count - 2)]) { $Sync.Log.Enqueue($l) } }
+                            }
+                        } finally { $fs.Dispose() }
+                    } catch {}
+                }
+                while (-not (Test-Path (Join-Path $dir 'fin'))) {
+                    if ($Sync.Cancelado -and -not (Test-Path (Join-Path $dir 'cancelar'))) { [IO.File]::WriteAllText((Join-Path $dir 'cancelar'), '1') }
+                    . $leer
+                    try { $e = Get-Content (Join-Path $dir 'estado.json') -Raw -ErrorAction Stop | ConvertFrom-Json; $Sync.Paso = [int]$e.Paso; $Sync.Total = [int]$e.Total; $Sync.Estado = "$($e.Estado)" } catch {}
+                    $vivo = $true; try { $vivo = -not $p.HasExited } catch {}
+                    if (-not $vivo) { Start-Sleep -Milliseconds 800; if (-not (Test-Path (Join-Path $dir 'fin'))) { $Sync.Error = 'El proceso con permisos se cerró antes de terminar.'; break } }
+                    Start-Sleep -Milliseconds 350
+                }
+                . $leer
+                if ($resto) { $Sync.Log.Enqueue($resto) }
+                $r = $null; try { $r = Get-Content (Join-Path $dir 'resultado.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch {}
+                if ($r) {
+                    if ($r.Error -and -not $Sync.Error) { $Sync.Error = "$($r.Error)" }
+                    if ($r.Resumen) { $Sync.Resumen = [pscustomobject]@{ Titulo = "$($r.Resumen.Titulo)"; Texto = "$($r.Resumen.Texto)"; Reinicio = [bool]$r.Resumen.Reinicio; Avisos = @($r.Resumen.Avisos | Where-Object { $_ }) } }
+                    if ($r.Items) { $Sync.Items = @($r.Items | Where-Object { $_ }) }
+                    if ($r.Fase) { $Sync.Fase = "$($r.Fase)" }
+                }
+            } finally {
+                Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+                $Sync.Terminado = $true
+            }
+            return
+        }
         try { & $Ruta -Modo $Modo -Ids $Ids -Desmarcados $Desm -Sync $Sync | Out-Null }
         catch { $Sync.Error = '{0} | {1}' -f $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' ') }
         finally { $Sync.Terminado = $true }
@@ -2938,6 +3021,8 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     [void]$ps.AddArgument([string[]]@($Ids))
     [void]$ps.AddArgument([string[]]@($Desmarcados))
     [void]$ps.AddArgument($script:SyncMod)
+    [void]$ps.AddArgument([bool]$elevar)
+    [void]$ps.AddArgument((Join-Path $AppDir 'core\Elevado.ps1'))
     $script:TrabajoMod = @{ PS = $ps; RS = $rs; H = $ps.BeginInvoke(); Inicio = Get-Date }
     Write-TallerLog $script:ModActual ("{0} iniciado ({1})" -f $Modo, (Plural @($Ids).Count 'ítem' 'ítems'))
     $TimerMod.Start()
@@ -2953,6 +3038,11 @@ function Complete-Modulo {
     if ($s.Cancelado) {
         Set-ModFin 'cancel' 'Cancelado' 'Se detuvo a pedido tuyo. Lo que ya se había hecho queda hecho (está en el detalle técnico); lo que faltaba no se tocó.'
         Write-TallerLog $script:ModActual 'Cancelado por el usuario'
+        return
+    }
+    if ("$($s.Error)" -eq 'PERMISO_NEGADO') {
+        Set-ModFin 'cancel' 'No se dio el permiso' 'Windows pidió permiso de administrador y se canceló, así que no se hizo nada. Cuando quieras, volvé a tocar el botón.'
+        Write-TallerLog $script:ModActual 'Permiso de administrador cancelado'
         return
     }
     if ($s.Error) {
@@ -3090,6 +3180,7 @@ function Stop-ModuloActual {
     $btnModCancelar.IsEnabled = $false
     $txtModPaso.Text = 'Cancelando...'
     $script:SyncMod.Cancelado = $true
+    if ($script:SyncMod.DirElevado) { return }       # el ayudante con permisos ve el pedido y corta solo
     $idExt = [int]$script:SyncMod.PidExterno
     if ($idExt) { Stop-Process -Id $idExt -Force -ErrorAction SilentlyContinue }
     try { [void]$script:TrabajoMod.PS.BeginStop($null, $null) } catch {}
@@ -3288,11 +3379,48 @@ $btnGitHub.Add_Click({ Start-Process "https://github.com/$TallerRepo" })
 $btnWeb.Add_Click({ Start-Process $TallerWeb })
 $btnLicencias.Add_Click({ $l = Join-Path $AppDir 'licencias'; if (Test-Path $l) { Start-Process explorer.exe $l } else { Start-Process "https://github.com/$TallerRepo/tree/main/app/licencias" } })
 $btnBCU.Add_Click({ Start-Process 'https://github.com/Klocman/Bulk-Crap-Uninstaller' })
+# Última versión publicada (las releases se prueban en GitHub antes de salir); si no hay, la del repositorio
+function Get-VersionPublicada {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    try { return "$((Invoke-RestMethod "https://api.github.com/repos/$TallerRepo/releases/latest" -UseBasicParsing -TimeoutSec 10).tag_name)".Trim().TrimStart('v') }
+    catch { return "$(Invoke-RestMethod "https://raw.githubusercontent.com/$TallerRepo/main/app/version.txt" -UseBasicParsing -TimeoutSec 10)".Trim() }
+}
+# Volver a la versión anterior (la guarda el instalador en TallerPC\app.anterior)
+$script:DirAnterior = Join-Path $TallerDatos 'app.anterior'
+$script:VerAnterior = ''
+try {
+    if ($AppDir.TrimEnd('\') -ieq (Join-Path $TallerDatos 'app') -and (Test-Path (Join-Path $script:DirAnterior 'TallerPC.ps1'))) {
+        $script:VerAnterior = "$(Get-Content (Join-Path $script:DirAnterior 'version.txt') -Raw -ErrorAction Stop)".Trim()
+    }
+} catch {}
+if ($script:VerAnterior -and $script:VerAnterior -ne $TallerVersion) { $btnVolverVer.Content = "Volver a la $($script:VerAnterior)"; $btnVolverVer.Visibility = 'Visible' }
+$btnVolverVer.Add_Click({
+    Show-Dialogo -Titulo "¿Volver a la versión $($script:VerAnterior)?" -Texto 'McKay System se cierra, cambia a la versión anterior y se vuelve a abrir. Tus informes, historial y respaldos no se tocan. Después podés volver a actualizar cuando quieras.' -Si 'Volver' -No 'Cancelar' -Icono 'E7A7' -Tono 'Ambar' -AlAceptar {
+        $scr = Join-Path $env:TEMP 'McKay-volver.ps1'
+        $txt = @'
+param([int]$Proceso, [string]$Base)
+try { Wait-Process -Id $Proceso -Timeout 30 -ErrorAction SilentlyContinue } catch {}
+Start-Sleep -Milliseconds 500
+$app = Join-Path $Base 'app'
+Remove-Item (Join-Path $Base 'app.cambio') -Recurse -Force -ErrorAction SilentlyContinue
+Rename-Item $app 'app.cambio' -ErrorAction Stop
+Rename-Item (Join-Path $Base 'app.anterior') 'app' -ErrorAction Stop
+Rename-Item (Join-Path $Base 'app.cambio') 'app.anterior'
+Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app\TallerPC.ps1`""
+'@
+        [IO.File]::WriteAllText($scr, $txt, (New-Object System.Text.UTF8Encoding($true)))
+        Write-TallerLog 'App' "Volver a la versión $($script:VerAnterior)"
+        Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scr`" -Proceso $PID -Base `"$TallerDatos`""
+        $script:CerrarYa = $true
+        $Win.Close()
+    }
+})
+
 $btnBuscarAct.Add_Click({
     $txtAct.Text = 'Consultando GitHub...'
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $rem = "$(Invoke-RestMethod "https://raw.githubusercontent.com/$TallerRepo/main/app/version.txt" -UseBasicParsing -TimeoutSec 10)".Trim()
+        $rem = Get-VersionPublicada
         if ([version]$rem -gt [version]$TallerVersion) {
             $txtAct.Text = "Hay una versión nueva: $rem (tenés la $TallerVersion)."
             $btnInstalarAct.Visibility = 'Visible'
@@ -3321,12 +3449,11 @@ $btnNuevaVerLuego.Add_Click({ $bxNuevaVer.Visibility = 'Collapsed' })
 function Start-ChequeoVersion {
     $ps = [PowerShell]::Create()
     [void]$ps.AddScript({
-        param($Url)
-        try {
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            "$(Invoke-RestMethod $Url -UseBasicParsing -TimeoutSec 10)".Trim()
-        } catch { '' }
-    }).AddArgument("https://raw.githubusercontent.com/$TallerRepo/main/app/version.txt")
+        param($Repo)
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        try { "$((Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing -TimeoutSec 10).tag_name)".Trim().TrimStart('v') }
+        catch { try { "$(Invoke-RestMethod "https://raw.githubusercontent.com/$Repo/main/app/version.txt" -UseBasicParsing -TimeoutSec 10)".Trim() } catch { '' } }
+    }).AddArgument($TallerRepo)
     $script:ChequeoVer = [pscustomobject]@{ PS = $ps; H = $ps.BeginInvoke(); Inicio = Get-Date }
     $script:TimerVer = New-Object System.Windows.Threading.DispatcherTimer
     $script:TimerVer.Interval = [TimeSpan]::FromMilliseconds(700)
@@ -3397,7 +3524,7 @@ try {
     }
 } catch {}
 
-$Win.Add_ContentRendered({ Close-Splash; Send-VentanaLista; Start-Vivo })
+$Win.Add_ContentRendered({ Close-Splash; Send-VentanaLista; Start-Vivo; if (-not $Prueba) { Show-Novedades } })
 $Win.Add_Closed({ $script:Vivo.Fin = $true; try { $script:VivoTimer.Stop() } catch {} })
 
 $Win.Add_SourceInitialized({
@@ -3426,7 +3553,10 @@ try {
 if (-not $nombre) { $nombre = "$env:USERNAME"; if ($nombre.Length) { $nombre = $nombre.Substring(0, 1).ToUpper() + $nombre.Substring(1) } }
 $hora = (Get-Date).Hour
 $saludo = if ($hora -lt 6) { 'Buenas noches' } elseif ($hora -lt 13) { 'Buen día' } elseif ($hora -lt 20) { 'Buenas tardes' } else { 'Buenas noches' }
-$txtSaludo.Text = "$saludo, $nombre"
+$script:NombreWindows = $nombre
+$script:Saludo = $saludo
+$ajNom = "$((Get-AjustesApp).Nombre)".Trim()
+$txtSaludo.Text = "$saludo, $(if ($ajNom) { $ajNom } else { $nombre })"
 $fh = (Get-Date).ToString("dddd d 'de' MMMM", $Es)
 $txtFechaHoy.Text = $fh.Substring(0, 1).ToUpper() + $fh.Substring(1)
 
@@ -3435,7 +3565,36 @@ Set-Splash 'Leyendo tu último diagnóstico...' 75
 Update-Inicio
 Set-Splash 'Listo' 100
 Update-Manual
-$navInicio.IsChecked = $true
+$aj = Get-AjustesApp
+switch ("$($aj.Abrir)") { 'Diag' { $navDiag.IsChecked = $true } 'Asistente' { $navAsistente.IsChecked = $true } default { $navInicio.IsChecked = $true } }
+# Ajustes: cargar y guardar solos
+$txtAjNombre.Text = "$($aj.Nombre)"
+$chkAjAvisos.IsChecked = [bool]$aj.Avisos
+switch ("$($aj.Abrir)") { 'Diag' { $rbAbrirDiag.IsChecked = $true } 'Asistente' { $rbAbrirAsis.IsChecked = $true } default { $rbAbrirInicio.IsChecked = $true } }
+function Save-AjustesDesdeVentana {
+    $a = Get-AjustesApp
+    $a.Nombre = "$($txtAjNombre.Text)".Trim()
+    $a.Avisos = [bool]$chkAjAvisos.IsChecked
+    $a.Abrir = if ($rbAbrirDiag.IsChecked) { 'Diag' } elseif ($rbAbrirAsis.IsChecked) { 'Asistente' } else { 'Inicio' }
+    Save-AjustesApp $a
+    $txtSaludo.Text = "$($script:Saludo), $(if ($a.Nombre) { $a.Nombre } else { $script:NombreWindows })"
+    $txtAjGuardado.Text = 'Guardado.'
+}
+$txtAjNombre.Add_LostFocus({ Save-AjustesDesdeVentana })
+$txtAjNombre.Add_KeyDown({ param($s, $e) if ("$($e.Key)" -eq 'Return') { Save-AjustesDesdeVentana } })
+foreach ($c in $chkAjAvisos, $rbAbrirInicio, $rbAbrirDiag, $rbAbrirAsis) { $c.Add_Click({ Save-AjustesDesdeVentana }) }
+# Qué hay de nuevo: una vez, después de actualizar
+function Show-Novedades {
+    $a = Get-AjustesApp
+    if ("$($a.UltimaVersionVista)" -eq $TallerVersion) { return }
+    $primera = -not "$($a.UltimaVersionVista)"
+    $a.UltimaVersionVista = $TallerVersion; Save-AjustesApp $a
+    if ($primera) { return }      # recién instalada: no hay nada "nuevo" que contar
+    try {
+        $nov = @(Get-Content (Join-Path $AppDir 'novedades.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) | Where-Object { $_.Version -eq $TallerVersion } | Select-Object -First 1
+        if ($nov) { Show-Dialogo -Titulo "Qué hay de nuevo en la $TallerVersion" -Lista @($nov.Cambios) -Si 'Entendido' -No '' -Icono 'E789' -Tono 'Verde' }
+    } catch {}
+}
 Write-TallerLog 'App' "McKay System $TallerVersion abierto (admin: $(Test-Admin))"
 if (-not $Prueba) { try { Start-ChequeoVersion } catch {} }
 

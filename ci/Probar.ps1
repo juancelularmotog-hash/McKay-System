@@ -31,6 +31,7 @@ foreach ($cs in @(Get-ChildItem (Join-Path $app 'core') -Filter *.cs)) {
 
 Write-Host '== 3. Interfaz'
 $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$app\TallerPC.ps1`" -Prueba" -NoNewWindow -PassThru
+$null = $p.Handle   # sin esto, ExitCode queda vacío
 if (-not $p.WaitForExit(180000)) { try { $p.Kill() } catch {}; Write-Host '::error::La interfaz no terminó en 3 minutos.'; $fallas++ }
 elseif ($p.ExitCode -ne 0) { Write-Host "::error::La prueba de la interfaz falló (código $($p.ExitCode))."; $fallas++ }
 
@@ -60,6 +61,7 @@ foreach ($c in $casos) {
     $arg = "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Modulo.ps1`" -Modulo $($c[0])"
     if ($c[1]) { $arg += " -Ids `"$($c[1])`"" }
     $p = Start-Process powershell.exe -ArgumentList $arg -NoNewWindow -PassThru
+    $null = $p.Handle
     if (-not $p.WaitForExit($c[2] * 1000)) { try { $p.Kill() } catch {}; Write-Host "::warning::$nombre no terminó en $($c[2]) s (se cortó)."; continue }
     $seg = [int]((Get-Date) - $ini).TotalSeconds
     if ($p.ExitCode -ne 0) { Write-Host "::error::$nombre falló (código $($p.ExitCode), $seg s)."; $fallas++ } else { Write-Host "   OK $nombre ($seg s)" }

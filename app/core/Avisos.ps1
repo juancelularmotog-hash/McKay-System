@@ -7,6 +7,7 @@ $NombreTareaAuto = 'Taller PC - mantenimiento semanal'   # tarea de versiones vi
 
 # Muestra una notificación de Windows. $Abrir: archivo o dirección que se abre al tocarla.
 function Show-Aviso { param([string]$Titulo, [string]$Texto, [string]$Abrir = '')
+    try { if (-not (Get-AjustesApp).Avisos) { return } } catch {}   # apagados en Ajustes
     try {
         [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
         [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]

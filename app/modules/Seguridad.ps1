@@ -447,8 +447,33 @@ $total = $lista.Count
 $res = New-Object System.Collections.Generic.List[string]
 $reinicio = $false
 $script:PideReinicio = $false
+# Cómo estaba cada ajuste antes de tocarlo (para el Historial de cambios)
+function Get-AntesSeguridad { param([string]$Tipo, [string]$Dato)
+    $kPol = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+    switch ($Tipo) {
+        'rt_on'   { $mp = Get-MpComputerStatus -ErrorAction Stop; return @(@{ Tipo = 'mp'; Param = 'DisableRealtimeMonitoring'; Valor = (-not $mp.RealTimeProtectionEnabled) }, 'Protección en tiempo real activada') }
+        'pua_on'  { $pr = Get-MpPreference -ErrorAction Stop; return @(@{ Tipo = 'mp'; Param = 'PUAProtection'; Valor = [int]$pr.PUAProtection }, 'Bloqueo de programas no deseados activado') }
+        'cfa_on'  { $pr = Get-MpPreference -ErrorAction Stop; return @(@{ Tipo = 'mp'; Param = 'EnableControlledFolderAccess'; Valor = [int]$pr.EnableControlledFolderAccess }, 'Protección contra ransomware activada') }
+        'firewall_on' { return @(@{ Tipo = 'firewall'; Perfiles = @(Get-NetFirewallProfile -ErrorAction Stop | Where-Object { "$($_.Enabled)" -ne 'True' } | ForEach-Object { "$($_.Name)" }) }, 'Firewall activado') }
+        'uac_on'  { return @((Get-RegAntes $kPol 'EnableLUA'), 'Control de cuentas activado') }
+        'uac_avisar' { return @((Get-RegAntes $kPol 'ConsentPromptBehaviorAdmin'), 'Control de cuentas: avisa antes de cambios') }
+        'smartscreen_on' { return @((Get-RegAntes 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'SmartScreenEnabled'), 'SmartScreen activado') }
+        'extensiones' { return @((Get-RegAntes 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt'), 'Se muestran las extensiones de los archivos') }
+        'asist_off' { return @((Get-RegAntes 'HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance' 'fAllowToGetHelp'), 'Asistencia remota desactivada') }
+        'rdp_off' { return @((Get-RegAntes 'HKLM:\System\CurrentControlSet\Control\Terminal Server' 'fDenyTSConnections'), 'Escritorio remoto desactivado') }
+        'invitado_off' { return @(@{ Tipo = 'usuario'; Sufijo = '-501' }, 'Cuenta Invitado desactivada') }
+        'admin_off' { return @(@{ Tipo = 'usuario'; Sufijo = '-500' }, 'Cuenta Administrador oculta desactivada') }
+        'smb1_off' { return @(@{ Tipo = 'smb1' }, 'SMBv1 desactivado') }
+        'red_publica' { $np = Get-NetConnectionProfile -InterfaceIndex ([int]$Dato) -ErrorAction Stop | Select-Object -First 1; return @(@{ Tipo = 'redperfil'; Indice = [int]$Dato; Categoria = "$($np.NetworkCategory)" }, "Red $($np.Name) pasó a pública") }
+        'macros' { return @((Get-RegAntes $Dato 'VBAWarnings'), 'Macros de Office bloqueadas otra vez') }
+        'lsa_on' { return @((Get-RegAntes 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' 'RunAsPPL'), 'Protección LSA activada') }
+    }
+    return $null
+}
+
 foreach ($id in $lista) {
     $tipo, $dato = $id -split ':', 2
+    $antes = $null; try { $antes = Get-AntesSeguridad $tipo $dato } catch {}
     try {
         switch ($tipo) {
             'rt_on' { Paso 'Activando la protección en tiempo real' $total; Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop; $res.Add('Protección en tiempo real: activada.') }
@@ -577,6 +602,7 @@ foreach ($id in $lista) {
                 else { Add-Aviso 'sigue instalado (¿se canceló en su ventana?).' }
             }
         }
+        if ($antes) { Add-CambioApp 'Seguridad' $antes[1] $antes[0] }
         Write-TallerLog 'Seguridad' "OK: $id"
     } catch {
         Add-Aviso $_.Exception.Message
