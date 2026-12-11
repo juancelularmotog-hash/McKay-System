@@ -3,7 +3,7 @@
     MCKAY SYSTEM - funciones compartidas por la app y los módulos
 #>
 
-$TallerVersion = '2.0.2'
+$TallerVersion = '2.1.0'
 $TallerRepo    = 'juancelularmotog-hash/taller-pc'
 $TallerWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
 # Números como se escriben acá: 1.234 y 370,1 (para mostrar; para guardar datos se usa la invariante)

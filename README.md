@@ -44,6 +44,7 @@ Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Inicia
 **Herramientas**
 
 - **Mantenimiento completo:** analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar y Optimizar juntos, deja marcado solo lo recomendado y lo aplica en orden.
+- **Historial de cambios:** todo lo que cambió la app (Optimizar, actualizaciones, restos de desinstalados, lo que quitaron Limpiar y Seguridad, drivers respaldados) en una lista, con su opción para volver atrás. Todo viene desmarcado.
 - **Ficha técnica:** página imprimible con el hardware, la salud de los discos, el historial de capacidad de la batería y la licencia de Windows.
 - **Avisos de Windows** cuando termina una tarea larga y la app está en segundo plano.
 

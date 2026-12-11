@@ -179,6 +179,7 @@ $Menu = @(
     @{ G = 'Reparar' }
     @{ K = 'Reparar';       I = 'E90F'; T = 'Reparar Windows' }
     @{ K = 'Drivers';       I = 'EC7A'; T = 'Drivers' }
+    @{ K = 'Historial';     I = 'E81C'; T = 'Historial de cambios' }
     @{ K = 'Ficha';         I = 'E8A5'; T = 'Ficha técnica' }
 )
 $NavTitulo = @{}; $NavIcono = @{}
@@ -197,6 +198,7 @@ $ModInfo = @{
     Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'No hace análisis de virus (para eso está Windows Defender): revisa lo que Defender no te muestra. Las amenazas que encontró y los rastros que dejaron, programas de acceso remoto (AnyDesk, TeamViewer...) y cuentas de administrador que no son la tuya, carpetas compartidas y red, escondites típicos de virus (tareas, servicios, registro), navegador secuestrado, macros de Office y protecciones de Windows apagadas. Antes de cambiar algo guarda una copia.' }
     Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas y tareas programadas que arrancan solos, actualizadores que quedan corriendo de fondo, apps que siguen activas cerradas, apps que vienen con Windows y casi nadie usa, funciones de IA, Edge de fondo, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
     Espacio    = @{ T = 'Qué ocupa el disco'; S = 'Espacio.ps1'; D = 'Elegís qué discos revisar y te muestra qué ocupa lugar: por tipo de archivo, las carpetas más pesadas (también adentro de Documentos, Videos, Descargas y los datos de los programas), los archivos más grandes, los que no cambian hace más de un año, los juegos instalados, las grabaciones de juegos, instaladores olvidados y copias de celulares o máquinas virtuales. Solo mira: no borra nada. Cada cosa tiene un botón para abrirla y decidir vos.' }
+    Historial  = @{ T = 'Historial de cambios'; S = 'Historial.ps1'; D = 'Todo lo que cambió McKay System y se puede deshacer, del más nuevo al más viejo: ajustes de Optimizar, actualizaciones, restos de programas desinstalados, configuración que quitó Limpiar o Seguridad y drivers respaldados.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
 }
 # Una línea bajo el título de cada módulo
@@ -213,6 +215,7 @@ $ModSub = @{
     Seguridad = 'Rastros de virus, acceso remoto, red y protecciones de Windows.'
     Optimizar = 'Arranque, segundo plano, publicidad y privacidad. Todo se puede deshacer.'
     Drivers = 'Dispositivos con problemas y drivers nuevos, con respaldo antes.'
+    Historial = 'Lo que cambió la app, con su botón para volver atrás.'
     Espacio = 'Te muestra qué ocupa lugar en tus discos. Solo mira: no borra nada.'
 }
 # Descripción corta de la pantalla de inicio de cada módulo (el detalle va en los chips de "Qué revisa")
@@ -230,6 +233,7 @@ $ModCorto = @{
     Optimizar = 'Encuentra lo que frena el arranque y lo que queda corriendo de fondo, más publicidad y privacidad. Cada cambio se puede deshacer.'
     Espacio = 'Te muestra qué ocupa lugar en tus discos para que decidas vos. Solo mira: no borra nada.'
     Drivers = 'Busca dispositivos con problemas y drivers nuevos en Windows Update. Antes de instalar, respalda los tuyos.'
+    Historial = 'Junta en una lista todo lo que cambió McKay System y se puede deshacer. Elegís qué volver atrás y vuelve a como estaba.'
 }
 # Nota de tranquilidad al pie del panel de detalle
 $ModNota = @{
@@ -239,6 +243,7 @@ $ModNota = @{
     Desinstalar = 'Los restos van a una carpeta de respaldo, no se borran.'
     Reparar = 'Antes de reparar se crea un punto de restauración.'
     Drivers = 'Antes de instalar se respaldan todos tus drivers.'
+    Historial = 'Todo viene desmarcado: se deshace solo lo que elijas.'
     Mantenimiento = 'Se aplica en orden y con punto de restauración.'
     Espacio = 'Esta sección solo mira. Si algo te sobra, abrilo y decidí vos qué hacer.'
 }
@@ -257,6 +262,7 @@ $Claves = @{
     Desinstalar = 'desinstalar quitar borrar programa restos eliminar aplicacion'
     Reparar = 'reparar arreglar sfc dism chkdsk windows roto dañado'
     Drivers = 'drivers controladores dispositivos placa de video sonido bluetooth bios'
+    Historial = 'historial cambios deshacer volver atras restaurar recuperar respaldo arrepenti me equivoque'
     Ficha = 'ficha tecnica especificaciones vender comprar equipo modelo imprimir'
     Espacio = 'espacio disco lleno que ocupa pesa pesado carpetas archivos grandes videos juegos documentos descargas grabaciones capturas'
 }
@@ -1723,16 +1729,17 @@ $ModRevisa = @{
     Desinstalar   = @(@('E7B8', 'Programas y apps de la Store'), @('E7FC', 'Juegos de Steam'), @('E8B7', 'Programas sin desinstalador'), @('E74D', 'Restos con puntaje de confianza'), @('E81C', 'Copia de respaldo'))
     Reparar       = @(@('E90F', 'Archivos de Windows (DISM y SFC)'), @('EDA2', 'Disco'), @('E895', 'Windows Update'), @('E701', 'Red'), @('E7B8', 'Microsoft Store'))
     Drivers       = @(@('E7BA', 'Dispositivos con problemas'), @('E895', 'Drivers de Windows Update'), @('E81C', 'Copia de respaldo'))
+    Historial     = @(@('E9E9', 'Ajustes de Optimizar'), @('E895', 'Versiones anteriores'), @('E7B8', 'Restos de desinstalados'), @('E74D', 'Lo que quitó Limpiar'), @('EA18', 'Lo que quitó Seguridad'), @('EC7A', 'Drivers respaldados'))
     Ficha         = @(@('E770', 'Procesador y placa'), @('E770', 'Cada memoria RAM'), @('EDA2', 'Discos'), @('E7F4', 'Video y pantalla'), @('E701', 'Red y sonido'), @('E83F', 'Batería'))
 }
 $ModDura = @{
     Mantenimiento = 'Tarda de 3 a 5 minutos'; Rendimiento = 'Tarda alrededor de 1 minuto'; Seguridad = 'Tarda menos de 1 minuto'; Red = 'Tarda de 1 a 2 minutos'
     Actualizar = 'Tarda de 1 a 2 minutos'; Limpiar = 'Tarda menos de 1 minuto'; Optimizar = 'Tarda menos de 1 minuto'; Desinstalar = 'Tarda unos segundos'
-    Reparar = 'Tarda 1 o 2 minutos'; Drivers = 'Tarda de 1 a 3 minutos'; Ficha = 'Tarda unos segundos'
+    Reparar = 'Tarda 1 o 2 minutos'; Drivers = 'Tarda de 1 a 3 minutos'; Ficha = 'Tarda unos segundos'; Historial = 'Tarda unos segundos'
 }
 # Texto del botón de aplicar y del resumen, según el módulo
-$ModVerbo = @{ Limpiar = 'Limpiar'; Actualizar = 'Actualizar'; Ficha = 'Generar ficha'; Desinstalar = 'Desinstalar'; Optimizar = 'Optimizar'; Seguridad = 'Arreglar'; Reparar = 'Reparar'; Drivers = 'Instalar'; Red = 'Aplicar'; Rendimiento = 'Aplicar'; Mantenimiento = 'Hacer el mantenimiento' }
-$ModResumen = @{ Ficha = 'Secciones incluidas'; Desinstalar = 'Se va a hacer'; Optimizar = 'Cambios marcados'; Seguridad = 'Arreglos marcados'; Reparar = 'Reparaciones marcadas'; Drivers = 'Drivers marcados'; Mantenimiento = 'Tareas marcadas' }
+$ModVerbo = @{ Historial = 'Deshacer'; Limpiar = 'Limpiar'; Actualizar = 'Actualizar'; Ficha = 'Generar ficha'; Desinstalar = 'Desinstalar'; Optimizar = 'Optimizar'; Seguridad = 'Arreglar'; Reparar = 'Reparar'; Drivers = 'Instalar'; Red = 'Aplicar'; Rendimiento = 'Aplicar'; Mantenimiento = 'Hacer el mantenimiento' }
+$ModResumen = @{ Historial = 'Cambios para deshacer'; Ficha = 'Secciones incluidas'; Desinstalar = 'Se va a hacer'; Optimizar = 'Cambios marcados'; Seguridad = 'Arreglos marcados'; Reparar = 'Reparaciones marcadas'; Drivers = 'Drivers marcados'; Mantenimiento = 'Tareas marcadas' }
 # Módulos que no necesitan confirmación (no cambian nada en la PC)
 $ModSinConfirmar = @('Ficha')
 # Mediciones que se muestran como tablero (número grande) en lugar de en la lista
@@ -1750,6 +1757,15 @@ $IconosSintoma = @{
 # Ícono y colores de un grupo de la lista según de qué se trata
 function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     $g = $Grupo.ToLower()
+    if ($Clave -eq 'Historial') {
+        if ($g -match '^optimizar') { return @((Glifo 'E9E9'), $Tonos.Azul) }
+        if ($g -match '^actualizar') { return @((Glifo 'E895'), $Tonos.Azul) }
+        if ($g -match '^desinstalar') { return @((Glifo 'E7B8'), $Tonos.Azul) }
+        if ($g -match '^limpiar') { return @((Glifo 'E74D'), $Tonos.Azul) }
+        if ($g -match '^seguridad') { return @((Glifo 'EA18'), $Tonos.Azul) }
+        if ($g -match '^drivers') { return @((Glifo 'EC7A'), $Tonos.Azul) }
+        return @((Glifo 'E81C'), $Tonos.Gris)
+    }
     if ($Clave -eq 'Espacio') {
         if ($g -match 'elegí|elegi|rápido|rapido') { return @((Glifo 'EDA2'), $Tonos.Azul) }
         if ($g -match 'sobra') { return @((Glifo 'E74D'), $Tonos.Verde) }
@@ -2270,7 +2286,7 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     if ($script:Trabajo) { Show-Dialogo -Titulo 'Esperá a que termine el diagnóstico' -Texto 'Cuando termine, vas a poder seguir.' -Si 'Entendido' -No '' -Icono 'E916'; return }
     if ($script:TrabajoMod) { return }
     $btnModAnalizar.IsEnabled = $false; $btnModAplicar.IsEnabled = $false
-    $enCurso = @{ Ficha = 'Generando la ficha'; Desinstalar = 'Desinstalando'; Limpiar = 'Limpiando'; Actualizar = 'Actualizando'; Optimizar = 'Optimizando'; Seguridad = 'Arreglando'; Reparar = 'Reparando'; Drivers = 'Instalando drivers'; Mantenimiento = 'Haciendo el mantenimiento' }
+    $enCurso = @{ Historial = 'Deshaciendo'; Ficha = 'Generando la ficha'; Desinstalar = 'Desinstalando'; Limpiar = 'Limpiando'; Actualizar = 'Actualizando'; Optimizar = 'Optimizando'; Seguridad = 'Arreglando'; Reparar = 'Reparando'; Drivers = 'Instalando drivers'; Mantenimiento = 'Haciendo el mantenimiento' }
     $txtModProgTit.Text = if ($Modo -eq 'Ejecutar') { if ($enCurso.ContainsKey($script:ModActual)) { $enCurso[$script:ModActual] } else { 'Aplicando lo marcado' } } elseif (@($Ids).Count) { 'Preparando la revisión' } else { 'Analizando' }
     $txtModLog.Clear(); Set-Barra $cModA $cModB 0; $txtModPaso.Text = 'Preparando...'; $txtModTiempo.Text = ''
     Set-ModEstado 'trabajando'
