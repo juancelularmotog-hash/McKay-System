@@ -3049,12 +3049,23 @@ function Restart-ConPermisos {
 $btnReabrirAdmin.Add_Click({ Restart-ConPermisos })
 
 function Start-Actualizacion {
-    # Con "McKay System.exe" se actualiza en su ventanita, sin consola
+    # 1) Con "McKay System.exe": se actualiza en su ventanita, sin consola.
+    # 2) Si no está o Windows no deja abrirlo: baja el instalador (run.ps1) y lo corre como archivo.
+    # 3) Si nada de eso se puede (antivirus, permisos): ofrece bajar la versión nueva desde la página.
     $exe = Join-Path $AppDir 'McKay System.exe'
-    if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList '--instalar'; $Win.Close(); return }
-    $cmd = "irm https://raw.githubusercontent.com/$McKayRepo/main/run.ps1 | iex"
-    Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`""
-    $Win.Close()
+    try {
+        if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList '--instalar' -ErrorAction Stop; $script:CerrarYa = $true; $Win.Close(); return }
+    } catch { Write-McKayLog 'App' "No se pudo abrir el instalador: $($_.Exception.Message)" }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $run = Join-Path $env:TEMP 'McKay-actualizar.ps1'
+        Invoke-WebRequest "https://raw.githubusercontent.com/$McKayRepo/main/run.ps1" -OutFile $run -UseBasicParsing -TimeoutSec 20 -ErrorAction Stop
+        Start-Process powershell.exe -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$run`""
+        $script:CerrarYa = $true; $Win.Close(); return
+    } catch { Write-McKayLog 'App' "No se pudo actualizar desde la app: $($_.Exception.Message)" }
+    Show-Dialogo -Titulo 'No se pudo actualizar desde la app' -Texto 'Windows o el antivirus no dejaron abrir el instalador. Bajá la versión nueva desde la página: es un solo archivo, lo abrís y se instala encima sin perder nada.' -Si 'Abrir la descarga' -No 'Ahora no' -Icono 'E896' -Tono 'Ambar' -AlAceptar {
+        Start-Process "https://github.com/$McKayRepo/releases/latest/download/McKay-System.exe"
+    }
 }
 $btnInstalarAct.Add_Click({ Start-Actualizacion })
 $btnNuevaVerAct.Add_Click({ Start-Actualizacion })

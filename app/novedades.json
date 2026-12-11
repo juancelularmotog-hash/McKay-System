@@ -1,5 +1,12 @@
 ﻿[
   {
+    "Version": "3.4.1",
+    "Fecha": "2026-12-11",
+    "Cambios": [
+      "Si Windows o el antivirus no dejan actualizar desde la app, ya no aparece un error en inglés: prueba otra forma y, si tampoco puede, ofrece bajar la versión nueva desde la página."
+    ]
+  },
+  {
     "Version": "3.4.0",
     "Fecha": "2026-12-11",
     "Cambios": [

@@ -4,7 +4,7 @@
     Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0.
 #>
 
-$McKayVersion = '3.4.0'
+$McKayVersion = '3.4.1'
 $McKayCopyright = '© 2026 Juan · Licencia Orión 1.0'
 $McKayRepo    = 'juancelularmotog-hash/McKay-System'
 $McKayWeb     = 'https://juancelularmotog-hash.github.io/McKay-System/'
