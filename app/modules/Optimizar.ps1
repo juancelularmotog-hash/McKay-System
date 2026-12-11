@@ -355,7 +355,17 @@ if ($Modo -eq 'Analizar') {
     $hayEdge = (Test-Path "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") -or (Test-Path "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")
     $edgePrincipal = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' -ErrorAction SilentlyContinue).ProgId)" -match '(?i)MSEdge'
     $hayRecall = $false
-    if ($esWin11) { try { $hayRecall = "$((Get-WindowsOptionalFeature -Online -FeatureName Recall -ErrorAction Stop).State)" -eq 'Enabled' } catch {} }
+    if ($esWin11) {
+        # La consulta a DISM puede quedarse colgada (por ejemplo si Windows Update está instalando algo):
+        # se hace aparte y, si no contesta en 15 s, se sigue sin ella
+        try {
+            $psR = [PowerShell]::Create()
+            [void]$psR.AddScript({ try { "$((Get-WindowsOptionalFeature -Online -FeatureName Recall -ErrorAction Stop).State)" } catch { '' } })
+            $hR = $psR.BeginInvoke()
+            if ($hR.AsyncWaitHandle.WaitOne(15000)) { $hayRecall = "$(@($psR.EndInvoke($hR)) | Select-Object -Last 1)" -eq 'Enabled'; $psR.Dispose() }
+            else { Log '   Windows tardó demasiado en decir si la PC tiene Recall: se saltea.' 'Yellow'; try { [void]$psR.BeginStop($null, $null) } catch {} }
+        } catch {}
+    }
     $cumple = @{ win11 = $esWin11; edge = $hayEdge; recall = $hayRecall }
     foreach ($k in $Ajustes.Keys) {
         $a = $Ajustes[$k]
