@@ -2986,7 +2986,7 @@ $lstHist.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
 })
 
 # Acerca de
-$txtVersion.Text = "Versión $McKayVersion · Windows 10 y 11 · código abierto"
+$txtVersion.Text = "Versión $McKayVersion · Windows 10 y 11 · © 2026 Juan"
 $txtDatos.Text = "Los informes, el historial y el registro de acciones se guardan solo en esta PC, en $McKayDatos."
 $btnDatos.Add_Click({ Start-Process explorer.exe $McKayDatos })
 $btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $McKayDatos 'logs') })
