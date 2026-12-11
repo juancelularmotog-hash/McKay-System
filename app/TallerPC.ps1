@@ -2056,7 +2056,7 @@ function Update-Seleccion {
     } else {
         $txtModResLbl.Text = if ($ModResumen.ContainsKey($script:ModActual)) { $ModResumen[$script:ModActual] } else { 'Marcados para aplicar' }
         $txtModResNum.Text = "$n"
-        $txtModResSub.Text = if ($bytes -gt 0) { "de $($eleg.Count) · $(Format-Bytes $bytes)" } else { "de $($eleg.Count) que se pueden aplicar" }
+        $txtModResSub.Text = if ($bytes -gt 0) { "de $($eleg.Count) · $(Format-Bytes $bytes)" } elseif ($script:ModActual -eq 'Ficha') { "de $($eleg.Count) secciones" } else { "de $($eleg.Count) que se pueden aplicar" }
         $verbo = if ($ModVerbo.ContainsKey($script:ModActual)) { $ModVerbo[$script:ModActual] } else { 'Aplicar' }
         $txtModAplicar.Text = if ($script:ModActual -in $ModSinConfirmar) { $verbo } else { "$verbo ($n)" }
     }
