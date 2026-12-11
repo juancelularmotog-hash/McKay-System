@@ -697,12 +697,14 @@ $Xaml = @'
 
     <!-- Listas con filas redondeadas -->
     <Style x:Key="Lista" TargetType="ListBox">
+      <Setter Property="Foreground" Value="{{INK}}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
       <Setter Property="ItemContainerStyle">
         <Setter.Value>
           <Style TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="{{INK}}"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -749,6 +751,7 @@ $Xaml = @'
       </Border>
     </DataTemplate>
     <Style x:Key="TarjetaSintoma" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{{INK}}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="Template">

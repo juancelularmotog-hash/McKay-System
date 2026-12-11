@@ -1,5 +1,13 @@
 ﻿[
   {
+    "Version": "3.3.1",
+    "Fecha": "2026-12-11",
+    "Cambios": [
+      "Con los colores Dédalo y Oscuro, los títulos de \"¿Qué le pasa a mi PC?\" y de las listas (Historial, Limpiar, búsqueda...) salían en negro: ahora se leen bien.",
+      "La sugerencia de Inicio pasa a la columna derecha, debajo de \"Tu último mantenimiento\"."
+    ]
+  },
+  {
     "Version": "3.3.0",
     "Fecha": "2026-12-11",
     "Cambios": [
