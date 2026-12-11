@@ -333,11 +333,15 @@ if ($Modo -eq 'Analizar') {
     if ($ui -and $ui -notmatch '^(?i)([a-z]:\\windows\\system32\\)?userinit(\.exe)?$') { Add-Item -Id 'winlogon_userinit' -Grupo 'Escondites de virus' -Titulo 'Algo se agregó al inicio de sesión de Windows' -Detalle "Al iniciar sesión tiene que correr solo userinit.exe y hoy corre: $($wl.Userinit). Es un escondite típico de virus. Se vuelve a dejar como viene." -Marcado $true }
     $wlu = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -ErrorAction SilentlyContinue
     if ($wlu -and "$($wlu.Shell)".Trim()) { Add-Item -Id 'winlogon_shell_hkcu' -Grupo 'Escondites de virus' -Titulo 'Tu usuario abre otro programa en lugar del escritorio' -Detalle "Hay un reemplazo del escritorio solo para tu usuario: $($wlu.Shell). Windows no lo usa normalmente. Se quita." -Marcado $true }
-    # Programas "reemplazados" al abrirlos
+    # Programas "reemplazados" al abrirlos (en Windows de 64 bits las dos claves son la misma: no repetir)
+    $vistosIfeo = @{}
     foreach ($base in 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options') {
         foreach ($k in @(Get-ChildItem $base -ErrorAction SilentlyContinue)) {
             $dbg = "$((Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue).Debugger)".Trim()
             if (-not $dbg) { continue }
+            $llaveIfeo = "$($k.PSChildName)|$dbg".ToLower()
+            if ($vistosIfeo.ContainsKey($llaveIfeo)) { continue }
+            $vistosIfeo[$llaveIfeo] = $true
             $legit = $dbg -match '(?i)procexp|vsjitdebugger|windbg|devenv'
             $nota = if ($legit) { ' Parece una herramienta conocida (Process Explorer o un depurador): si la pusiste vos, dejala.' } else { ' Los virus lo usan para que no puedas abrir el Administrador de tareas o el antivirus.' }
             Add-Item -Id "ifeo:$($k.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::', '')" -Grupo 'Escondites de virus' -Titulo "Al abrir $($k.PSChildName), Windows abre otra cosa" -Detalle "Se reemplaza por: $dbg.$nota" -Marcado (-not $legit)
