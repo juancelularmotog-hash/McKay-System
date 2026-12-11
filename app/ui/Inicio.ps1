@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 # MCKAY SYSTEM - Inicio: en vivo, sugerencia, protección, último mantenimiento y qué cambió
-# Se carga con punto (dot-source) desde TallerPC.ps1: usa sus variables y controles.
+# Se carga con punto (dot-source) desde McKaySystem.ps1: usa sus variables y controles.
 
 # =====================================================================
 #  INICIO EN VIVO: procesador, RAM, internet, encendida, batería, lo que
@@ -97,7 +97,7 @@ function Start-Vivo {
 }
 function Format-Velocidad { param([double]$Bits)
     if ($Bits -lt 0) { return '…' }
-    if ($Bits -ge 1e6) { [string]::Format($TallerEs, '{0:N1} Mb/s', $Bits / 1e6) } else { [string]::Format($TallerEs, '{0:N0} kb/s', $Bits / 1e3) }
+    if ($Bits -ge 1e6) { [string]::Format($McKayEs, '{0:N1} Mb/s', $Bits / 1e6) } else { [string]::Format($McKayEs, '{0:N0} kb/s', $Bits / 1e3) }
 }
 function Set-BarraVivo { param($A, $B, $Borde, [double]$Pct)
     $p = [math]::Max([double]0, [math]::Min([double]100, $Pct))
@@ -111,7 +111,7 @@ function Update-Vivo {
     if (-not $V.Activo) { return }
     if ($V.Cpu -ge 0) { $txtVivoCpu.Text = "$($V.Cpu) %"; Set-BarraVivo $cVivoCpuA $cVivoCpuB $bdVivoCpu $V.Cpu }
     if ($V.RamTotal -gt 0) {
-        $txtVivoRam.Text = [string]::Format($TallerEs, '{0:N1} de {1:N0} GB', $V.RamUsada / 1GB, $V.RamTotal / 1GB)
+        $txtVivoRam.Text = [string]::Format($McKayEs, '{0:N1} de {1:N0} GB', $V.RamUsada / 1GB, $V.RamTotal / 1GB)
         Set-BarraVivo $cVivoRamA $cVivoRamB $bdVivoRam (100 * $V.RamUsada / $V.RamTotal)
     }
     $txtVivoRed.Text = "↓ $(Format-Velocidad $V.Baja)"; $txtVivoRedSub.Text = "↑ $(Format-Velocidad $V.Sube)"
@@ -136,7 +136,7 @@ function Update-Vivo {
     } catch { $ccVivoBat.Visibility = 'Collapsed' }
     $top = @($V.Top)
     if ($top.Count) {
-        $txtTopProc.Text = 'Lo que más consume ahora: ' + (($top | ForEach-Object { "$($_.Nombre) $(Format-Bytes $_.Ram)$(if ($_.Cpu -ge 1) { ' · ' + [string]::Format($TallerEs, '{0:N0} %', $_.Cpu) })" }) -join '   ·   ')
+        $txtTopProc.Text = 'Lo que más consume ahora: ' + (($top | ForEach-Object { "$($_.Nombre) $(Format-Bytes $_.Ram)$(if ($_.Cpu -ge 1) { ' · ' + [string]::Format($McKayEs, '{0:N0} %', $_.Cpu) })" }) -join '   ·   ')
     }
     if ($V.ProtVer -ne $script:ProtVista) { $script:ProtVista = $V.ProtVer; Update-Proteccion; Update-DiscoSalud; Update-Sugerencia }
 }
@@ -173,7 +173,7 @@ function Update-DiscoSalud {
 function Get-UltimasAcciones {
     $res = New-Object System.Collections.Generic.List[object]
     $lineas = @()
-    foreach ($a in @(Get-ChildItem (Join-Path $TallerDatos 'logs') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 3)) { $lineas += @(Get-Content $a.FullName -Encoding UTF8 -ErrorAction SilentlyContinue) }
+    foreach ($a in @(Get-ChildItem (Join-Path $McKayDatos 'logs') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 3)) { $lineas += @(Get-Content $a.FullName -Encoding UTF8 -ErrorAction SilentlyContinue) }
     $buscar = @(
         @('Limpieza', '[Limpiar] Liberaste', 'Limpiar'),
         @('Optimización', '[Optimizar] Ejecutar iniciado', 'Optimizar'),

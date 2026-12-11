@@ -13,9 +13,10 @@ $ErrorActionPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$base    = Join-Path $env:LOCALAPPDATA 'TallerPC'
+$base    = Join-Path $env:LOCALAPPDATA 'McKaySystem'
+if (-not (Test-Path $base) -and (Test-Path (Join-Path $env:LOCALAPPDATA 'TallerPC'))) { $base = Join-Path $env:LOCALAPPDATA 'TallerPC' }   # nombre anterior
 $appDir  = Join-Path $base 'app'
-$clave   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TallerPC'
+$clave   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\McKaySystem'
 $accesos = @(
     (Join-Path ([Environment]::GetFolderPath('Programs')) 'McKay System.lnk'),
     (Join-Path ([Environment]::GetFolderPath('Desktop')) 'McKay System.lnk'),
@@ -53,7 +54,7 @@ Remove-Item -LiteralPath $objetivo -Recurse -Force -ErrorAction SilentlyContinue
 if (Test-Path -LiteralPath $appDir) {
     Preguntar "No se pudo borrar todo: algún archivo está en uso. Reiniciá la PC y volvé a desinstalar desde Aplicaciones instaladas.`n`nCarpeta: $appDir" 'OK' 'Warning' | Out-Null
 } else {
-    Remove-Item -Path $clave -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $clave, 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TallerPC' -Recurse -Force -ErrorAction SilentlyContinue
     $fin = if ($borrarDatos) { 'McKay System se desinstaló.' } else { "McKay System se desinstaló. Tus informes y copias de respaldo quedaron en $base." }
     Preguntar $fin 'OK' 'Information' | Out-Null
 }

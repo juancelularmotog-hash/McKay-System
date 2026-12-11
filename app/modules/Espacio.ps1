@@ -52,7 +52,7 @@ if ($Modo -eq 'Ejecutar') {
         (Join-Path $fotosE 'Screenshots'), (Join-Path $perfilE '.gradle'), (Join-Path $perfilE '.m2'), (Join-Path $perfilE '.nuget\packages'), (Join-Path $env:LOCALAPPDATA 'pip\Cache')
     ) | ForEach-Object { $_.TrimEnd('\') }
     # Nunca: estas carpetas en sí, ni nada adentro de Windows
-    $nunca = @($env:SystemDrive, $winE, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $perfilE, $env:APPDATA, $env:LOCALAPPDATA, (Join-Path $perfilE 'AppData'), (Join-Path $perfilE 'AppData\LocalLow'), $env:OneDrive, $TallerDatos, $AppDir) +
+    $nunca = @($env:SystemDrive, $winE, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $perfilE, $env:APPDATA, $env:LOCALAPPDATA, (Join-Path $perfilE 'AppData'), (Join-Path $perfilE 'AppData\LocalLow'), $env:OneDrive, $McKayDatos, $AppDir) +
              @($RutasProtegidas | ForEach-Object { "$_" }) + @([Environment]::GetFolderPath('MyDocuments'), $vidsE, $fotosE, [Environment]::GetFolderPath('MyMusic'), [Environment]::GetFolderPath('Desktop'), $descE)
     $nunca = @($nunca | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
     function Test-SePuedeBorrar { param([string]$Ruta)
@@ -60,7 +60,7 @@ if ($Modo -eq 'Ejecutar') {
         if ($r -notmatch '^[A-Za-z]:\\.+\\.+') { return $false }                       # al menos dos niveles (nada de C:\Algo)
         foreach ($n in $nunca) { if ($r -ieq $n) { return $false } }
         if ($r.StartsWith($winE + '\', [StringComparison]::OrdinalIgnoreCase)) { return $false }
-        if ($r.StartsWith($TallerDatos.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $r.StartsWith($AppDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        if ($r.StartsWith($McKayDatos.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $r.StartsWith($AppDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return $false }
         if ($r -match '(?i)\\(steamapps|epic games|riot games|xboxgames|my games|virtualbox vms|mobilesync)(\\|$)') { return $false }
         if ($r -match '(?i)^[a-z]:\\(windows\.old|\$windows\.~bt|\$windows\.~ws|esd|recovery|system volume information|\$recycle\.bin)(\\|$)') { return $false }
         if ([IO.Path]::GetExtension($r) -match '^(?i)\.(sys|vhdx?|vmdk|vdi)$') { return $false }
@@ -115,11 +115,11 @@ if ($Modo -eq 'Ejecutar') {
                     Log "   A la papelera: $ruta" 'Green'
                 }
             }
-            Write-TallerLog 'Espacio' "Borrado: $id"
+            Write-McKayLog 'Espacio' "Borrado: $id"
         } catch {
             Add-Aviso $_.Exception.Message $(if ($ruta) { Split-Path $ruta -Leaf } else { $accion })
             Log "   No se pudo: $($_.Exception.Message)" 'Yellow'
-            Write-TallerLog 'Espacio' "ERROR en ${id}: $($_.Exception.Message)"
+            Write-McKayLog 'Espacio' "ERROR en ${id}: $($_.Exception.Message)"
         }
     }
     $txt = @()
@@ -149,7 +149,7 @@ if (-not $Ids.Count) {
 
 # ===================== PASO 2: revisar =====================
 $cs = Join-Path $AppDir 'core\Escaner.cs'
-if (-not ('TallerPC.Escaner' -as [type])) { Add-Type -Path $cs -ErrorAction Stop }
+if (-not ('McKay.Escaner' -as [type])) { Add-Type -Path $cs -ErrorAction Stop }
 
 $objetivos = @($Ids | Where-Object { $_ -like 'disco:*' -or $_ -like 'carpeta:*' } | ForEach-Object { ($_ -split ':', 2)[1] })
 # si se eligió un disco entero, la carpeta de usuario ya queda adentro
@@ -295,7 +295,7 @@ foreach ($obj in $objetivos) {
     if ($Sync -and $Sync.Cancelado) { break }
     $pre = if ($varios) { "$($obj.TrimEnd('\')) · " } else { '' }
     Paso "Recorriendo $obj (puede tardar unos minutos)" $total
-    $e = New-Object TallerPC.Escaner
+    $e = New-Object McKay.Escaner
     if ($Sync) { $e.Sync = $Sync }
     $ini = Get-Date
     $e.Escanear($obj)
@@ -484,7 +484,7 @@ foreach ($obj in $objetivos) {
 Paso 'Listo' $total
 if ($Sync -and $Sync.Cancelado) { return }
 Log ("   Revisado en total: {0}." -f (Format-Tamano $granTotal))
-Write-TallerLog 'Espacio' ("Revisado: {0} ({1})" -f ($objetivos -join ', '), (Format-Tamano $granTotal))
+Write-McKayLog 'Espacio' ("Revisado: {0} ({1})" -f ($objetivos -join ', '), (Format-Tamano $granTotal))
 # Totales para la barra y las tarjetas (en bytes, con punto decimal invariante)
 foreach ($k in 'Total', 'Libre', 'Sobra', 'Tuyo', 'Juegos', 'Windows') {
     Add-Item -Id ("info:esp:{0}|{1}" -f $k.ToLower(), ([double]$script:EspDatos[$k]).ToString('0', [Globalization.CultureInfo]::InvariantCulture)) -Grupo '_esp' -Titulo $k -Detalle '' -Marcado $false

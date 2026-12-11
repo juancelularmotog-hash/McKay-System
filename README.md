@@ -15,9 +15,9 @@ Pegá esto en PowerShell (clic derecho en Inicio > Terminal):
 irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
 ```
 
-Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "McKay System" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
+Descarga la última versión en `%LOCALAPPDATA%\McKaySystem\app`, crea el acceso "McKay System" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
 
-Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
+Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar McKay System.bat`.
 
 ## Qué hay en la versión 1.8
 
@@ -60,14 +60,14 @@ Cada hallazgo resta según su gravedad (FALLA 30, REVISAR 12, MEJORA 4). Por cat
 run.ps1                     instalador de una línea
 index.html                  página (GitHub Pages)
 app/
-  TallerPC.ps1              la app (WPF)
-  TallerPC.ico              ícono de la app y de los accesos directos
+  McKaySystem.ps1              la app (WPF)
+  McKaySystem.ico              ícono de la app y de los accesos directos
   logo.png                  logo (pantalla de carga, barra de título y Acerca de)
-  licencias\                licencia MIT y avisos de terceros (Apache 2.0)
+  licencias\                Licencia Orión 1.0 y avisos de terceros (Apache 2.0)
   ui\                       partes de la ventana (Inicio, Qué ocupa el disco, versión, prueba automática)
   core\Elevado.ps1          ayudante que corre una sección con permisos de administrador
   novedades.json            lo que cambió en cada versión (pantalla "Qué hay de nuevo")
-  Iniciar TallerPC.bat      abrir la app desde el ZIP
+  Iniciar McKay System.bat      abrir la app desde el ZIP
   Diagnostico en consola.bat
   core/Common.ps1           rutas, historial, registro
   modules/Diagnostico.ps1   motor del diagnóstico (también corre solo en consola)
@@ -86,23 +86,25 @@ app/
   core/Restos.ps1           detecta carpetas de programas que ya desinstalaste (Limpiar y Qué ocupa el disco)
 ```
 
-Datos (solo en tu PC): `%LOCALAPPDATA%\TallerPC\` → `informes`, `historial`, `manual`, `logs`, `respaldos`.
+Datos (solo en tu PC): `%LOCALAPPDATA%\McKaySystem\` → `informes`, `historial`, `manual`, `logs`, `respaldos`.
 
 ## Seguridad
 
 - Los módulos de análisis no cambian nada.
-- Todo el código está a la vista en este repositorio.
+- Todo el código está a la vista en este repositorio (para revisarlo, no para modificarlo: ver la licencia).
 - Verificá un archivo con `Get-FileHash .\archivo.ps1 -Algorithm SHA256`.
 
 ## Créditos y licencias
 
-McKay System es software libre con licencia MIT (ver `LICENSE`).
+© 2026 Juan. Todos los derechos reservados. McKay System lo creó Juan, con la asistencia de Claude (Anthropic).
+
+Se distribuye con la **Licencia Orión 1.0** (ver `LICENSE`): se puede usar gratis y leer el código, pero no se puede modificar, reutilizar ni redistribuir modificado sin autorización escrita de Juan. Las versiones hasta la 3.0.0 salieron con licencia MIT.
 La búsqueda de restos de **Desinstalar a fondo** (`app/core/BuscaRestos.cs`) está adaptada de
 [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller), de Marcin Szeniak, con licencia Apache 2.0.
 Los avisos y el texto de esa licencia están en `app/licencias/`.
 
 ## Cómo se publica una versión
 
-1. Cada cambio que se sube a `main` corre las pruebas automáticas en una PC con Windows y PowerShell 5.1 (`ci/Probar.ps1`): sintaxis de todos los scripts, el código C#, la interfaz con datos de ejemplo (`TallerPC.ps1 -Prueba`) y cada sección en modo Analizar.
-2. Para publicar: subir a `main` el número nuevo en `app/version.txt` (y en `$TallerVersion`) junto con `app/novedades.json`. GitHub vuelve a probar todo y, si pasa, crea la etiqueta `vX.Y.Z` y publica `McKay-System.zip` con su huella SHA256.
+1. Cada cambio que se sube a `main` corre las pruebas automáticas en una PC con Windows y PowerShell 5.1 (`ci/Probar.ps1`): sintaxis de todos los scripts, el código C#, la interfaz con datos de ejemplo (`McKaySystem.ps1 -Prueba`) y cada sección en modo Analizar.
+2. Para publicar: subir a `main` el número nuevo en `app/version.txt` (y en `$McKayVersion`) junto con `app/novedades.json`. GitHub vuelve a probar todo y, si pasa, crea la etiqueta `vX.Y.Z` y publica `McKay-System.zip` con su huella SHA256.
 3. El instalador y el aviso de actualización usan siempre la última versión publicada. La versión anterior queda guardada para volver desde Acerca de.

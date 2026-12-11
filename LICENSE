@@ -1,21 +1,57 @@
-MIT License
+LICENCIA ORIÓN 1.0
+McKay System
 
-Copyright (c) 2026 Juan
+Copyright (c) 2026 Juan. Todos los derechos reservados.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+McKay System (el programa, su código, su nombre, su logo, su página y sus textos) es
+una obra de Juan, creada con la asistencia de Claude, un asistente de inteligencia
+artificial de Anthropic. Los derechos de autor son de Juan.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+El código está a la vista para que cualquiera pueda revisar qué hace el programa
+en su PC. Que se pueda leer no quiere decir que se pueda cambiar ni reutilizar.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+
+1. QUÉ PODÉS HACER, SIN PEDIR PERMISO
+
+   a. Instalar y usar McKay System gratis, en todas tus PC, y en las de otras
+      personas para ayudarlas.
+   b. Leer y revisar el código para entender qué hace.
+   c. Compartir el enlace oficial (github.com/juancelularmotog-hash/taller-pc)
+      o copias SIN MODIFICAR, completas y con esta licencia, sin cobrar por ellas.
+
+
+2. QUÉ NO PODÉS HACER SIN AUTORIZACIÓN ESCRITA DE JUAN
+
+   a. Modificar el programa o cualquier parte del código.
+   b. Publicar, distribuir o compartir versiones modificadas.
+   c. Usar partes del código, los textos, el nombre "McKay System" o el logo en
+      otros programas o proyectos.
+   d. Vender el programa, cobrar por él o incluirlo en un producto pago.
+   e. Quitar o cambiar este aviso de derechos de autor y esta licencia.
+
+   Las propuestas de cambios (issues o pull requests en GitHub) son bienvenidas,
+   pero solo pasan a formar parte de McKay System si Juan las aprueba.
+
+
+3. CÓDIGO DE TERCEROS
+
+   Una parte de app/core/BuscaRestos.cs está adaptada de Bulk Crap Uninstaller,
+   Copyright (c) Marcin Szeniak, con licencia Apache 2.0. Esa parte sigue bajo su
+   propia licencia (ver AVISOS-DE-TERCEROS.md y Apache-2.0.txt): esta licencia no
+   limita los derechos que la licencia Apache 2.0 da sobre ese código.
+
+
+4. SIN GARANTÍA
+
+   McKay System se entrega "tal como está", sin garantías de ningún tipo. Juan no
+   se hace responsable por daños o pérdidas que resulten de usarlo. Antes de
+   aplicar cambios importantes, hacé una copia de tus archivos.
+
+
+5. VERSIONES ANTERIORES
+
+   Las versiones hasta la 3.0.0 se publicaron con licencia MIT. Esta licencia
+   rige desde la versión 3.1.0.
+
+
+Para pedir autorización: abrí un issue en el repositorio de GitHub.

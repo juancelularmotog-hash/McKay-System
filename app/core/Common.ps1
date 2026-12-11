@@ -1,17 +1,19 @@
 ﻿#requires -version 5.1
 <#
     MCKAY SYSTEM - funciones compartidas por la app y los módulos
+    Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0.
 #>
 
-$TallerVersion = '3.0.0'
-$TallerRepo    = 'juancelularmotog-hash/taller-pc'
-$TallerWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
+$McKayVersion = '3.1.0'
+$McKayCopyright = '© 2026 Juan · Licencia Orión 1.0'
+$McKayRepo    = 'juancelularmotog-hash/taller-pc'
+$McKayWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
 # Números como se escriben acá: 1.234 y 370,1 (para mostrar; para guardar datos se usa la invariante)
-$TallerEs = [Globalization.CultureInfo]::InvariantCulture
-try { $TallerEs = [Globalization.CultureInfo]::GetCultureInfo('es-AR') } catch {}
+$McKayEs = [Globalization.CultureInfo]::InvariantCulture
+try { $McKayEs = [Globalization.CultureInfo]::GetCultureInfo('es-AR') } catch {}
 # "1 driver" / "3 drivers": plural de verdad en lugar de "driver(s)"
 function Plural { param([double]$N, [string]$Uno, [string]$Varios)
-    $t = ([double]$N).ToString('N0', $TallerEs)
+    $t = ([double]$N).ToString('N0', $McKayEs)
     if ([math]::Abs($N) -eq 1) { "$t $Uno" } else { "$t $Varios" }
 }
 # "2026-12-10 22:26" (como se guarda) a "10/12 a las 22:26" (como se lee)
@@ -28,25 +30,46 @@ function Format-Fecha { param([string]$Texto)
 # Ajustes de la app (ajustes.json): nombre del saludo, avisos, sección al abrir, última versión vista
 function Get-AjustesApp {
     $a = [ordered]@{ Nombre = ''; Avisos = $true; Abrir = 'Inicio'; UltimaVersionVista = '' }
-    $f = Join-Path $TallerDatos 'ajustes.json'
+    $f = Join-Path $McKayDatos 'ajustes.json'
     if (Test-Path $f) { try { $j = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json; foreach ($p in $j.PSObject.Properties) { $a[$p.Name] = $p.Value } } catch {} }
     [pscustomobject]$a
 }
 function Save-AjustesApp { param($A)
     try {
-        if (-not (Test-Path $TallerDatos)) { New-Item -ItemType Directory -Path $TallerDatos -Force | Out-Null }
-        [IO.File]::WriteAllText((Join-Path $TallerDatos 'ajustes.json'), (ConvertTo-Json $A), (New-Object System.Text.UTF8Encoding($true)))
+        if (-not (Test-Path $McKayDatos)) { New-Item -ItemType Directory -Path $McKayDatos -Force | Out-Null }
+        [IO.File]::WriteAllText((Join-Path $McKayDatos 'ajustes.json'), (ConvertTo-Json $A), (New-Object System.Text.UTF8Encoding($true)))
     } catch {}
 }
-# Logo para los informes HTML (el mismo dibujo que logo.png y TallerPC.ico)
+# Logo para los informes HTML (el mismo dibujo que logo.png y McKaySystem.ico)
 $McKayLogoSvg  = '<svg class="logo" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><defs><linearGradient id="mkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#245BE8"/><stop offset="1" stop-color="#0B1F5C"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mkg)"/><path d="M17.3 46.7V19.8L32 37.1L46.7 19.8V46.7" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53.4" cy="10.6" r="3.5" fill="#4FE0FF"/></svg>'
 # Modo portátil (pendrive): si la carpeta app tiene portable.txt, los datos van al pendrive, una carpeta por PC
-$TallerAppDir   = Split-Path -Parent $PSScriptRoot
-$TallerPortatil = Test-Path (Join-Path $TallerAppDir 'portable.txt')
-$TallerDatos    = if ($TallerPortatil) { Join-Path (Split-Path -Parent $TallerAppDir) (Join-Path 'datos' $env:COMPUTERNAME) } else { Join-Path $env:LOCALAPPDATA 'TallerPC' }
+$McKayAppDir   = Split-Path -Parent $PSScriptRoot
+$McKayPortatil = Test-Path (Join-Path $McKayAppDir 'portable.txt')
+# Carpeta de datos. Hasta la 3.0 se llamaba TallerPC: si todavía existe, se pasa a McKaySystem
+# (si no se puede renombrar porque está en uso, se mueven tus informes, historial y respaldos).
+$McKayDatos    = if ($McKayPortatil) { Join-Path (Split-Path -Parent $McKayAppDir) (Join-Path 'datos' $env:COMPUTERNAME) } else {
+    $nuevo = Join-Path $env:LOCALAPPDATA 'McKaySystem'
+    $viejo = Join-Path $env:LOCALAPPDATA 'TallerPC'
+    if (Test-Path -LiteralPath $viejo) {
+        if (-not (Test-Path -LiteralPath $nuevo)) { try { Rename-Item -LiteralPath $viejo 'McKaySystem' -ErrorAction Stop } catch {} }
+        if ((Test-Path -LiteralPath $nuevo) -and (Test-Path -LiteralPath $viejo)) {
+            foreach ($x in @(Get-ChildItem -LiteralPath $viejo -Force -ErrorAction SilentlyContinue)) {
+                if ($x.Name -in 'app', 'app.anterior') { continue }
+                $d = Join-Path $nuevo $x.Name
+                try {
+                    if (-not (Test-Path -LiteralPath $d)) { Move-Item -LiteralPath $x.FullName $d -ErrorAction Stop }
+                    elseif ($x.PSIsContainer) { Get-ChildItem -LiteralPath $x.FullName -Force | Where-Object { -not (Test-Path -LiteralPath (Join-Path $d $_.Name)) } | Move-Item -Destination $d -ErrorAction SilentlyContinue }
+                } catch {}
+            }
+            # Lo viejo se borra cuando la app ya no corre desde ahí
+            if (-not $McKayAppDir.StartsWith($viejo, [StringComparison]::OrdinalIgnoreCase)) { Remove-Item -LiteralPath $viejo -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    if (Test-Path -LiteralPath $nuevo) { $nuevo } elseif (Test-Path -LiteralPath $viejo) { $viejo } else { $nuevo }
+}
 
 foreach ($d in 'informes', 'historial', 'manual', 'logs') {
-    $p = Join-Path $TallerDatos $d
+    $p = Join-Path $McKayDatos $d
     if (-not (Test-Path $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }
 }
 
@@ -55,16 +78,16 @@ function Test-Admin {
 }
 
 # Registro de todo lo que hace McKay System (un archivo por mes)
-function Write-TallerLog { param([string]$Modulo, [string]$Texto)
+function Write-McKayLog { param([string]$Modulo, [string]$Texto)
     try {
-        $f = Join-Path $TallerDatos ('logs\{0:yyyy-MM}.log' -f (Get-Date))
+        $f = Join-Path $McKayDatos ('logs\{0:yyyy-MM}.log' -f (Get-Date))
         Add-Content -Path $f -Value ('{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}' -f (Get-Date), $Modulo, $Texto) -Encoding UTF8
     } catch {}
 }
 
 # Historial de diagnósticos de este equipo, del más nuevo al más viejo
 function Get-Historial { param([int]$Max = 30)
-    @(Get-ChildItem (Join-Path $TallerDatos 'historial') -Filter '*.json' -ErrorAction SilentlyContinue |
+    @(Get-ChildItem (Join-Path $McKayDatos 'historial') -Filter '*.json' -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending | Select-Object -First $Max | ForEach-Object {
             try { Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
         })
@@ -72,7 +95,7 @@ function Get-Historial { param([int]$Max = 30)
 
 # Resultado de las pruebas manuales si se hicieron hace menos de $Horas horas
 function Get-PruebasManuales { param([int]$Horas = 24)
-    $f = Join-Path $TallerDatos 'manual\ultimo.json'
+    $f = Join-Path $McKayDatos 'manual\ultimo.json'
     if (Test-Path $f) {
         try {
             $m = Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -90,6 +113,6 @@ function Save-PruebasManuales { param($Resultados, $Notas)
         Resultados = $Resultados.ToArray()
         Notas      = $Notas.ToArray()
     }
-    $f = Join-Path $TallerDatos 'manual\ultimo.json'
+    $f = Join-Path $McKayDatos 'manual\ultimo.json'
     [IO.File]::WriteAllText($f, ($obj | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding($true)))
 }

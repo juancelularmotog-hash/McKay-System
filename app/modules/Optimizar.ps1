@@ -8,7 +8,7 @@
               de IA, Edge de fondo, privacidad básica y efectos visuales. Si ya optimizaste y
               reiniciaste, muestra el antes y después (arranque, RAM, procesos).
     Ejecutar: aplica lo marcado y anota cada valor anterior en
-              %LOCALAPPDATA%\TallerPC\optimizar.json. La próxima vez que analices,
+              %LOCALAPPDATA%\McKaySystem\optimizar.json. La próxima vez que analices,
               aparece la opción "Deshacer" para volver todo como estaba.
     Los programas de inicio se desactivan igual que desde el Administrador de
     tareas: no se borran y se pueden volver a activar ahí mismo.
@@ -26,7 +26,7 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Tareas.ps1')
 
-$ArchivoCambios = Join-Path $TallerDatos 'optimizar.json'
+$ArchivoCambios = Join-Path $McKayDatos 'optimizar.json'
 
 # Ajustes de registro: Id => clave, nombre, valor nuevo, descripción
 $Ajustes = [ordered]@{
@@ -139,7 +139,7 @@ $AppsPromo = '(?i)king\.com|CandyCrush|BubbleWitch|Disney|TikTok|Facebook|Instag
 # Servicios que solo buscan actualizaciones: pasan a "manual" (siguen actualizando cuando el programa los llama)
 $Actualizadores = '^(?i)(gupdate|gupdatem|GoogleUpdaterService.*|GoogleUpdaterInternalService.*|edgeupdate|edgeupdatem|MozillaMaintenance|AdobeARMservice|AGSService|AGMService|brave|bravem|BraveUpdate.*|dbupdate|dbupdatem|ZoomCptService|CCleanerPerformanceOptimizerService)$'
 
-$ArchivoMedicion = Join-Path $TallerDatos 'optimizar_medicion.json'
+$ArchivoMedicion = Join-Path $McKayDatos 'optimizar_medicion.json'
 function Get-Medicion {
     $os = Get-CimInstance Win32_OperatingSystem
     $boot = $null; $bootFecha = $null
@@ -410,7 +410,7 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'svcupd:WSAIFabricSvc' -Grupo 'Funciones de IA de Windows' -Titulo 'Que el servicio de IA de Windows no arranque solo' -Detalle 'Hace funcionar las funciones de IA de Windows y queda corriendo aunque no las uses. Pasa a "manual": arranca solo cuando algo lo necesita.' -Marcado $false
     }
     Publish-Items
-    Write-TallerLog 'Optimizar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
+    Write-McKayLog 'Optimizar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -441,7 +441,7 @@ if ('deshacer' -in $Ids) {
     }
     Remove-Item $ArchivoCambios -Force -ErrorAction SilentlyContinue
     $res.Add($(if ($prev.Count -eq 1) { "Deshecho: el cambio $(if ($ok) { 'volvió' } else { 'no pudo volver' }) a como estaba." } else { "Deshecho: $ok de $($prev.Count) cambios volvieron como estaban." }))
-    Write-TallerLog 'Optimizar' "Deshacer: $ok de $($prev.Count)"
+    Write-McKayLog 'Optimizar' "Deshacer: $ok de $($prev.Count)"
 }
 
 # Medición "antes" (si ya hay una sin reiniciar, se conserva la original)
@@ -518,7 +518,7 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
             foreach ($x in $pk) { Remove-AppxPackage -Package $x.PackageFullName -ErrorAction Stop }
             $quitadas.Add($dato)
         }
-        Write-TallerLog 'Optimizar' "OK: $id"
+        Write-McKayLog 'Optimizar' "OK: $id"
     } catch {
         Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'

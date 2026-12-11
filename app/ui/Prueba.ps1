@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
-# MCKAY SYSTEM - Prueba automática de la interfaz (TallerPC.ps1 -Prueba)
-# Se carga con punto (dot-source) desde TallerPC.ps1 al final, en lugar de mostrar la ventana.
+# MCKAY SYSTEM - Prueba automática de la interfaz (McKaySystem.ps1 -Prueba)
+# Se carga con punto (dot-source) desde McKaySystem.ps1 al final, en lugar de mostrar la ventana.
 
 # ---------- Prueba automática de la interfaz (sin mostrar la ventana) ----------
 # Ejecuta cada pantalla con datos de ejemplo y busca errores de programación:
@@ -42,7 +42,7 @@ Probar 'Qué ocupa el disco' {
         @('del:vaciar|C:\Users\x\Videos\Captures', 'C: · Revisalo vos · Videos y grabaciones', '3,1 GB'),
         @('info:9', 'D: · Juegos instalados', '9,0 GB'),
         @('info:10', 'D: · Más detalle · Archivos más grandes', '1,0 GB'))) {
-        $it = New-Object TallerPC.Item; $it.Id = $d[0]; $it.Grupo = $d[1]; $it.Titulo = 'x'; $it.Tamano = $d[2]; $it.VerCheck = 'Visible'; $it
+        $it = New-Object McKay.Item; $it.Id = $d[0]; $it.Grupo = $d[1]; $it.Titulo = 'x'; $it.Tamano = $d[2]; $it.VerCheck = 'Visible'; $it
     }
     $script:ModItems = @($lista); $lstMod.ItemsSource = $script:ModItems
     Show-EspacioPanel; Set-EspDisco 'D: · '; Set-EspTab 'tuyo'; Set-EspDisco 'todos'; Update-Seleccion

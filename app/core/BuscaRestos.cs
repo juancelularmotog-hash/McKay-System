@@ -13,7 +13,7 @@ using System.Collections.Generic;
 using System.IO;
 using Microsoft.Win32;
 
-namespace TallerPC
+namespace McKay
 {
     public class ProgInfo
     {
@@ -92,7 +92,7 @@ namespace TallerPC
             "Desktop", "Internet Explorer", "Windows", "Windows NT", "Windows Photo Viewer", "Windows Mail",
             "Windows Defender", "Windows Media Player", "Uninstall Information", "Reference Assemblies",
             "InstallShield Installation Information", "Installer", "winsxs", "WindowsApps", "DirectX", "DirectXRedist",
-            "Packages", "TallerPC"
+            "Packages", "TallerPC", "McKaySystem"
         };
         static readonly string[] ClavesExcluidas = { "Microsoft", "Wow6432Node", "Windows", "Classes", "Clients", "RegisteredApplications", "Policies" };
         // Las de BCU más las comunes en otros países (solo se recortan como palabra completa)

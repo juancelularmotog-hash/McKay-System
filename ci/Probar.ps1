@@ -6,7 +6,7 @@
     sube un cambio. Si algo falla, la versión no se publica.
       1. Lee todos los .ps1 con el analizador de PowerShell (errores de sintaxis).
       2. Compila el código C# de core\.
-      3. Arma la ventana y prueba cada pantalla con datos de ejemplo (TallerPC.ps1 -Prueba).
+      3. Arma la ventana y prueba cada pantalla con datos de ejemplo (McKaySystem.ps1 -Prueba).
       4. Corre cada módulo en modo Analizar (solo mira, no cambia nada) y busca
          errores de programación.
     Los problemas salen como anotaciones (::error / ::warning) en GitHub.
@@ -31,7 +31,7 @@ foreach ($cs in @(Get-ChildItem (Join-Path $app 'core') -Filter *.cs)) {
 }
 
 Write-Host '== 3. Interfaz'
-$p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$app\TallerPC.ps1`" -Prueba" -NoNewWindow -PassThru
+$p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$app\McKaySystem.ps1`" -Prueba" -NoNewWindow -PassThru
 $null = $p.Handle   # sin esto, ExitCode queda vacío
 if (-not $p.WaitForExit(180000)) { try { $p.Kill() } catch {}; Write-Host '::error::La interfaz no terminó en 3 minutos.'; $fallas++ }
 elseif ($p.ExitCode -ne 0) { Write-Host "::error::La prueba de la interfaz falló (código $($p.ExitCode))."; $fallas++ }

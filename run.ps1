@@ -6,7 +6,7 @@
 
     Que hace:
       1. Descarga la ultima version de McKay System desde GitHub.
-      2. La guarda en %LOCALAPPDATA%\TallerPC\app (tus informes e historial no se tocan).
+      2. La guarda en %LOCALAPPDATA%\McKaySystem\app (tus informes e historial no se tocan).
       3. Crea el acceso directo "McKay System" en el menu Inicio y en el Escritorio,
          y la registra en Configuracion > Aplicaciones (con su desinstalador).
       4. Abre la app (los permisos de administrador los pide recien al aplicar algo).
@@ -17,10 +17,13 @@
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
     $repo    = 'juancelularmotog-hash/taller-pc'
-    $base    = Join-Path $env:LOCALAPPDATA 'TallerPC'
+    $base    = Join-Path $env:LOCALAPPDATA 'McKaySystem'
+    # Hasta la 3.0 la carpeta se llamaba TallerPC: se renombra (con tus informes e historial)
+    $viejo   = Join-Path $env:LOCALAPPDATA 'TallerPC'
+    if ((Test-Path $viejo) -and -not (Test-Path $base)) { try { Rename-Item $viejo 'McKaySystem' -ErrorAction Stop } catch {} }
     $destino = Join-Path $base 'app'
-    $zip     = Join-Path $env:TEMP ('tallerpc_{0}.zip' -f (Get-Random))
-    $tmp     = Join-Path $env:TEMP ('tallerpc_{0}' -f (Get-Random))
+    $zip     = Join-Path $env:TEMP ('mckay_{0}.zip' -f (Get-Random))
+    $tmp     = Join-Path $env:TEMP ('mckay_{0}' -f (Get-Random))
 
     Write-Host ''
     Write-Host '  MCKAY SYSTEM' -ForegroundColor Cyan
@@ -48,9 +51,9 @@
             Expand-Archive -Path $zip -DestinationPath $tmp -Force
             $origen = Join-Path (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName 'app'
         }
-        if (-not (Test-Path (Join-Path $origen 'TallerPC.ps1'))) { throw 'La descarga no tiene los archivos esperados.' }
+        if (-not (Test-Path (Join-Path $origen 'McKaySystem.ps1'))) { throw 'La descarga no tiene los archivos esperados.' }
         # Se guarda la version que estaba, para poder volver a ella desde Acerca de
-        if (Test-Path (Join-Path $destino 'TallerPC.ps1')) {
+        if (Test-Path (Join-Path $destino 'version.txt')) {
             $anterior = Join-Path $base 'app.anterior'
             Remove-Item $anterior -Recurse -Force -ErrorAction SilentlyContinue
             Copy-Item -Path $destino -Destination $anterior -Recurse -Force -ErrorAction SilentlyContinue
@@ -67,7 +70,7 @@
         Remove-Item $zip, $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    $app  = Join-Path $destino 'TallerPC.ps1'
+    $app  = Join-Path $destino 'McKaySystem.ps1'
     $args0 = "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app`""
 
     # Id de app de Windows (el mismo que usa la ventana): asi la barra de tareas la muestra
@@ -75,7 +78,7 @@
     $codigoAppId = @'
 using System;
 using System.Runtime.InteropServices;
-namespace TallerPCInstalador {
+namespace McKayInstalador {
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct ClavePropiedad { public Guid fmtid; public uint pid; }
     [StructLayout(LayoutKind.Explicit)]
@@ -119,12 +122,12 @@ namespace TallerPCInstalador {
 '@
     $appId = $null
     try {
-        if (-not ('TallerPCInstalador.Acceso' -as [type])) { Add-Type -TypeDefinition $codigoAppId -ErrorAction Stop }
-        $appId = 'TallerPC.App'
+        if (-not ('McKayInstalador.Acceso' -as [type])) { Add-Type -TypeDefinition $codigoAppId -ErrorAction Stop }
+        $appId = 'McKaySystem.App'
     } catch {}
 
     # Accesos directos con el icono de McKay System: menu Inicio y Escritorio
-    $icono = Join-Path $destino 'TallerPC.ico'
+    $icono = Join-Path $destino 'McKaySystem.ico'
     if (-not (Test-Path $icono)) { $icono = "$env:SystemRoot\System32\shell32.dll,316" }
     $lugares = @(
         @{ Carpeta = [Environment]::GetFolderPath('Programs'); Nombre = 'menu Inicio' }
@@ -145,14 +148,15 @@ namespace TallerPCInstalador {
             $sc.WindowStyle      = 7
             $sc.Description      = 'McKay System: diagnostico y mantenimiento de Windows'
             $sc.Save()
-            if ($appId) { try { [TallerPCInstalador.Acceso]::PonerAppId($lnk, $appId) } catch {} }
+            if ($appId) { try { [McKayInstalador.Acceso]::PonerAppId($lnk, $appId) } catch {} }
             Write-Host "  Acceso directo en el $($l.Nombre): ""McKay System""."
         } catch {}
     }
 
     # Registro en "Aplicaciones instaladas" de Windows, con su desinstalador
     try {
-        $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TallerPC'
+        Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TallerPC' -Recurse -Force -ErrorAction SilentlyContinue   # nombre anterior
+        $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\McKaySystem'
         if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
         $ver = "$(Get-Content (Join-Path $destino 'version.txt') -ErrorAction SilentlyContinue | Select-Object -First 1)".Trim()
         $kb  = [int](((Get-ChildItem $destino -Recurse -File | Measure-Object Length -Sum).Sum) / 1KB)
@@ -161,8 +165,8 @@ namespace TallerPCInstalador {
         $txt = [ordered]@{
             DisplayName     = 'McKay System'
             DisplayVersion  = $ver
-            Publisher       = 'McKay System'
-            DisplayIcon     = (Join-Path $destino 'TallerPC.ico')
+            Publisher       = 'Juan (McKay System)'
+            DisplayIcon     = (Join-Path $destino 'McKaySystem.ico')
             InstallLocation = $base
             UninstallString = "`"$ps`" -NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$des`""
             URLInfoAbout    = 'https://juancelularmotog-hash.github.io/taller-pc/'

@@ -18,7 +18,7 @@
               del menú Inicio que apuntan a su carpeta (solo se quitan si quedan después)
     Ejecutar: punto de restauración; primero los que abren ventana (mientras estás), después
             los silenciosos. Solo si quedó desinstalado se tocan sus restos, y todo va a
-            TallerPC\respaldos\desinstalados_<fecha> (carpetas, .reg y .xml de tareas).
+            McKaySystem\respaldos\desinstalados_<fecha> (carpetas, .reg y .xml de tareas).
     Los drivers, Visual C++, .NET y otros componentes que usan muchos programas no aparecen.
 #>
 [CmdletBinding()]
@@ -34,7 +34,7 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Tareas.ps1')
 foreach ($cs in 'Escaner', 'BuscaRestos') {
-    if (-not ("TallerPC.$cs" -as [type])) { Add-Type -Path (Join-Path $AppDir "core\$cs.cs") -ErrorAction Stop }
+    if (-not ("McKay.$cs" -as [type])) { Add-Type -Path (Join-Path $AppDir "core\$cs.cs") -ErrorAction Stop }
 }
 $EsAdmin = Test-Admin
 
@@ -61,17 +61,17 @@ $InicioTodos = [Environment]::GetFolderPath('CommonPrograms')
 $BasesRestos = @($InicioUsuario, $InicioTodos, $env:APPDATA, $env:ProgramData, $env:LOCALAPPDATA, $LocalLow, $env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs')) |
     Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique
 $Bases = $BasesRestos
-[TallerPC.BuscaRestos]::Conocidas = [string[]](@(
+[McKay.BuscaRestos]::Conocidas = [string[]](@(
     'Desktop', 'MyDocuments', 'MyPictures', 'MyVideos', 'MyMusic', 'ApplicationData', 'LocalApplicationData', 'CommonApplicationData',
     'ProgramFiles', 'ProgramFilesX86', 'Programs', 'CommonPrograms', 'StartMenu', 'CommonStartMenu', 'Startup', 'CommonStartup', 'UserProfile', 'Templates', 'Favorites'
 ) | ForEach-Object { try { [Environment]::GetFolderPath($_) } catch {} } | Where-Object { $_ }) + @($LocalLow, (Join-Path $env:USERPROFILE 'Downloads'))
-[TallerPC.BuscaRestos]::CarpetaWindows = $env:windir
-[TallerPC.BuscaRestos]::CarpetaDescargas = (Join-Path $env:USERPROFILE 'Downloads')
+[McKay.BuscaRestos]::CarpetaWindows = $env:windir
+[McKay.BuscaRestos]::CarpetaDescargas = (Join-Path $env:USERPROFILE 'Downloads')
 
 function Test-RutaSegura { param([string]$Ruta)
     if (-not $Ruta -or (Test-RutaProtegida $Ruta)) { return $false }
     if ($Ruta -match '(?i)^[a-z]:\\windows(\\|$)') { return $false }
-    if ($Ruta.TrimEnd('\') -match '(?i)\\TallerPC$|\\TallerPC\\') { return $false }
+    if ($Ruta.TrimEnd('\') -match '(?i)\\(TallerPC|McKaySystem)$|\\(TallerPC|McKaySystem)\\') { return $false }
     foreach ($b in $Bases) {
         $bb = $b.TrimEnd('\') + '\'
         if ($Ruta.TrimEnd('\') -ieq $b.TrimEnd('\')) { return $false }          # nunca la carpeta base entera
@@ -119,7 +119,7 @@ function Get-CarpetaDesinstalador { param($P)
     if (Test-RutaPrograma $d) { return $d } else { return $null }
 }
 function New-ProgInfo { param($P)
-    $i = New-Object TallerPC.ProgInfo
+    $i = New-Object McKay.ProgInfo
     $i.Nombre = "$($P.Nombre)"; $i.Editor = "$($P.Editor)"
     $i.Ubicacion = "$(Get-CarpetaPrograma $P)"; $i.Desinstalador = "$(Get-CarpetaDesinstalador $P)"
     $i
@@ -204,7 +204,7 @@ function Get-JuegosSteam { param($Registrados)
 # ---------- Programas sin desinstalador (DirectoryFactory de BCU) ----------
 # Carpetas que nunca se proponen: Windows, Microsoft, componentes compartidos, fabricantes de hardware
 # (sus drivers suelen no figurar en la lista) y Steam (sus juegos van aparte)
-$CarpetaNunca = '(?i)^(windows.*|microsoft.*|common files|common|internet explorer|uninstall information|reference assemblies|windowsapps|modifiablewindowsapps|windowspowershell|powershell|dotnet|msbuild|iis.*|windows kits|package cache|installshield installation information|installer|temp|tallerpc|programs|.*\.net.*|nvidia.*|intel.*|realtek.*|amd|ati.*|advanced micro devices.*|synaptics|elan.*|dell.*|hp|hewlett.*|lenovo.*|asus.*|acer.*|msi|qualcomm.*|killer.*|rivet.*|dolby.*|waves.*|conexant.*|idt|bonjour|vmware.*|virtualbox|oracle|java|steam|steamlibrary|epic games|ubisoft.*|ea games|electronic arts|origin|gog galaxy|riot games|battle\.net|rockstar games|windowsupdate|modifiable.*|defender.*)$'
+$CarpetaNunca = '(?i)^(windows.*|microsoft.*|common files|common|internet explorer|uninstall information|reference assemblies|windowsapps|modifiablewindowsapps|windowspowershell|powershell|dotnet|msbuild|iis.*|windows kits|package cache|installshield installation information|installer|temp|tallerpc|mckaysystem|programs|.*\.net.*|nvidia.*|intel.*|realtek.*|amd|ati.*|advanced micro devices.*|synaptics|elan.*|dell.*|hp|hewlett.*|lenovo.*|asus.*|acer.*|msi|qualcomm.*|killer.*|rivet.*|dolby.*|waves.*|conexant.*|idt|bonjour|vmware.*|virtualbox|oracle|java|steam|steamlibrary|epic games|ubisoft.*|ea games|electronic arts|origin|gog galaxy|riot games|battle\.net|rockstar games|windowsupdate|modifiable.*|defender.*)$'
 $BinarioNombres = & {
     $post = New-Object System.Collections.Generic.List[string]
     foreach ($x in 'arm64', 'aarch64', '32', '64', 'x32', 'x64', 'x86', 'x86-64', 'ia32', 'ia64', 'ia-32', 'ia-64') { $post.Add($x) }
@@ -225,11 +225,11 @@ function Get-QueEs { param([string]$Exe)
     $r = [pscustomobject]@{ Empresa = ''; Descripcion = ''; Firma = ''; Hardware = $false; Desconocido = $true }
     if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) { return $r }
     try { $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($Exe); $r.Empresa = "$($vi.CompanyName)".Trim(); $r.Descripcion = "$($vi.FileDescription)".Trim() }
-    catch { Write-TallerLog 'Desinstalar' "Propiedades de $Exe`: $($_.Exception.Message)" }
+    catch { Write-McKayLog 'Desinstalar' "Propiedades de $Exe`: $($_.Exception.Message)" }
     try {
         $sig = Get-AuthenticodeSignature -FilePath $Exe -ErrorAction Stop
         if ("$($sig.Status)" -eq 'Valid' -and "$($sig.SignerCertificate.Subject)" -match 'CN="?([^,"]+)') { $r.Firma = $matches[1].Trim() }
-    } catch { Write-TallerLog 'Desinstalar' "Firma de $Exe`: $($_.Exception.Message)" }
+    } catch { Write-McKayLog 'Desinstalar' "Firma de $Exe`: $($_.Exception.Message)" }
     # "Microsoft Windows Hardware Compatibility Publisher" firma lo que viene dentro de un paquete de drivers
     $r.Hardware = ("$($r.Empresa) $($r.Firma)" -match $EmpresaHardware) -or ($r.Firma -match '(?i)Hardware Compatibility')
     $r.Desconocido = -not $r.Empresa -and -not $r.Firma
@@ -237,7 +237,7 @@ function Get-QueEs { param([string]$Exe)
 }
 # Ejecutable principal de una carpeta: el de nombre más parecido, castigando desinstaladores y reportes (SortListExecutables de BCU)
 function Get-ExePrincipal { param($Exes, [string]$Nombre)
-    $Exes | Sort-Object { [TallerPC.BuscaRestos]::Distancia($_.Name.ToLowerInvariant(), $Nombre.ToLowerInvariant(), 3) + $(if ($_.Name -match '(?i)^uninstall(er)?\.exe$|unins00') { 20 } elseif ($_.Name -match '(?i)report|crash') { 10 } elseif ($_.Name -match '(?i)uninsta') { 4 } elseif ($_.Name -match '(?i)unins') { 2 } else { 0 }) } | Select-Object -First 1
+    $Exes | Sort-Object { [McKay.BuscaRestos]::Distancia($_.Name.ToLowerInvariant(), $Nombre.ToLowerInvariant(), 3) + $(if ($_.Name -match '(?i)^uninstall(er)?\.exe$|unins00') { 20 } elseif ($_.Name -match '(?i)report|crash') { 10 } elseif ($_.Name -match '(?i)uninsta') { 4 } elseif ($_.Name -match '(?i)unins') { 2 } else { 0 }) } | Select-Object -First 1
 }
 
 function Get-SinDesinstalador { param($Registrados)
@@ -264,7 +264,7 @@ function Get-SinDesinstalador { param($Registrados)
         if ($props) { foreach ($v in $props.PSObject.Properties) { if ($v.Name -notlike 'PS*') { $e = (Split-Comando "$($v.Value)")[0]; if ($e -match '^[A-Za-z]:\\') { $usados.Add($e) } } } }
     }
     foreach ($c in $CarpetasArranque) { foreach ($l in @(Get-ChildItem -LiteralPath $c -Filter *.lnk -ErrorAction SilentlyContinue)) { $e = Get-DestinoLnk $l.FullName; if ($e -match '^[A-Za-z]:\\') { $usados.Add($e) } } }
-    $infos = @($Registrados | ForEach-Object { $i = New-Object TallerPC.ProgInfo; $i.Nombre = "$($_.Nombre)"; $i.Editor = "$($_.Editor)"; $i })
+    $infos = @($Registrados | ForEach-Object { $i = New-Object McKay.ProgInfo; $i.Nombre = "$($_.Nombre)"; $i.Editor = "$($_.Editor)"; $i })
     $res = New-Object System.Collections.Generic.List[object]
 
     function Visitar { param([IO.DirectoryInfo]$D, [int]$Nivel)
@@ -298,7 +298,7 @@ function Get-SinDesinstalador { param($Registrados)
         $lugarRuta = $lugar.FullName.TrimEnd('\')
         if (-not (Test-RutaSegura $lugarRuta)) { return }
         # ¿Es de un programa que ya está en la lista, con otro nombre de carpeta?
-        foreach ($i in $infos) { $c = [TallerPC.BuscaRestos]::Coincidencia($i, $nombre); if ($c -ge 0 -and $c -le 2) { return } }
+        foreach ($i in $infos) { $c = [McKay.BuscaRestos]::Coincidencia($i, $nombre); if ($c -ge 0 -and $c -le 2) { return } }
         # Seguridad: nada que use Windows ni drivers
         foreach ($u in $usados) { if (Test-Adentro $lugarRuta $u) { return } }
         if (@(Get-ChildItem -LiteralPath $lugarRuta -Recurse -Filter *.sys -File -ErrorAction SilentlyContinue | Select-Object -First 1).Count) { return }
@@ -306,13 +306,13 @@ function Get-SinDesinstalador { param($Registrados)
         $principal = Get-ExePrincipal $exes $nombre
         # Qué es: si es del fabricante del equipo va a ocultos; si no dice de quién es, se avisa
         $que = $null
-        try { $que = Get-QueEs $principal.FullName } catch { Write-TallerLog 'Desinstalar' "No se pudo leer qué es $($principal.FullName): $($_.Exception.Message)" }
+        try { $que = Get-QueEs $principal.FullName } catch { Write-McKayLog 'Desinstalar' "No se pudo leer qué es $($principal.FullName): $($_.Exception.Message)" }
         if (-not $que -or $null -eq $que.Desconocido) {
             # Si no se pudo averiguar, se trata como desconocido (nunca queda sin aviso)
             $que = [pscustomobject]@{ Empresa = ''; Descripcion = ''; Firma = ''; Hardware = $false; Desconocido = $true }
         }
-        Write-TallerLog 'Desinstalar' ("Sin desinstalador: {0} · empresa: '{1}' · firma: '{2}'" -f $lugarRuta, $que.Empresa, $que.Firma)
-        $m = [TallerPC.Escaner]::Medir($lugarRuta, 200000)
+        Write-McKayLog 'Desinstalar' ("Sin desinstalador: {0} · empresa: '{1}' · firma: '{2}'" -f $lugarRuta, $que.Empresa, $que.Firma)
+        $m = [McKay.Escaner]::Medir($lugarRuta, 200000)
         $res.Add([pscustomobject]@{ Nombre = $nombre; Editor = $(if ($que.Empresa) { $que.Empresa } elseif ($que.Firma) { $que.Firma } else { $editor }); Version = ''; Ubicacion = $lugarRuta; Icono = $principal.FullName; TamanoKB = $m.Tam / 1KB
             Fecha = $lugar.CreationTime; Clave = "dir:$lugarRuta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $que.Hardware; Hardware = $que.Hardware; Desconocido = $que.Desconocido; Descripcion = $que.Descripcion })
     }
@@ -354,7 +354,7 @@ function Get-OtrosRestos { param($P)
     $out = New-Object System.Collections.Generic.List[object]
     if ($P.EsStore) { return $out.ToArray() }
     $dirs = @((Get-CarpetaPrograma $P), (Get-CarpetaDesinstalador $P)) | Where-Object { $_ } | Select-Object -Unique
-    $nombre = [TallerPC.BuscaRestos]::NombreLimpio($P.Nombre)
+    $nombre = [McKay.BuscaRestos]::NombreLimpio($P.Nombre)
     # Lo que arranca con Windows
     foreach ($k in $ClavesArranque) {
         $props = Get-ItemProperty $k -ErrorAction SilentlyContinue
@@ -461,7 +461,7 @@ if ($Modo -eq 'Analizar') {
     $todos = @(Get-Lista)
     # Los demás programas instalados (para no proponer carpetas que usa otro)
     function Get-InfoOtros { param([string]$Excepto)
-        [TallerPC.ProgInfo[]]@($todos | Where-Object { $_.Clave -ne $Excepto } | ForEach-Object { $i = New-Object TallerPC.ProgInfo; $i.Nombre = "$($_.Nombre)"; $i.Editor = "$($_.Editor)"; $i.Ubicacion = "$($_.Ubicacion)"; $i })
+        [McKay.ProgInfo[]]@($todos | Where-Object { $_.Clave -ne $Excepto } | ForEach-Object { $i = New-Object McKay.ProgInfo; $i.Nombre = "$($_.Nombre)"; $i.Editor = "$($_.Editor)"; $i.Ubicacion = "$($_.Ubicacion)"; $i })
     }
     $apps = @(); $steam = @()
     if (@($Ids | Where-Object { $_ -like 'app:*' }).Count) { $apps = @(Get-AppsStore -IncluirOcultos) }
@@ -509,7 +509,7 @@ if ($Modo -eq 'Analizar') {
         } else {
             $info = New-ProgInfo $p
             $otrosInfo = Get-InfoOtros $p.Clave
-            $hallados = @([TallerPC.BuscaRestos]::Carpetas($info, $otrosInfo, [string[]]$BasesRestos)) + @([TallerPC.BuscaRestos]::Registro($info, $otrosInfo))
+            $hallados = @([McKay.BuscaRestos]::Carpetas($info, $otrosInfo, [string[]]$BasesRestos)) + @([McKay.BuscaRestos]::Registro($info, $otrosInfo))
             $hallados = @($hallados | Where-Object { $_.Confianza -in 'Dudosa', 'Buena', 'MuyBuena' } | Sort-Object { $_.Ruta.Length })
             if ($p.EsCarpeta) { $hallados = @($hallados | Where-Object { $_.Registro -or -not (Test-Adentro $p.Ubicacion $_.Ruta) }) }
             $seguros = New-Object System.Collections.Generic.List[string]
@@ -526,7 +526,7 @@ if ($Modo -eq 'Analizar') {
                     $filas.Add([pscustomobject]@{ Id = "reg:$clave|$ruta"; Grupo = $(if ($esSeguro) { $gSeg } else { $gRev }); Titulo = "Configuración en el registro: $(Format-Clave $ruta)"; Detalle = $det; Tamano = ''; Marcado = ($esSeguro -and -not $nec) })
                 } else {
                     if (-not (Test-RutaSegura $ruta)) { continue }
-                    $m = [TallerPC.Escaner]::Medir($ruta, 200000)
+                    $m = [McKay.Escaner]::Medir($ruta, 200000)
                     $personal = $m.DatosPersonales
                     $esDatos = ($ruta.StartsWith($env:APPDATA, [StringComparison]::OrdinalIgnoreCase) -or $ruta.StartsWith($LocalLow, [StringComparison]::OrdinalIgnoreCase) -or $ruta.StartsWith($env:LOCALAPPDATA, [StringComparison]::OrdinalIgnoreCase)) -and -not $ruta.StartsWith((Join-Path $env:LOCALAPPDATA 'Programs'), [StringComparison]::OrdinalIgnoreCase)
                     $esInicio = $ruta.StartsWith($InicioUsuario, [StringComparison]::OrdinalIgnoreCase) -or $ruta.StartsWith($InicioTodos, [StringComparison]::OrdinalIgnoreCase)
@@ -555,7 +555,7 @@ if ($Modo -eq 'Analizar') {
         }
     }
     Publish-Items
-    Write-TallerLog 'Desinstalar' "Revisión de $(Plural $n 'programa' 'programas')"
+    Write-McKayLog 'Desinstalar' "Revisión de $(Plural $n 'programa' 'programas')"
     return
 }
 
@@ -564,7 +564,7 @@ $todos = @(Get-Lista)
 $apps = @(); $steam = @()
 if (@($Ids | Where-Object { $_ -like 'desinst:app:*' }).Count) { $apps = @(Get-AppsStore -IncluirOcultos) }
 if (@($Ids | Where-Object { $_ -like 'desinst:steam:*' }).Count) { $steam = @(Get-JuegosSteam $todos) }
-$respaldo = Join-Path $TallerDatos ('respaldos\desinstalados_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
+$respaldo = Join-Path $McKayDatos ('respaldos\desinstalados_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
 $script:PideReinicio = $false
 $res = New-Object System.Collections.Generic.List[string]
 $movido = 0.0
@@ -646,7 +646,7 @@ foreach ($o in $objetivos) {
         $res.Add("$($p.Nombre): no se desinstaló (¿se canceló en su ventana?). No se tocó nada más.")
         Add-Aviso 'sigue instalado (¿se canceló en su ventana?). No se tocaron sus restos.' $p.Nombre
         Log '   Sigue instalado: no se tocan sus restos.' 'Yellow'
-        Write-TallerLog 'Desinstalar' "No se desinstaló: $($p.Nombre)"
+        Write-McKayLog 'Desinstalar' "No se desinstaló: $($p.Nombre)"
         continue
     }
     Log $(if ($o.Accion -eq 'quitar') { '   Quitado de la lista (con copia).' } else { '   Desinstalado.' }) 'Green'
@@ -714,7 +714,7 @@ foreach ($o in $objetivos) {
         if (-not (Test-Path -LiteralPath $f)) { $nRestos++ } else { Add-Aviso "no se pudo quitar el acceso directo $f." $p.Nombre }
     }
     $res.Add(("{0}: {1}{2}." -f $p.Nombre, $(if ($o.Accion -eq 'quitar') { 'quitado de la lista' } else { 'desinstalado' }), $(if ($nRestos) { " y $(Plural $nRestos 'resto quitado' 'restos quitados')" } else { '' })))
-    Write-TallerLog 'Desinstalar' ("{0}: {1} ({2} restos)" -f $(if ($o.Accion -eq 'quitar') { 'Quitado de la lista' } else { 'Desinstalado' }), $p.Nombre, $nRestos)
+    Write-McKayLog 'Desinstalar' ("{0}: {1} ({2} restos)" -f $(if ($o.Accion -eq 'quitar') { 'Quitado de la lista' } else { 'Desinstalado' }), $p.Nombre, $nRestos)
 }
 
 $txt = ($res.ToArray()) -join "`n"

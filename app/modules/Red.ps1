@@ -25,7 +25,7 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Tareas.ps1')
 
-$ArchivoRed = Join-Path $TallerDatos 'red.json'
+$ArchivoRed = Join-Path $McKayDatos 'red.json'
 $ServidoresDns = [ordered]@{ '1.1.1.1' = 'Cloudflare'; '8.8.8.8' = 'Google'; '9.9.9.9' = 'Quad9' }
 $Secundario = @{ '1.1.1.1' = '1.0.0.1'; '8.8.8.8' = '8.8.4.4'; '9.9.9.9' = '149.112.112.112' }
 
@@ -216,7 +216,7 @@ if ($Modo -eq 'Analizar') {
     $lista.Add($nueva)
     [IO.File]::WriteAllText($ArchivoRed, (ConvertTo-Json @($lista.ToArray() | Select-Object -Last 30) -Depth 3), (New-Object System.Text.UTF8Encoding($true)))
     Publish-Items
-    Write-TallerLog 'Red' ("Bajada {0} Mbps, subida {1} Mbps, ping {2} ms, pérdida {3} %" -f $vel.Bajada, $vel.Subida, $pi.Ms, $pi.Perdida)
+    Write-McKayLog 'Red' ("Bajada {0} Mbps, subida {1} Mbps, ping {2} ms, pérdida {3} %" -f $vel.Bajada, $vel.Subida, $pi.Ms, $pi.Perdida)
     return
 }
 
@@ -236,7 +236,7 @@ foreach ($id in (@($Ids | Where-Object { $_ -notlike 'dns:*' }) + @($dnsElegido 
             if ($srv -eq 'auto') { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ResetServerAddresses -ErrorAction Stop; $res.Add('DNS: vuelve a ser automático (el del router).') }
             else { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ServerAddresses @($srv, $Secundario[$srv]) -ErrorAction Stop; $res.Add("DNS: ahora usa $($ServidoresDns[$srv]) ($srv). Para volver atrás, analizá de nuevo y elegí 'Volver al DNS automático'.") }
             [void](Invoke-Externo 'ipconfig.exe' '/flushdns' -Silencioso)
-            Write-TallerLog 'Red' "DNS cambiado en $($ad.Name): antes [$antes], ahora $srv"
+            Write-McKayLog 'Red' "DNS cambiado en $($ad.Name): antes [$antes], ahora $srv"
         }
         elseif ($id -eq 'flush') { Paso 'Limpiando la caché DNS' $total; [void](Invoke-Externo 'ipconfig.exe' '/flushdns'); $res.Add('Caché DNS limpia.') }
         elseif ($id -eq 'adaptador') {
@@ -251,7 +251,7 @@ foreach ($id in (@($Ids | Where-Object { $_ -notlike 'dns:*' }) + @($dnsElegido 
             $reinicio = $true
             $res.Add('Red reparada (Winsock, TCP/IP y DNS). Reiniciá para terminar.')
         }
-        Write-TallerLog 'Red' "OK: $id"
+        Write-McKayLog 'Red' "OK: $id"
     } catch { Add-Aviso $_.Exception.Message }
 }
 Set-Resumen -Titulo 'Red: listo' -Texto (($res.ToArray()) -join "`n") -Reinicio $reinicio

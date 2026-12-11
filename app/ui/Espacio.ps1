@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 # MCKAY SYSTEM - Qué ocupa el disco: barra por disco, tarjetas y pestañas
-# Se carga con punto (dot-source) desde TallerPC.ps1: usa sus variables y controles.
+# Se carga con punto (dot-source) desde McKaySystem.ps1: usa sus variables y controles.
 
 # ---------- Qué ocupa el disco: barra, tarjetas y pestañas ----------
 # Una fila de datos por disco revisado (la manda el módulo como info:espd|prefijo|nombre|total=..;libre=..;...)

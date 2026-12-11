@@ -7,7 +7,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 
-namespace TallerPC
+namespace McKay
 {
     public class ArchivoGrande
     {

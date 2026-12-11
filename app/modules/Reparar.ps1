@@ -52,7 +52,7 @@ if ($Modo -eq 'Analizar') {
     Add-Item -Id 'store' -Grupo 'Microsoft Store' -Titulo 'Reparar la Microsoft Store' -Detalle 'Limpia la caché de la Tienda. Usalo si no descarga o no abre.' -Tamano '1 min' -Marcado $false
 
     Publish-Items
-    Write-TallerLog 'Reparar' ("Análisis: DISM '{0}', NTFS {1}, WU con error {2}" -f $(if ($dism -match 'No component store corruption') { 'sano' } else { 'revisar' }), $evNtfs, $wuErr)
+    Write-McKayLog 'Reparar' ("Análisis: DISM '{0}', NTFS {1}, WU con error {2}" -f $(if ($dism -match 'No component store corruption') { 'sano' } else { 'revisar' }), $evNtfs, $wuErr)
     return
 }
 
@@ -100,7 +100,7 @@ foreach ($paso in $elegidos) {
                 Stop-Service $svcs -Force -ErrorAction SilentlyContinue
                 $sello = Get-Date -Format 'yyyyMMdd_HHmm'
                 foreach ($c in "$env:windir\SoftwareDistribution", "$env:windir\System32\catroot2") {
-                    if (Test-Path $c) { Rename-Item $c "$(Split-Path $c -Leaf).tallerpc_$sello" -ErrorAction SilentlyContinue }
+                    if (Test-Path $c) { Rename-Item $c "$(Split-Path $c -Leaf).mckay_$sello" -ErrorAction SilentlyContinue }
                 }
                 Start-Service $svcs -ErrorAction SilentlyContinue
                 $res.Add('Windows Update: componentes reiniciados (las carpetas viejas quedaron renombradas, no borradas).')
@@ -120,11 +120,11 @@ foreach ($paso in $elegidos) {
                 $res.Add('Microsoft Store: caché limpia.')
             }
         }
-        Write-TallerLog 'Reparar' "OK: $paso"
+        Write-McKayLog 'Reparar' "OK: $paso"
     } catch {
         Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'
-        Write-TallerLog 'Reparar' "ERROR en ${paso}: $($_.Exception.Message)"
+        Write-McKayLog 'Reparar' "ERROR en ${paso}: $($_.Exception.Message)"
     }
 }
 

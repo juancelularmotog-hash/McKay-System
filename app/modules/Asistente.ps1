@@ -167,7 +167,7 @@ if ($Modo -eq 'Analizar') {
                 Arreglo 'asis:dns_flush' $g 'Limpiar la caché DNS' 'Arreglo rápido y sin riesgo.' $true
                 Arreglo 'asis:adaptador' $g 'Reiniciar la placa de red' 'Se corta la conexión unos segundos y vuelve.' (-not $dnsOk -or ($pr -and $pr.Ok -lt $pr.Total))
                 Arreglo 'Reparar|red' $g 'Reparación profunda de la red (Winsock y TCP/IP)' 'Si nada de lo anterior funciona. Hay que reiniciar después.' $false
-                Link $g 'Medir la velocidad y probar DNS más rápidos' 'El módulo Internet y red hace la prueba completa.' 'taller:Red'
+                Link $g 'Medir la velocidad y probar DNS más rápidos' 'El módulo Internet y red hace la prueba completa.' 'mckay:Red'
             }
             'sonido' {
                 foreach ($sv in 'Audiosrv', 'AudioEndpointBuilder') {
@@ -234,7 +234,7 @@ if ($Modo -eq 'Analizar') {
                 if ($hib -and $hib.Length -gt 2GB -and -not $esNotebook) { Arreglo 'asis:hibernacion_off' $g 'Desactivar la hibernación' 'En una PC de escritorio casi no se usa. También desactiva el inicio rápido.' $false (Format-Tamano $hib.Length) }
             }
             'bateria' {
-                $xmlPath = Join-Path $env:TEMP ("tallerpc_bat_{0}.xml" -f (Get-Random))
+                $xmlPath = Join-Path $env:TEMP ("mckay_bat_{0}.xml" -f (Get-Random))
                 [void](Invoke-Externo 'powercfg.exe' "/batteryreport /xml /output `"$xmlPath`"" -Silencioso)
                 if (Test-Path $xmlPath) {
                     try { [xml]$br = Get-Content $xmlPath -Raw -Encoding UTF8; $b0 = @($br.BatteryReport.Batteries.Battery)[0]
@@ -255,7 +255,7 @@ if ($Modo -eq 'Analizar') {
     }
     if ($Sync) { $Sync.Fase = 'Arreglos' }
     Publish-Items
-    Write-TallerLog 'Asistente' ("Síntomas: {0}; {1}" -f ($elegidos -join ', '), (Plural $Items.Count 'ítem' 'ítems'))
+    Write-McKayLog 'Asistente' ("Síntomas: {0}; {1}" -f ($elegidos -join ', '), (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -282,7 +282,7 @@ foreach ($id in $propios) {
         elseif ($id -eq 'asis:memtest') { Paso 'Abriendo el Diagnóstico de memoria' $total; Start-Process "$env:windir\System32\MdSched.exe"; $res.Add('Se abrió el Diagnóstico de memoria: elegí cuándo reiniciar. El resultado aparece al volver a Windows.') }
         elseif ($id -eq 'asis:plan_equilibrado') { Paso 'Pasando a Equilibrado' $total; [void](Invoke-Externo 'powercfg.exe' '/setactive 381b4222-f694-41f0-9685-ff5bb260df2e'); $res.Add('Plan de energía: Equilibrado.') }
         elseif ($id -eq 'asis:hibernacion_off') { Paso 'Desactivando la hibernación' $total; [void](Invoke-Externo 'powercfg.exe' '/h off'); $res.Add('Hibernación desactivada (se liberó el espacio de hiberfil.sys).') }
-        Write-TallerLog 'Asistente' "OK: $id"
+        Write-McKayLog 'Asistente' "OK: $id"
     } catch { Add-Aviso $_.Exception.Message }
 }
 foreach ($m in @('Seguridad', 'Limpiar', 'Optimizar', 'Rendimiento', 'Drivers', 'Reparar')) {

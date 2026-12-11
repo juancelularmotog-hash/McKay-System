@@ -3,7 +3,7 @@
     MCKAY SYSTEM - Módulo Diagnóstico (motor)
     ---------------------------------------
     * Solo LEE información: no instala, no borra y no cambia configuraciones.
-    * Lo usa la app (TallerPC.ps1) en segundo plano, pero también se puede
+    * Lo usa la app (McKaySystem.ps1) en segundo plano, pero también se puede
       ejecutar solo en una consola:  .\Diagnostico.ps1 -Completo -Anonimizar
     * Genera un informe HTML (puntaje de salud y prioridades), un TXT listo
       para una IA y un registro en el historial del equipo.
@@ -12,7 +12,7 @@
 param(
     [switch]$Completo,      # además verifica los archivos de Windows (sfc /verifyonly)
     [switch]$Anonimizar,    # oculta nombre de equipo, usuario y números de serie en el informe
-    [string]$Salida,        # carpeta para los informes (por defecto %LOCALAPPDATA%\TallerPC\informes)
+    [string]$Salida,        # carpeta para los informes (por defecto %LOCALAPPDATA%\McKaySystem\informes)
     $Sync                   # hashtable sincronizada que pasa la app (log y progreso)
 )
 
@@ -28,7 +28,7 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 # Si una prueba falla, se anota la línea exacta en el registro y el análisis sigue con la próxima
 trap {
     $msg = '{0} | {1}' -f $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' ')
-    Write-TallerLog 'Diagnóstico' "ERROR: $msg"
+    Write-McKayLog 'Diagnóstico' "ERROR: $msg"
     if ($Sync) { $Sync.Error = $msg }
     continue
 }
@@ -1116,7 +1116,7 @@ $Equipo = [pscustomobject]@{
     Tipo       = $(if ($EsLaptop) { 'Portátil' } else { 'Escritorio' })
 }
 $Resultado = [pscustomobject]@{
-    Version     = $TallerVersion
+    Version     = $McKayVersion
     Fecha       = $Inicio
     DuracionMin = [math]::Round($Duracion.TotalMinutes, 1)
     Completo    = [bool]$Completo
@@ -1130,7 +1130,7 @@ $Resultado = [pscustomobject]@{
 }
 try { $Archivos = Save-Diagnostico -Resultado $Resultado -Sensibles $Sensibles.ToArray() -Salida $Salida }
 catch { throw "Al guardar el informe: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)" }
-Write-TallerLog 'Diagnóstico' ("Puntaje {0} ({1}). Informe: {2}" -f $Puntaje.Total, $Puntaje.Estado, $Archivos.Html)
+Write-McKayLog 'Diagnóstico' ("Puntaje {0} ({1}). Informe: {2}" -f $Puntaje.Total, $Puntaje.Estado, $Archivos.Html)
 
 Log ''
 Log '=================================================================' 'Cyan'

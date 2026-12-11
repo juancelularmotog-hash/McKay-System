@@ -69,7 +69,7 @@ if ($Modo -eq 'Analizar') {
         }
     }
     if ($Sync) { $Sync.Items = $todos.ToArray(); $Sync.Paso = 1; $Sync.Total = 1 }
-    Write-TallerLog 'Mantenimiento' ("Análisis: {0}, {1} recomendados" -f (Plural $todos.Count 'ítem' 'ítems'), @($todos | Where-Object { $_.Marcado }).Count)
+    Write-McKayLog 'Mantenimiento' ("Análisis: {0}, {1} recomendados" -f (Plural $todos.Count 'ítem' 'ítems'), @($todos | Where-Object { $_.Marcado }).Count)
     return
 }
 
@@ -88,6 +88,6 @@ foreach ($m in $Orden) {
         foreach ($av in @($r.Resumen.Avisos | Where-Object { $_ })) { $Avisos.Add("$($Nombres[$m]) · $av") }
     }
 }
-Write-TallerLog 'Mantenimiento' 'Mantenimiento completo terminado'
+Write-McKayLog 'Mantenimiento' 'Mantenimiento completo terminado'
 Set-Resumen -Titulo 'Mantenimiento completo terminado' -Texto (($resumenes.ToArray()) -join "`n`n") -Reinicio $reinicio
 if ($Sync) { $Sync.Resumen = [pscustomobject]@{ Titulo = 'Mantenimiento completo terminado'; Texto = (($resumenes.ToArray()) -join "`n`n"); Reinicio = $reinicio; Avisos = $Avisos.ToArray() } }

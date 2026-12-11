@@ -30,7 +30,7 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 
 $winget = Get-WingetPath
 $config = Get-Config
-$ArchivoVersiones = Join-Path $TallerDatos 'versiones.json'
+$ArchivoVersiones = Join-Path $McKayDatos 'versiones.json'
 
 # Programas con fallas de seguridad conocidas: versión mínima segura y su id de winget
 $Inseguros = @(
@@ -201,7 +201,7 @@ if ($Modo -eq 'Analizar') {
         }
     }
     Publish-Items
-    Write-TallerLog 'Actualizar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
+    Write-McKayLog 'Actualizar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -237,7 +237,7 @@ foreach ($id in ($Ids | Where-Object { $_ -like 'quitar:*' })) {
     if (-not $p) { continue }
     Paso "Desinstalando $($p.Nombre)" $total
     if (Uninstall-Programa $p) { $ok++; Log '   Desinstalado.' 'Green' } else { $mal++; Log '   Sigue instalado (¿se canceló en su ventana?).' 'Yellow'; Add-Aviso 'sigue instalado (¿se canceló en su ventana?).' }
-    Write-TallerLog 'Actualizar' "Sin soporte, desinstalar $($p.Nombre)"
+    Write-McKayLog 'Actualizar' "Sin soporte, desinstalar $($p.Nombre)"
 }
 
 # 2. Componentes que faltan o están dañados
@@ -248,7 +248,7 @@ foreach ($id in ($Ids | Where-Object { $_ -like 'comp:*' })) {
     if ($arq) { $extra += " --architecture $arq" }
     if ($forzar -eq '1') { $extra += ' --force' }
     [void](Resultado (Invoke-Externo $winget "install --id `"$pkg`" $wargs$extra") $pkg)
-    Write-TallerLog 'Actualizar' "Componente $pkg"
+    Write-McKayLog 'Actualizar' "Componente $pkg"
 }
 
 # 3. Actualizaciones (las de seguridad primero), anotando la versión anterior
@@ -269,7 +269,7 @@ foreach ($id in @(@($Ids | Where-Object { $_ -like 'fix:*' }) + @($Ids | Where-O
             $versiones.Add([pscustomobject]@{ Id = $pkg; Nombre = $nom; Antes = $antes; Despues = $despues; Fecha = (Get-Date).ToString('s') })
         }
     }
-    Write-TallerLog 'Actualizar' ("{0}: código {1}" -f $pkg, $code)
+    Write-McKayLog 'Actualizar' ("{0}: código {1}" -f $pkg, $code)
 }
 
 # 4. Volver a la versión anterior

@@ -1,7 +1,7 @@
 # Avisos de terceros
 
-McKay System se publica bajo la licencia MIT (ver `McKay-System-MIT.txt`). Una parte del código
-está adaptada de otro proyecto de código abierto, con su propia licencia:
+McKay System es Copyright (c) 2026 Juan, con la Licencia Orión 1.0 (ver `Licencia-Orion.txt`).
+Una parte del código está adaptada de otro proyecto de código abierto y conserva su propia licencia:
 
 ## Bulk Crap Uninstaller
 

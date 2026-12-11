@@ -31,6 +31,6 @@ function Show-Aviso { param([string]$Titulo, [string]$Texto, [string]$Abrir = ''
 function Remove-TareaVieja {
     if (Get-ScheduledTask -TaskName $NombreTareaAuto -ErrorAction SilentlyContinue) {
         Unregister-ScheduledTask -TaskName $NombreTareaAuto -Confirm:$false -ErrorAction SilentlyContinue
-        Write-TallerLog 'App' 'Se quitó la tarea semanal de una versión anterior'
+        Write-McKayLog 'App' 'Se quitó la tarea semanal de una versión anterior'
     }
 }

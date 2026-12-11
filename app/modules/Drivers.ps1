@@ -86,7 +86,7 @@ if ($Modo -eq 'Analizar') {
 
     Add-Item -Id 'respaldo' -Grupo 'Respaldo' -Titulo 'Respaldar todos los drivers instalados' -Detalle 'Copia los drivers actuales a la carpeta de McKay System, para reinstalarlos si algo sale mal o después de formatear. Se hace siempre antes de instalar drivers.' -Tamano '1-3 min' -Marcado $true
     Publish-Items
-    Write-TallerLog 'Drivers' ("Análisis: {0} con problemas, {1}" -f $prob.Count, (Plural $Items.Count 'ítem' 'ítems'))
+    Write-McKayLog 'Drivers' ("Análisis: {0} con problemas, {1}" -f $prob.Count, (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -99,13 +99,13 @@ $reinicio = $false
 
 if ($hacerRespaldo) {
     Paso 'Respaldando los drivers actuales' $total
-    $dest = Join-Path $TallerDatos ('respaldos\drivers_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
+    $dest = Join-Path $McKayDatos ('respaldos\drivers_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
     try {
         New-Item -ItemType Directory -Path $dest -Force | Out-Null
         $n = @(Export-WindowsDriver -Online -Destination $dest -ErrorAction Stop).Count
         $res.Add("Respaldo: $(Plural $n 'driver guardado' 'drivers guardados') en $dest")
         Log "   $(Plural $n 'driver respaldado' 'drivers respaldados')." 'Green'
-        Write-TallerLog 'Drivers' "Respaldo de $n drivers en $dest"
+        Write-McKayLog 'Drivers' "Respaldo de $n drivers en $dest"
     } catch { Add-Aviso $_.Exception.Message 'Copia de respaldo de los drivers'; Log "   Error: $($_.Exception.Message)" 'Red' }
 }
 
@@ -117,7 +117,7 @@ if ($wuIds.Count) {
         $r = Install-WUActualizaciones $wuIds
         $res.Add(("Drivers: {0}, {1} con error." -f (Plural $r.Ok 'instalado' 'instalados'), $r.Error))
         if ($r.Reinicio) { $reinicio = $true }
-        Write-TallerLog 'Drivers' ("Windows Update: {0} bien, {1} con error" -f $r.Ok, $r.Error)
+        Write-McKayLog 'Drivers' ("Windows Update: {0} bien, {1} con error" -f $r.Ok, $r.Error)
     } catch { Add-Aviso $_.Exception.Message 'Drivers desde Windows Update'; Log "   Error: $($_.Exception.Message)" 'Red' }
 }
 

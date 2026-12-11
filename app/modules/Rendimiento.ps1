@@ -21,7 +21,7 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Tareas.ps1')
 
-$ArchivoMediciones = Join-Path $TallerDatos 'rendimiento.json'
+$ArchivoMediciones = Join-Path $McKayDatos 'rendimiento.json'
 
 function Get-Mediciones {
     # En PowerShell 5.1, ConvertFrom-Json devuelve el arreglo entero como un solo objeto: se desarma con ForEach-Object
@@ -152,7 +152,7 @@ if ($Modo -eq 'Analizar') {
         $det = ($partes -join ' · ') + '.'
         if ($viejo) { $det += ' El driver tiene más de un año: en Drivers podés buscar uno más nuevo, sobre todo si jugás o editás video.' }
         Log ("   Placa de video: {0} ({1})" -f $nom, $tipo)
-        Add-Item -Id "info:gpu$nPlaca" -Grupo 'Placa de video' -Titulo $nom -Detalle $det -Tamano $(if ($vram -ge 1GB) { Format-Tamano $vram } else { '' }) -Url $(if ($viejo) { 'taller:Drivers' } else { '' }) -Marcado $false
+        Add-Item -Id "info:gpu$nPlaca" -Grupo 'Placa de video' -Titulo $nom -Detalle $det -Tamano $(if ($vram -ge 1GB) { Format-Tamano $vram } else { '' }) -Url $(if ($viejo) { 'mckay:Drivers' } else { '' }) -Marcado $false
     }
     if ($placas.Count -gt 1 -and @($placas | Where-Object { "$($_.Name)" -match '(?i)NVIDIA|GeForce|Radeon\s*(RX|Pro)|Arc\s*A\d' }).Count) {
         Add-Item -Id 'info:gpudos' -Grupo 'Placa de video' -Titulo 'Tiene dos placas de video' -Detalle 'Windows usa la integrada para ahorrar batería y la dedicada para juegos y programas pesados. Si un juego anda lento, en Configuración > Pantalla > Gráficos podés elegir que use la de alto rendimiento.' -Url 'ms-settings:display-advancedgraphics' -Marcado $false
@@ -205,7 +205,7 @@ if ($Modo -eq 'Analizar') {
     [IO.File]::WriteAllText($ArchivoMediciones, (ConvertTo-Json @($ultimas) -Depth 3), (New-Object System.Text.UTF8Encoding($true)))
 
     Publish-Items
-    Write-TallerLog 'Rendimiento' ("CPU {0}/{1} MB/s, RAM {2} GB/s, disco {3}/{4} MB/s" -f $cpu.UnNucleo, $cpu.Todos, $mem, $disco.Lectura, $disco.Escritura)
+    Write-McKayLog 'Rendimiento' ("CPU {0}/{1} MB/s, RAM {2} GB/s, disco {3}/{4} MB/s" -f $cpu.UnNucleo, $cpu.Todos, $mem, $disco.Lectura, $disco.Escritura)
     return
 }
 
@@ -234,11 +234,11 @@ foreach ($id in $Ids) {
             Optimize-Volume -DriveLetter $dato -Defrag -ErrorAction Stop
             $res.Add("Disco ${dato}: desfragmentado.")
         }
-        Write-TallerLog 'Rendimiento' "OK: $id"
+        Write-McKayLog 'Rendimiento' "OK: $id"
     } catch {
         Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'
-        Write-TallerLog 'Rendimiento' "ERROR en ${id}: $($_.Exception.Message)"
+        Write-McKayLog 'Rendimiento' "ERROR en ${id}: $($_.Exception.Message)"
     }
 }
 Set-Resumen -Titulo 'Ajustes aplicados' -Texto (($res.ToArray()) -join "`n")

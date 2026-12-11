@@ -7,7 +7,7 @@
                 · Optimizar (optimizar.json)
                 · El registro único de cambios (cambios.json): ajustes de Seguridad
                 · Actualizar: volver a la versión anterior (versiones.json, 60 días)
-                · Las copias de respaldo de TallerPC\respaldos:
+                · Las copias de respaldo de McKaySystem\respaldos:
                     desinstalados_<fecha>  carpetas y archivos movidos, .reg y tareas
                     limpieza_<fecha>       .reg (arranque, servicios, lista de instalados)
                     seguridad_<fecha>      .reg, tareas desactivadas, DNS y reglas del firewall
@@ -29,7 +29,7 @@ $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Tareas.ps1')
 
-$BaseRespaldos = Join-Path $TallerDatos 'respaldos'
+$BaseRespaldos = Join-Path $McKayDatos 'respaldos'
 $ClaveFirewall = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
 $Origenes = @{
     desinstalados = 'Desinstalar a fondo'
@@ -104,7 +104,7 @@ if ($Modo -eq 'Analizar') {
     Paso 'Buscando los cambios de Optimizar' 4
     $grupos = New-Object System.Collections.Generic.List[object]   # para ordenarlos del más nuevo al más viejo
 
-    $archOpt = Join-Path $TallerDatos 'optimizar.json'
+    $archOpt = Join-Path $McKayDatos 'optimizar.json'
     if (Test-Path $archOpt) {
         $cambios = @(); try { $cambios = @(Get-Content $archOpt -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch {}
         if ($cambios.Count) {
@@ -120,7 +120,7 @@ if ($Modo -eq 'Analizar') {
     }
 
     Paso 'Buscando programas que se actualizaron' 4
-    $archVer = Join-Path $TallerDatos 'versiones.json'
+    $archVer = Join-Path $McKayDatos 'versiones.json'
     if (Test-Path $archVer) {
         $vers = @(); try { $vers = @(Get-Content $archVer -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch {}
         $hace = (Get-Date).AddDays(-60); $ult = @{}
@@ -212,7 +212,7 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'info:vacio' -Grupo 'Nada para deshacer' -Titulo 'Todavía no hay cambios para deshacer' -Detalle 'Cuando Optimizar, Desinstalar a fondo, Limpiar, Seguridad, Drivers o Actualizar cambien algo, va a aparecer acá con su botón para volver atrás.' -Marcado $false
     }
     Publish-Items
-    Write-TallerLog 'Historial' ("Análisis: {0}" -f (Plural @($Items | Where-Object { $_.Id -notlike 'info:*' }).Count 'cambio' 'cambios'))
+    Write-McKayLog 'Historial' ("Análisis: {0}" -f (Plural @($Items | Where-Object { $_.Id -notlike 'info:*' }).Count 'cambio' 'cambios'))
     return
 }
 
@@ -279,7 +279,7 @@ foreach ($id in $Ids) {
                 if (-not (Test-Path -LiteralPath $orig)) { throw "no se pudo devolver a $orig" }
                 Clear-Vacias (Get-Padre $src) $base
                 $res.Add("Devuelto a su lugar: $orig")
-                Write-TallerLog 'Historial' "Devuelto: $orig"
+                Write-McKayLog 'Historial' "Devuelto: $orig"
             }
             'reg' {
                 $carpeta, $arch = $dato -split '\|', 2
@@ -291,7 +291,7 @@ foreach ($id in $Ids) {
                 $clave = Get-ClaveReg $f
                 Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
                 $res.Add("Restaurado: $(if ($clave) { $clave } else { $arch })")
-                Write-TallerLog 'Historial' "Registro restaurado: $arch"
+                Write-McKayLog 'Historial' "Registro restaurado: $arch"
             }
             'tarea' {
                 $carpeta, $arch = $dato -split '\|', 2
@@ -308,7 +308,7 @@ foreach ($id in $Ids) {
                 }
                 Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
                 $res.Add("Tarea programada otra vez activa: $tn")
-                Write-TallerLog 'Historial' "Tarea restaurada: $uri"
+                Write-McKayLog 'Historial' "Tarea restaurada: $uri"
             }
             'dns' {
                 $carpeta, $idx, $servs = $dato -split '\|', 3
@@ -334,11 +334,11 @@ foreach ($id in $Ids) {
             }
         }
         $ok++
-        Write-TallerLog 'Historial' "OK: $id"
+        Write-McKayLog 'Historial' "OK: $id"
     } catch {
         Log "   No se pudo: $($_.Exception.Message)" 'Yellow'
         Add-Aviso $_.Exception.Message "Deshacer $id"
-        Write-TallerLog 'Historial' "ERROR en ${id}: $($_.Exception.Message)"
+        Write-McKayLog 'Historial' "ERROR en ${id}: $($_.Exception.Message)"
     }
 }
 

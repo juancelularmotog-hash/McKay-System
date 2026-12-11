@@ -45,7 +45,7 @@ function Paso { param([string]$Titulo, [int]$Total = 0)
 #   usuario  Sufijo (-500/-501)                        -> vuelve a activar la cuenta
 #   smb1                                               -> vuelve a activar SMBv1
 #   redperfil Indice, Categoria                        -> vuelve a poner la categoría de red
-$ArchivoCambiosApp = Join-Path $TallerDatos 'cambios.json'
+$ArchivoCambiosApp = Join-Path $McKayDatos 'cambios.json'
 function Get-CambiosApp {
     if (Test-Path $ArchivoCambiosApp) { try { return @(Get-Content $ArchivoCambiosApp -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch {} }
     return @()
@@ -95,9 +95,9 @@ function Add-Item { param([string]$Id, [string]$Grupo, [string]$Titulo, [string]
 }
 
 function Format-Tamano { param([double]$Bytes)
-    if ($Bytes -ge 1GB) { [string]::Format($TallerEs, '{0:N1} GB', $Bytes / 1GB) }
-    elseif ($Bytes -ge 1MB) { [string]::Format($TallerEs, '{0:N0} MB', $Bytes / 1MB) }
-    elseif ($Bytes -gt 0) { [string]::Format($TallerEs, '{0:N0} KB', [math]::Max(1, $Bytes / 1KB)) }
+    if ($Bytes -ge 1GB) { [string]::Format($McKayEs, '{0:N1} GB', $Bytes / 1GB) }
+    elseif ($Bytes -ge 1MB) { [string]::Format($McKayEs, '{0:N0} MB', $Bytes / 1MB) }
+    elseif ($Bytes -gt 0) { [string]::Format($McKayEs, '{0:N0} KB', [math]::Max(1, $Bytes / 1KB)) }
     else { '0 MB' }
 }
 
@@ -138,7 +138,7 @@ function Clear-Carpeta { param([string[]]$Rutas, [int]$DiasMin = 0, [string]$Fil
     $liberado = 0.0
     foreach ($r in $Rutas) {
         if (-not (Test-Path -LiteralPath $r)) { continue }
-        if (Test-RutaProtegida $r) { Log "   Protegida, no se toca: $r" 'Yellow'; Write-TallerLog 'Limpiar' "CANDADO: se evitó borrar en $r"; continue }
+        if (Test-RutaProtegida $r) { Log "   Protegida, no se toca: $r" 'Yellow'; Write-McKayLog 'Limpiar' "CANDADO: se evitó borrar en $r"; continue }
         foreach ($f in (Get-ChildItem -LiteralPath $r -Recurse -Force -File -Filter $Filtro -ErrorAction SilentlyContinue)) {
             if ($DiasMin -gt 0 -and $f.LastWriteTime -ge $limite) { continue }
             if (Test-RutaProtegida $f.FullName) { continue }
@@ -193,7 +193,7 @@ function New-PuntoRestauracion { param([string]$Descripcion = 'McKay System')
     $despues = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue).Count
     if ($despues -gt $antes) { Log '   Punto de restauración creado.' 'Green' }
     else { Log '   Windows no creó uno nuevo porque ya hay uno de las últimas 24 horas (sirve igual para volver atrás).' 'Yellow' }
-    Write-TallerLog 'Restauración' "Punto de restauración: $Descripcion"
+    Write-McKayLog 'Restauración' "Punto de restauración: $Descripcion"
     return $true
 }
 
@@ -268,12 +268,12 @@ function Install-WUActualizaciones { param([string[]]$UpdateIds)
 
 # --- Preferencias del usuario (ej. programas que no quiere actualizar) -----
 function Get-Config {
-    $f = Join-Path $TallerDatos 'config.json'
+    $f = Join-Path $McKayDatos 'config.json'
     if (Test-Path $f) { try { return (Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json) } catch {} }
     return [pscustomobject]@{ ExcluidosWinget = @() }
 }
 function Save-Config { param($Config)
-    $f = Join-Path $TallerDatos 'config.json'
+    $f = Join-Path $McKayDatos 'config.json'
     [IO.File]::WriteAllText($f, ($Config | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($true)))
 }
 
@@ -434,7 +434,7 @@ function Uninstall-Programa { param($Programa)
 # Devuelve los bytes movidos. Nunca toca las carpetas personales.
 function Move-AlRespaldo { param([string]$Ruta, [string]$DestinoBase)
     if (-not (Test-Path -LiteralPath $Ruta)) { return 0 }
-    if (Test-RutaProtegida $Ruta) { Log "   Protegida, no se toca: $Ruta" 'Yellow'; Write-TallerLog 'Desinstalar' "CANDADO: se evitó mover $Ruta"; return 0 }
+    if (Test-RutaProtegida $Ruta) { Log "   Protegida, no se toca: $Ruta" 'Yellow'; Write-McKayLog 'Desinstalar' "CANDADO: se evitó mover $Ruta"; return 0 }
     $bytes = Get-TamanoCarpeta $Ruta
     $dest = Join-Path $DestinoBase ($Ruta -replace ':', '')
     New-Item -ItemType Directory -Path (Split-Path $dest -Parent) -Force | Out-Null
@@ -449,7 +449,7 @@ function Invoke-ModuloInterno { param([string]$Nombre, [string]$ModoSub = 'Anali
     $s = $Sync
     if (-not $s) { $s = [hashtable]::Synchronized(@{ Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]' }) }
     $s.Items = $null; $s.Resumen = $null
-    $ruta = Join-Path (Join-Path $TallerAppDir 'modules') "$Nombre.ps1"
+    $ruta = Join-Path (Join-Path $McKayAppDir 'modules') "$Nombre.ps1"
     & $ruta -Modo $ModoSub -Ids $IdsSub -Sync $s | Out-Null
     $r = [pscustomobject]@{ Items = @($s.Items); Resumen = $s.Resumen }
     $s.Items = $null; $s.Resumen = $null

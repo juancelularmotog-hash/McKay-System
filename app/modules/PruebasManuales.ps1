@@ -175,7 +175,7 @@ if (Pregunta '¿Tenés un pendrive o mouse USB a mano para probar los puertos?')
 } else { Out-R 'Puertos USB: prueba omitida.' }
 
 Save-PruebasManuales -Resultados $Resultados -Notas $Notas
-Write-TallerLog 'Pruebas manuales' ("{0} pruebas registradas" -f $Resultados.Count)
+Write-McKayLog 'Pruebas manuales' ("{0} pruebas registradas" -f $Resultados.Count)
 Write-Host ''
 Write-Host '   Listo. Volvé a McKay System y corré el Diagnóstico: va a incluir estas pruebas.' -ForegroundColor Green
 Read-Host '   Presioná Enter para cerrar' | Out-Null

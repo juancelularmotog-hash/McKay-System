@@ -259,7 +259,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     & $A '<section class="card"><h2>Límites de este informe</h2><ul class="lim">'
     foreach ($l in (Get-Limitaciones)) { & $A ('<li>{0}</li>' -f (HE $l)) }
     & $A '</ul></section>'
-    & $A ('<footer>McKay System {0} · github.com/{1}</footer></main><script>' -f $R.Version, $TallerRepo)
+    & $A ('<footer>McKay System {0} · {2} · github.com/{1}</footer></main><script>' -f $R.Version, $McKayRepo, $McKayCopyright)
     & $A $JsInforme
     & $A '</script></body></html>'
     return $sb.ToString()
@@ -269,7 +269,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
 #  Guardar todo
 # ---------------------------------------------------------------------
 function Save-Diagnostico { param($Resultado, [string[]]$Sensibles, [string]$Salida)
-    if (-not $Salida) { $Salida = Join-Path $TallerDatos 'informes' }
+    if (-not $Salida) { $Salida = Join-Path $McKayDatos 'informes' }
     if (-not (Test-Path $Salida)) { New-Item -ItemType Directory -Path $Salida -Force | Out-Null }
     $anon = [bool]$Resultado.Anonimizado
     $sens = $Sensibles
@@ -304,7 +304,7 @@ function Save-Diagnostico { param($Resultado, [string[]]$Sensibles, [string]$Sal
         Html        = $htmlPath
         Txt         = $txtPath
     }
-    $jsonPath = Join-Path $TallerDatos ('historial\{0:yyyyMMdd_HHmmss}.json' -f $Resultado.Fecha)
+    $jsonPath = Join-Path $McKayDatos ('historial\{0:yyyyMMdd_HHmmss}.json' -f $Resultado.Fecha)
     [IO.File]::WriteAllText($jsonPath, ($resumen | ConvertTo-Json -Depth 6), $utf8)
 
     [pscustomobject]@{ Html = $htmlPath; Txt = $txtPath; Json = $jsonPath }

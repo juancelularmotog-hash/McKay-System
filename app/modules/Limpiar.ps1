@@ -10,7 +10,7 @@
     borrar ahí aunque algo falle.
     Analizar: mide cada cosa y no borra nada.
     Ejecutar: borra solo lo marcado; lo que está en uso se saltea. Antes de quitar
-              drivers o restos del registro guarda una copia en TallerPC\respaldos.
+              drivers o restos del registro guarda una copia en McKaySystem\respaldos.
 #>
 [CmdletBinding()]
 param(
@@ -113,7 +113,7 @@ $LimiteRestauracion = 5   # por ciento del disco
 
 # Carpetas de respaldo que dejan Limpiar y Desinstalar (se pueden borrar pasados 30 días)
 function Get-RespaldosViejos {
-    $base = Join-Path $TallerDatos 'respaldos'
+    $base = Join-Path $McKayDatos 'respaldos'
     @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(limpieza|desinstalados|seguridad)_' -and $_.CreationTime -lt (Get-Date).AddDays(-30) } | ForEach-Object { $_.FullName })
 }
 
@@ -170,7 +170,7 @@ function Get-AccesosHacia { param([string]$Carpeta)
 }
 
 # Drivers que Windows no dejó quitar: no se vuelven a ofrecer
-$ArchivoDriversEnUso = Join-Path $TallerDatos 'drivers_en_uso.txt'
+$ArchivoDriversEnUso = Join-Path $McKayDatos 'drivers_en_uso.txt'
 
 function RegNativo { param([string]$Ruta) $Ruta -replace '^HKLM:\\', 'HKLM\' -replace '^HKCU:\\', 'HKCU\' }
 
@@ -342,14 +342,14 @@ if ($Modo -eq 'Analizar') {
     } catch { Log "   No se pudieron revisar los restos de programas: $($_.Exception.Message)" 'Yellow' }
 
     Publish-Items
-    Write-TallerLog 'Limpiar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
+    Write-McKayLog 'Limpiar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
 # ===================== EJECUTAR =====================
 $total = $Ids.Count + 1
 $libreAntes = Get-EspacioLibre
-$respaldo = Join-Path $TallerDatos ('respaldos\limpieza_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
+$respaldo = Join-Path $McKayDatos ('respaldos\limpieza_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
 $hechos = 0; $mal = 0
 
 function Respaldo-Reg { param([string]$Clave, [string]$Nombre)
@@ -511,12 +511,12 @@ foreach ($id in $Ids) {
             }
             default { $saltado = $true }
         }
-        if ($saltado) { $mal++ } else { $hechos++; Write-TallerLog 'Limpiar' "OK: $id" }
+        if ($saltado) { $mal++ } else { $hechos++; Write-McKayLog 'Limpiar' "OK: $id" }
     } catch {
         $mal++
         Log "   No se pudo: $($_.Exception.Message)" 'Red'
         Add-Aviso $_.Exception.Message
-        Write-TallerLog 'Limpiar' "ERROR en ${id}: $($_.Exception.Message)"
+        Write-McKayLog 'Limpiar' "ERROR en ${id}: $($_.Exception.Message)"
     }
 }
 
@@ -525,5 +525,5 @@ $ganado = [math]::Max([double]0, [double]$libreDespues - [double]$libreAntes)
 $txt = "Liberaste {0} en {1}. Ahora hay {2} libres." -f (Format-Tamano $ganado), $env:SystemDrive, (Format-Tamano $libreDespues)
 if (Test-Path $respaldo) { $txt += " Copia de respaldo de lo quitado: $respaldo" }
 if ($script:aPapelera) { $txt += $(if ($script:aPapelera -eq 1) { ' 1 carpeta de un programa desinstalado fue a la papelera: ese espacio se libera cuando la vacíes (si algo deja de andar, la recuperás desde ahí).' } else { " $($script:aPapelera) carpetas de programas desinstalados fueron a la papelera: ese espacio se libera cuando la vacíes (si algo deja de andar, las recuperás desde ahí)." }) }
-Write-TallerLog 'Limpiar' $txt
+Write-McKayLog 'Limpiar' $txt
 Set-Resumen -Titulo 'Limpieza terminada' -Texto $txt

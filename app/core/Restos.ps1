@@ -25,7 +25,7 @@ $RestosNunca = '^(?i)(microsoft.*|windows.*|common files|internet explorer|modif
     'microsoft\.net|dotnet|reference assemblies|msbuild|iis.*|nvidia.*|intel.*|amd|ati.*|realtek.*|dell.*|lenovo.*|hp|hewlett.*|asus.*|acer.*|msi|' +
     'synaptics|elan|conexant|waves|dolby|qualcomm|mediatek|killer.*|rivet.*|regid\..*|usoprivate|usoshared|softwaredistribution|ssh|comms|' +
     'connecteddevicesplatform|crashdumps|d3dscache|peerdistrepub|virtualstore|placeholdertilelogofolder|publishers|isolatedstorage|elevateddiagnostics|' +
-    'application data|desktop|documents|start menu|templates|favorites|history|tallerpc.*|uninstall information|windowspowershell|' +
+    'application data|desktop|documents|start menu|templates|favorites|history|tallerpc.*|mckaysystem.*|uninstall information|windowspowershell|' +
     'google|mozilla|opera software|bravesoftware|apple computer|apple|icloud.*|onedrive|dropbox|' +
     'pip|npm|npm-cache|yarn|nuget|\.nuget|\.gradle|\.m2|\.cache|\.config|\.local|\.ssh|\.gnupg|\.aws|\.azure|\.kube|\.docker|\.vscode|\.android|\.minecraft)$'
 
@@ -110,7 +110,7 @@ function Test-Duenio { param([string]$Carpeta, $Duenios)
 
 # Lista de restos. Cada uno: Ruta, Nombre, Bytes, Ultima, Motivo, Tipo ('resto' | 'instalador' | 'personal')
 function Get-RestosProgramas { param([switch]$ConPersonales)
-    if (-not ('TallerPC.Escaner' -as [type])) { Add-Type -Path (Join-Path $AppDir 'core\Escaner.cs') -ErrorAction Stop }
+    if (-not ('McKay.Escaner' -as [type])) { Add-Type -Path (Join-Path $AppDir 'core\Escaner.cs') -ErrorAction Stop }
     $duenios = Get-Duenios
     $limite = (Get-Date).AddDays(-$RestosDias)
     $res = New-Object System.Collections.Generic.List[object]
@@ -151,7 +151,7 @@ function Get-RestosProgramas { param([switch]$ConPersonales)
         foreach ($v in $vistas) { if ($c.StartsWith($v + '\', [StringComparison]::OrdinalIgnoreCase)) { $padreYa = $true; break } }
         if ($padreYa -or -not $vistas.Add($c)) { continue }
         if (Test-RutaProtegida $c) { continue }
-        $m = [TallerPC.Escaner]::Medir($c, 400000)
+        $m = [McKay.Escaner]::Medir($c, 400000)
         if ($m.Tam -lt $RestosMinimo) { continue }
         if ($m.Ultima -gt $limite) { continue }
         $donde = if ($c -match '(?i)\\appdata\\') { 'los datos de programas' } elseif ($c -match '(?i)\\programdata\\') { 'los datos compartidos de programas' } elseif ($c -match '(?i)\\program files') { 'Archivos de programa' } else { 'tu carpeta de usuario' }
@@ -164,14 +164,14 @@ function Get-RestosProgramas { param([switch]$ConPersonales)
     foreach ($d in @(Get-ChildItem -LiteralPath ($env:SystemDrive + '\') -Directory -Force -ErrorAction SilentlyContinue)) {
         $k = $d.Name.ToLowerInvariant()
         if (-not $RestosRaiz.ContainsKey($k)) { continue }
-        $m = [TallerPC.Escaner]::Medir($d.FullName, 400000)
+        $m = [McKay.Escaner]::Medir($d.FullName, 400000)
         if ($m.Tam -lt 20MB) { continue }
         $res.Add([pscustomobject]@{ Ruta = $d.FullName; Nombre = $d.Name; Bytes = [double]$m.Tam; Ultima = $m.Ultima; Motivo = $RestosRaiz[$k]; Tipo = 'instalador' })
     }
     # Contenido de demostración que traen algunas PC de fábrica (Dell RetailDemo y parecidos)
     foreach ($d in @(Get-ChildItem -LiteralPath ($env:SystemDrive + '\') -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(?i)(dell|hp|lenovo|asus|acer)$' })) {
         foreach ($rd in @(Get-ChildItem -LiteralPath $d.FullName -Directory -Recurse -Depth 2 -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '(?i)retaildemo' } | Select-Object -First 3)) {
-            $m = [TallerPC.Escaner]::Medir($rd.FullName, 400000)
+            $m = [McKay.Escaner]::Medir($rd.FullName, 400000)
             if ($m.Tam -ge 20MB) { $res.Add([pscustomobject]@{ Ruta = $rd.FullName; Nombre = "Modo demostración de $($d.Name)"; Bytes = [double]$m.Tam; Ultima = $m.Ultima; Motivo = 'Videos y fotos que se muestran en las PC de exhibición de los negocios. No sirven para nada en tu PC.'; Tipo = 'instalador' }) }
         }
     }

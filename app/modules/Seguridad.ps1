@@ -19,7 +19,7 @@
       - Navegador "administrado" sin serlo, macros de Office, proxy, archivo hosts,
         exclusiones del antivirus y extensiones de los navegadores.
     Ejecutar: arregla lo marcado. Antes de tocar el registro, tareas o reglas
-    guarda una copia en TallerPC\respaldos\seguridad_<fecha>.
+    guarda una copia en McKaySystem\respaldos\seguridad_<fecha>.
 #>
 [CmdletBinding()]
 param(
@@ -53,7 +53,7 @@ $EstadosAmenaza = @{ 0 = 'estado desconocido'; 1 = 'detectada'; 2 = 'limpiada'; 
 # Ajustes de Edge que pone Optimizar (no son un navegador "secuestrado")
 $PoliticasPropias = '^(StartupBoostEnabled|BackgroundModeEnabled|HubsSidebarEnabled)$'
 
-$respaldo = Join-Path $TallerDatos ('respaldos\seguridad_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
+$respaldo = Join-Path $McKayDatos ('respaldos\seguridad_{0:yyyy-MM-dd_HHmm}' -f (Get-Date))
 function Save-Respaldo { param([string]$Nombre, [string]$Texto)
     if (-not (Test-Path $respaldo)) { New-Item -ItemType Directory -Path $respaldo -Force | Out-Null }
     Add-Content -Path (Join-Path $respaldo (($Nombre -replace '[^\w\.-]', '_') + '.txt')) -Value $Texto -Encoding UTF8
@@ -433,7 +433,7 @@ if ($Modo -eq 'Analizar') {
     }
 
     Publish-Items
-    Write-TallerLog 'Seguridad' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
+    Write-McKayLog 'Seguridad' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -603,11 +603,11 @@ foreach ($id in $lista) {
             }
         }
         if ($antes) { Add-CambioApp 'Seguridad' $antes[1] $antes[0] }
-        Write-TallerLog 'Seguridad' "OK: $id"
+        Write-McKayLog 'Seguridad' "OK: $id"
     } catch {
         Add-Aviso $_.Exception.Message
         Log "   Error: $($_.Exception.Message)" 'Red'
-        Write-TallerLog 'Seguridad' "ERROR en ${id}: $($_.Exception.Message)"
+        Write-McKayLog 'Seguridad' "ERROR en ${id}: $($_.Exception.Message)"
     }
 }
 if ($script:PideReinicio) { $reinicio = $true }

@@ -198,7 +198,7 @@ if ('discos' -in $Ids) {
 $bateriaHtml = ''
 if ('bateria' -in $Ids) {
     Paso 'Leyendo el historial de la batería' 3
-    $xmlPath = Join-Path $env:TEMP ("tallerpc_bat_{0}.xml" -f (Get-Random))
+    $xmlPath = Join-Path $env:TEMP ("mckay_bat_{0}.xml" -f (Get-Random))
     [void](Invoke-Externo 'powercfg.exe' "/batteryreport /xml /output `"$xmlPath`"" -Silencioso)
     $br = $null
     if (Test-Path $xmlPath) { try { [xml]$br = Get-Content $xmlPath -Raw -Encoding UTF8 } catch {}; Remove-Item $xmlPath -Force }
@@ -264,8 +264,8 @@ $html = "<!DOCTYPE html><html lang=`"es`"><head><meta charset=`"utf-8`"><meta na
     (($Secciones.Keys | ForEach-Object { "<h2>$(HE $_)</h2><table class=`"f`">$($Secciones[$_].ToArray() -join '')</table>" + $(if ($_ -eq 'Memoria RAM') { $ramHtml } else { '' }) }) -join '') + "$discosHtml$bateriaHtml$puntajeHtml" +
     "<p class=`"pie`">Datos leídos directamente del equipo. La salud de discos y batería es la que informan sus propios chips.</p></div></body></html>"
 
-$dest = Join-Path $TallerDatos ('informes\Ficha_tecnica_{0:yyyy-MM-dd_HHmm}.html' -f (Get-Date))
+$dest = Join-Path $McKayDatos ('informes\Ficha_tecnica_{0:yyyy-MM-dd_HHmm}.html' -f (Get-Date))
 [IO.File]::WriteAllText($dest, $html, (New-Object System.Text.UTF8Encoding($true)))
 try { Start-Process $dest } catch {}
-Write-TallerLog 'Ficha técnica' "Generada: $dest"
+Write-McKayLog 'Ficha técnica' "Generada: $dest"
 Set-Resumen -Titulo 'Ficha técnica lista' -Texto "Se abrió en el navegador. Desde ahí la podés imprimir o guardar como PDF con el botón de arriba.`nQuedó guardada en: $dest"

@@ -1,5 +1,14 @@
 ﻿[
   {
+    "Version": "3.1.0",
+    "Fecha": "2026-12-11",
+    "Cambios": [
+      "Todo lleva el nombre McKay System: la carpeta de datos pasa a ser McKaySystem (tus informes, historial y respaldos se mudan solos).",
+      "McKay System ahora es © 2026 Juan, con la Licencia Orión 1.0: se usa gratis, pero no se puede modificar ni redistribuir modificado sin autorización.",
+      "Los informes y Acerca de muestran los créditos."
+    ]
+  },
+  {
     "Version": "3.0.0",
     "Fecha": "2026-12-11",
     "Cambios": [

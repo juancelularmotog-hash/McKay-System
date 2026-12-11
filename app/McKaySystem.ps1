@@ -2,6 +2,10 @@
 <#
     MCKAY SYSTEM - aplicación principal
     --------------------------------
+    Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0
+    (ver licencias\Licencia-Orion.txt): no se puede modificar ni redistribuir
+    modificado sin autorización escrita de Juan.
+
     Ventana clara con estilo Windows 11 que reúne todos los módulos.
     Se abre desde el menú Inicio o con el comando de instalación:
         irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
@@ -18,7 +22,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 # Aparece apenas abrís la app y se cierra cuando la ventana principal ya se ve.
 # Si la app tiene que pedir permiso de administrador, la muestra este proceso
 # y la cierra cuando el proceso con permisos avisa que su ventana está lista.
-$NombreEventoListo = 'Local\TallerPC_VentanaLista'
+$NombreEventoListo = 'Local\McKay_VentanaLista'
 $script:Splash = $null
 function Show-Splash {
     if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { return }
@@ -45,7 +49,7 @@ function Show-Splash {
         </Grid>
         <Grid Margin="0,9,0,0">
           <TextBlock x:Name="txtSplashPaso" Text="Abriendo..." FontSize="11.5" Foreground="#5B6370"/>
-          <TextBlock Text="Versión $TallerVersion" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right"/>
+          <TextBlock Text="Versión $McKayVersion" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right"/>
         </Grid>
       </StackPanel>
     </Grid>
@@ -54,7 +58,7 @@ function Show-Splash {
 "@
         $w = [Windows.Markup.XamlReader]::Parse($x)
         try {
-            $ic = Join-Path $AppDir 'TallerPC.ico'
+            $ic = Join-Path $AppDir 'McKaySystem.ico'
             if (Test-Path $ic) { $w.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ic)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
             $lg = Join-Path $AppDir 'logo.png'
             if (Test-Path $lg) { $w.FindName('imgSplash').Source = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($lg)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
@@ -128,17 +132,17 @@ if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
 }
 
 Add-Type -AssemblyName System.Windows.Forms
-try { Add-Type -Namespace TallerPC -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attr, ref int val, int size); [DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);' } catch {}
+try { Add-Type -Namespace McKay -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attr, ref int val, int size); [DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);' } catch {}
 # Identidad propia en Windows: la barra de tareas la muestra como "McKay System" (no como PowerShell),
 # con su ícono, separada de otras ventanas de PowerShell, y al anclarla se ancla McKay System.
 # Tiene que ir antes de mostrar cualquier ventana. Los accesos directos llevan el mismo Id (run.ps1).
-$TallerAppId = 'TallerPC.App'
-try { [void][TallerPC.Dwm]::SetCurrentProcessExplicitAppUserModelID($TallerAppId) } catch {}
+$McKayAppId = 'McKaySystem.App'
+try { [void][McKay.Dwm]::SetCurrentProcessExplicitAppUserModelID($McKayAppId) } catch {}
 if (-not $script:Splash -and -not $Lanzado) { Show-Splash }
 
 function Show-Error { param([string]$Texto)
     Close-Splash; Send-VentanaLista
-    Write-TallerLog 'App' "ERROR: $Texto"
+    Write-McKayLog 'App' "ERROR: $Texto"
     [System.Windows.MessageBox]::Show($Texto, 'McKay System', 'OK', 'Error') | Out-Null
 }
 
@@ -270,9 +274,9 @@ $Claves = @{
 }
 
 # Ítem de las listas de los módulos (casilla con aviso de cambio para que WPF la actualice)
-if (-not ('TallerPC.Item' -as [type])) {
+if (-not ('McKay.Item' -as [type])) {
     Add-Type -TypeDefinition @'
-namespace TallerPC {
+namespace McKay {
     public class Item : System.ComponentModel.INotifyPropertyChanged {
         public string Id { get; set; }
         public string Grupo { get; set; }
@@ -1720,8 +1724,8 @@ $Xaml = @'
               </ContentControl>
               <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
                 <StackPanel>
-                  <TextBlock Text="Código abierto" Style="{StaticResource H2}"/>
-                  <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,12" Text="Todo el código está en GitHub: cualquiera puede leer qué hace cada módulo."/>
+                  <TextBlock Text="Código a la vista" Style="{StaticResource H2}"/>
+                  <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,12" Text="Todo el código está en GitHub para que cualquiera pueda revisar qué hace cada módulo. Leerlo es libre; modificarlo o reutilizarlo, solo con autorización de Juan."/>
                   <WrapPanel>
                     <Button x:Name="btnGitHub" Style="{StaticResource Btn}" Content="Ver en GitHub" Margin="0,0,8,0"/>
                     <Button x:Name="btnWeb" Style="{StaticResource Btn}" Content="Página de McKay System"/>
@@ -1731,7 +1735,7 @@ $Xaml = @'
               <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
                 <StackPanel>
                   <TextBlock Text="Créditos y licencias" Style="{StaticResource H2}"/>
-                  <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,0" Text="McKay System es software libre con licencia MIT, hecho por Juan."/>
+                  <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,0" Text="© 2026 Juan. Todos los derechos reservados. McKay System lo creó Juan, con la asistencia de Claude (Anthropic). Licencia Orión 1.0: uso libre y gratis; modificarlo o redistribuirlo modificado, solo con autorización."/>
                   <TextBlock Style="{StaticResource Mute}" Margin="0,8,0,12" Text="La búsqueda de restos de Desinstalar a fondo está adaptada de Bulk Crap Uninstaller, de Marcin Szeniak (licencia Apache 2.0)."/>
                   <WrapPanel>
                     <Button x:Name="btnLicencias" Style="{StaticResource Btn}" Content="Ver licencias" Margin="0,0,8,0"/>
@@ -1793,16 +1797,16 @@ try {
     # Por eso se busca acá: si en GitHub hay otra versión, se ofrece instalarla en el momento.
     $fallo = $_.Exception.Message
     Close-Splash; Send-VentanaLista
-    Write-TallerLog 'App' "ERROR al crear la ventana: $fallo"
+    Write-McKayLog 'App' "ERROR al crear la ventana: $fallo"
     $remota = ''
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $remota = "$(Invoke-RestMethod "https://raw.githubusercontent.com/$TallerRepo/main/app/version.txt?t=$([DateTime]::Now.Ticks)" -TimeoutSec 10 -UseBasicParsing)".Trim()
+        $remota = "$(Invoke-RestMethod "https://raw.githubusercontent.com/$McKayRepo/main/app/version.txt?t=$([DateTime]::Now.Ticks)" -TimeoutSec 10 -UseBasicParsing)".Trim()
     } catch {}
-    if ($remota -match '^\d+(\.\d+)+$' -and $remota -ne $TallerVersion) {
+    if ($remota -match '^\d+(\.\d+)+$' -and $remota -ne $McKayVersion) {
         $r = [System.Windows.MessageBox]::Show("McKay System no pudo abrirse, pero ya hay una versión nueva ($remota) que puede arreglarlo.`n`n¿Instalarla ahora? Tarda unos segundos y se abre sola.", 'McKay System', 'YesNo', 'Warning')
         if ($r -eq 'Yes') {
-            Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/$TallerRepo/main/run.ps1 | iex`""
+            Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/$McKayRepo/main/run.ps1 | iex`""
         }
     } else {
         [System.Windows.MessageBox]::Show("No se pudo crear la ventana: $fallo", 'McKay System', 'OK', 'Error') | Out-Null
@@ -1854,7 +1858,7 @@ function Close-Dialogo { $ovDlg.Visibility = 'Collapsed' }
 $NombreLog = @{ Ficha = 'Ficha técnica' }
 function Get-UltimaVez { param([string]$Clave)
     $nom = if ($NombreLog.ContainsKey($Clave)) { $NombreLog[$Clave] } else { $Clave }
-    $archivos = @(Get-ChildItem (Join-Path $TallerDatos 'logs') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 2)
+    $archivos = @(Get-ChildItem (Join-Path $McKayDatos 'logs') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 2)
     foreach ($a in $archivos) {
         $lineas = @(Get-Content $a.FullName -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_.Contains("[$nom]") -and $_ -notmatch 'Cancelado|ERROR|iniciado \(' })
         if (-not $lineas.Count) { continue }
@@ -1940,13 +1944,13 @@ function New-Proporcion { param([double]$Pct)
 }
 
 function Format-Bytes { param([double]$Bytes)
-    if ($Bytes -ge 1GB) { [string]::Format($TallerEs, '{0:N1} GB', $Bytes / 1GB) } elseif ($Bytes -ge 1MB) { [string]::Format($TallerEs, '{0:N0} MB', $Bytes / 1MB) } elseif ($Bytes -gt 0) { [string]::Format($TallerEs, '{0:N0} KB', [math]::Max(1, $Bytes / 1KB)) } else { '0 MB' }
+    if ($Bytes -ge 1GB) { [string]::Format($McKayEs, '{0:N1} GB', $Bytes / 1GB) } elseif ($Bytes -ge 1MB) { [string]::Format($McKayEs, '{0:N0} MB', $Bytes / 1MB) } elseif ($Bytes -gt 0) { [string]::Format($McKayEs, '{0:N0} KB', [math]::Max(1, $Bytes / 1KB)) } else { '0 MB' }
 }
 # "1,2 GB" / "860 MB" (como los escribe Format-Tamano en esta misma PC) a bytes
 function ConvertTo-Bytes { param([string]$Texto)
     if ($Texto -notmatch '([\d\.,\s]+)\s*(KB|MB|GB|TB)\b') { return 0 }
     $num = ($matches[1] -replace '\s', ''); $uni = $matches[2].ToUpper(); $v = 0.0
-    if (-not [double]::TryParse($num, [Globalization.NumberStyles]::Number, $TallerEs, [ref]$v)) { return 0 }
+    if (-not [double]::TryParse($num, [Globalization.NumberStyles]::Number, $McKayEs, [ref]$v)) { return 0 }
     switch ($uni) { 'KB' { $v * 1KB } 'MB' { $v * 1MB } 'GB' { $v * 1GB } 'TB' { $v * 1TB } }
 }
 
@@ -2082,7 +2086,7 @@ function Open-Archivo { param([string]$Ruta)
 }
 function Open-Destino { param([string]$U)
     if (-not $U) { return }
-    if ($U -like 'taller:*') { Go-To $U.Substring(7) }
+    if ($U -like 'mckay:*') { Go-To $U.Substring(6) }
     elseif ($U -match '^(https?|ms-[\w-]+|windowsdefender):') { Start-Process $U }
     elseif (Test-Path -LiteralPath $U -PathType Container) { Start-Process explorer.exe "`"$U`"" }
     elseif (Test-Path -LiteralPath $U) { Start-Process explorer.exe "/select,`"$U`"" }
@@ -2342,7 +2346,7 @@ function Start-Diagnostico {
     [void]$ps.AddArgument([bool]$chkAnon.IsChecked)
     [void]$ps.AddArgument($script:Sync)
     $script:Trabajo = @{ PS = $ps; RS = $rs; H = $ps.BeginInvoke(); Inicio = Get-Date }
-    Write-TallerLog 'App' ('Diagnóstico iniciado (modo {0})' -f $(if ($rbCompleto.IsChecked) { 'completo' } else { 'normal' }))
+    Write-McKayLog 'App' ('Diagnóstico iniciado (modo {0})' -f $(if ($rbCompleto.IsChecked) { 'completo' } else { 'normal' }))
     $Timer.Start()
 }
 
@@ -2368,7 +2372,7 @@ function Complete-Diagnostico {
         $txtFin.Text = 'El diagnóstico no pudo terminar'
         $txtFinSub.Text = "Detalle: $($s.Error)`nEl registro completo está en Acerca de (arriba a la derecha) > Ver registro de acciones."
         $wpFin.Visibility = 'Collapsed'
-        Write-TallerLog 'App' "Diagnóstico con error: $($s.Error)"
+        Write-McKayLog 'App' "Diagnóstico con error: $($s.Error)"
     }
     $bxFin.Visibility = 'Visible'
     Update-Inicio
@@ -2630,7 +2634,7 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     [void]$ps.AddArgument([bool]$elevar)
     [void]$ps.AddArgument((Join-Path $AppDir 'core\Elevado.ps1'))
     $script:TrabajoMod = @{ PS = $ps; RS = $rs; H = $ps.BeginInvoke(); Inicio = Get-Date }
-    Write-TallerLog $script:ModActual ("{0} iniciado ({1})" -f $Modo, (Plural @($Ids).Count 'ítem' 'ítems'))
+    Write-McKayLog $script:ModActual ("{0} iniciado ({1})" -f $Modo, (Plural @($Ids).Count 'ítem' 'ítems'))
     $TimerMod.Start()
 }
 
@@ -2643,12 +2647,12 @@ function Complete-Modulo {
     Set-Barra $cModA $cModB 100
     if ($s.Cancelado) {
         Set-ModFin 'cancel' 'Cancelado' 'Se detuvo a pedido tuyo. Lo que ya se había hecho queda hecho (está en el detalle técnico); lo que faltaba no se tocó.'
-        Write-TallerLog $script:ModActual 'Cancelado por el usuario'
+        Write-McKayLog $script:ModActual 'Cancelado por el usuario'
         return
     }
     if ("$($s.Error)" -eq 'PERMISO_NEGADO') {
         Set-ModFin 'cancel' 'No se dio el permiso' 'Windows pidió permiso de administrador y se canceló, así que no se hizo nada. Cuando quieras, volvé a tocar el botón.'
-        Write-TallerLog $script:ModActual 'Permiso de administrador cancelado'
+        Write-McKayLog $script:ModActual 'Permiso de administrador cancelado'
         return
     }
     if ($s.Error) {
@@ -2657,7 +2661,7 @@ function Complete-Modulo {
         } else {
             Set-ModFin 'error' 'Algo salió mal' "Detalle: $($s.Error)"
         }
-        Write-TallerLog $script:ModActual "ERROR: $($s.Error)"
+        Write-McKayLog $script:ModActual "ERROR: $($s.Error)"
         return
     }
     if ($s.Modo -eq 'Analizar') {
@@ -2669,12 +2673,12 @@ function Complete-Modulo {
         foreach ($og in $ordenGrupos) { foreach ($i in $todosItems) { if ("$($i.Grupo)" -eq $og) { $ordenados.Add($i) } } }
         $lista = New-Object System.Collections.Generic.List[object]
         foreach ($i in $ordenados) {
-            $it = New-Object TallerPC.Item
+            $it = New-Object McKay.Item
             $it.Id = "$($i.Id)"; $it.Grupo = "$($i.Grupo)"; $it.Titulo = "$($i.Titulo)"; $it.Detalle = "$($i.Detalle)"; $it.Tamano = "$($i.Tamano)"; $it.Url = "$($i.Url)"
             $esLink = [bool]$it.Url
             $esInfo = $it.Id -like 'info:*'
             $it.VerBoton = if ($esLink) { 'Visible' } else { 'Collapsed' }
-            $it.TextoBoton = if ($it.Url -like 'taller:*' -and $NavTitulo.ContainsKey($it.Url.Substring(7))) { "Ir a $($NavTitulo[$it.Url.Substring(7)])" } else { 'Abrir' }
+            $it.TextoBoton = if ($it.Url -like 'mckay:*' -and $NavTitulo.ContainsKey($it.Url.Substring(6))) { "Ir a $($NavTitulo[$it.Url.Substring(6)])" } else { 'Abrir' }
             $esBorrable = $it.Id -like 'del:*'       # Qué ocupa el disco: tiene casilla y también botón Abrir
             $it.VerCheck = if ($esInfo -or ($esLink -and -not $esBorrable)) { 'Hidden' } else { 'Visible' }
             $it.Marcado = [bool]$i.Marcado -and -not $esInfo -and ($esBorrable -or -not $esLink)
@@ -2820,7 +2824,7 @@ $btnModAplicar.Add_Click({
     Show-Dialogo -Titulo "¿$verbo esto? ($($sel.Count))" -Texto 'Todo queda anotado en el registro de acciones.' -Lista $lista -Si $verbo -No 'Cancelar' -Icono 'E73E' -Tono 'Verde' -AlAceptar { Start-Modulo 'Ejecutar' $script:DlgDatos[0] $script:DlgDatos[1] }
 })
 $btnModReiniciar.Add_Click({
-    Show-Dialogo -Titulo '¿Reiniciar la PC ahora?' -Texto 'Guardá lo que tengas abierto antes: se cierra todo.' -Si 'Reiniciar' -No 'Ahora no' -Icono 'E7E8' -Tono 'Ambar' -AlAceptar { Write-TallerLog 'App' 'Reinicio pedido por el usuario'; Restart-Computer -Force }
+    Show-Dialogo -Titulo '¿Reiniciar la PC ahora?' -Texto 'Guardá lo que tengas abierto antes: se cierra todo.' -Si 'Reiniciar' -No 'Ahora no' -Icono 'E7E8' -Tono 'Ambar' -AlAceptar { Write-McKayLog 'App' 'Reinicio pedido por el usuario'; Restart-Computer -Force }
 })
 # Las casillas también se pueden cambiar sin clic (teclado, lectores de pantalla): el resumen se actualiza igual
 $cambioCasilla = [System.Windows.RoutedEventHandler]{ param($s, $e) if ($e.OriginalSource -is [System.Windows.Controls.CheckBox] -and -not $script:EnLote) { Update-Seleccion } }
@@ -2946,7 +2950,7 @@ $btnDiscoLimpiar.Add_Click({ Go-To 'Limpiar' })
 $btnIniciar.Add_Click({ Start-Diagnostico })
 $btnDiagInforme.Add_Click({ Open-Archivo $script:UltimoHtml })
 $btnVerInforme.Add_Click({ Open-Archivo $script:UltimoHtml })
-$btnCarpeta.Add_Click({ Start-Process explorer.exe (Join-Path $TallerDatos 'informes') })
+$btnCarpeta.Add_Click({ Start-Process explorer.exe (Join-Path $McKayDatos 'informes') })
 $btnCopiarIA.Add_Click({
     try {
         [System.Windows.Clipboard]::SetText([IO.File]::ReadAllText($script:UltimoTxt))
@@ -2977,13 +2981,13 @@ $lstHist.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent,
 })
 
 # Acerca de
-$txtVersion.Text = "Versión $TallerVersion · Windows 10 y 11 · código abierto"
-$txtDatos.Text = "Los informes, el historial y el registro de acciones se guardan solo en esta PC, en $TallerDatos."
-$btnDatos.Add_Click({ Start-Process explorer.exe $TallerDatos })
-$btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $TallerDatos 'logs') })
-$btnGitHub.Add_Click({ Start-Process "https://github.com/$TallerRepo" })
-$btnWeb.Add_Click({ Start-Process $TallerWeb })
-$btnLicencias.Add_Click({ $l = Join-Path $AppDir 'licencias'; if (Test-Path $l) { Start-Process explorer.exe $l } else { Start-Process "https://github.com/$TallerRepo/tree/main/app/licencias" } })
+$txtVersion.Text = "Versión $McKayVersion · Windows 10 y 11 · código abierto"
+$txtDatos.Text = "Los informes, el historial y el registro de acciones se guardan solo en esta PC, en $McKayDatos."
+$btnDatos.Add_Click({ Start-Process explorer.exe $McKayDatos })
+$btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $McKayDatos 'logs') })
+$btnGitHub.Add_Click({ Start-Process "https://github.com/$McKayRepo" })
+$btnWeb.Add_Click({ Start-Process $McKayWeb })
+$btnLicencias.Add_Click({ $l = Join-Path $AppDir 'licencias'; if (Test-Path $l) { Start-Process explorer.exe $l } else { Start-Process "https://github.com/$McKayRepo/tree/main/app/licencias" } })
 $btnBCU.Add_Click({ Start-Process 'https://github.com/Klocman/Bulk-Crap-Uninstaller' })
 . (Join-Path $AppDir 'ui\Version.ps1')
 
@@ -2992,10 +2996,10 @@ $btnBuscarAct.Add_Click({
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $rem = Get-VersionPublicada
-        if ([version]$rem -gt [version]$TallerVersion) {
-            $txtAct.Text = "Hay una versión nueva: $rem (tenés la $TallerVersion)."
+        if ([version]$rem -gt [version]$McKayVersion) {
+            $txtAct.Text = "Hay una versión nueva: $rem (tenés la $McKayVersion)."
             $btnInstalarAct.Visibility = 'Visible'
-        } else { $txtAct.Text = "Tenés la última versión ($TallerVersion)." }
+        } else { $txtAct.Text = "Tenés la última versión ($McKayVersion)." }
     } catch { $txtAct.Text = 'No se pudo consultar GitHub. ¿Hay conexión a internet?' }
 })
 function Restart-ConPermisos {
@@ -3007,7 +3011,7 @@ function Restart-ConPermisos {
 $btnReabrirAdmin.Add_Click({ Restart-ConPermisos })
 
 function Start-Actualizacion {
-    $cmd = "irm https://raw.githubusercontent.com/$TallerRepo/main/run.ps1 | iex"
+    $cmd = "irm https://raw.githubusercontent.com/$McKayRepo/main/run.ps1 | iex"
     Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`""
     $Win.Close()
 }
@@ -3024,7 +3028,7 @@ function Start-ChequeoVersion {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         try { "$((Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing -TimeoutSec 10).tag_name)".Trim().TrimStart('v') }
         catch { try { "$(Invoke-RestMethod "https://raw.githubusercontent.com/$Repo/main/app/version.txt" -UseBasicParsing -TimeoutSec 10)".Trim() } catch { '' } }
-    }).AddArgument($TallerRepo)
+    }).AddArgument($McKayRepo)
     $script:ChequeoVer = [pscustomobject]@{ PS = $ps; H = $ps.BeginInvoke(); Inicio = Get-Date }
     $script:TimerVer = New-Object System.Windows.Threading.DispatcherTimer
     $script:TimerVer.Interval = [TimeSpan]::FromMilliseconds(700)
@@ -3039,13 +3043,13 @@ function Start-ChequeoVersion {
         try { $rem = "$(@($c.PS.EndInvoke($c.H)) | Select-Object -Last 1)".Trim() } catch {}
         try { $c.PS.Dispose() } catch {}
         $vNueva = $null; $vActual = $null
-        if (-not [version]::TryParse($rem, [ref]$vNueva) -or -not [version]::TryParse($TallerVersion, [ref]$vActual)) { return }
+        if (-not [version]::TryParse($rem, [ref]$vNueva) -or -not [version]::TryParse($McKayVersion, [ref]$vActual)) { return }
         if ($vNueva -gt $vActual) {
-            $txtNuevaVer.Text = "Hay una versión nueva de McKay System: la $rem (tenés la $TallerVersion). Se instala en menos de un minuto y no se pierde nada."
+            $txtNuevaVer.Text = "Hay una versión nueva de McKay System: la $rem (tenés la $McKayVersion). Se instala en menos de un minuto y no se pierde nada."
             $bxNuevaVer.Visibility = 'Visible'
-            $txtAct.Text = "Hay una versión nueva: $rem (tenés la $TallerVersion)."
+            $txtAct.Text = "Hay una versión nueva: $rem (tenés la $McKayVersion)."
             $btnInstalarAct.Visibility = 'Visible'
-            Write-TallerLog 'App' "Versión nueva disponible: $rem"
+            Write-McKayLog 'App' "Versión nueva disponible: $rem"
         }
     })
     $script:TimerVer.Start()
@@ -3082,7 +3086,7 @@ $script:AnchoOk = $Win.Width -ge 1100
 
 # Ícono de la ventana y de la barra de tareas, y el logo de la barra de título y de Acerca
 try {
-    $ico = Join-Path $AppDir 'TallerPC.ico'
+    $ico = Join-Path $AppDir 'McKaySystem.ico'
     if (Test-Path $ico) { $Win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ico)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
 } catch {}
 try {
@@ -3100,7 +3104,7 @@ $Win.Add_Closed({ $script:Vivo.Fin = $true; try { $script:VivoTimer.Stop() } cat
 
 $Win.Add_SourceInitialized({
     # Esquinas redondeadas de Windows 11 (en Windows 10 no hace nada)
-    try { $h = (New-Object System.Windows.Interop.WindowInteropHelper($Win)).Handle; $v = 2; [void][TallerPC.Dwm]::DwmSetWindowAttribute($h, 33, [ref]$v, 4) } catch {}
+    try { $h = (New-Object System.Windows.Interop.WindowInteropHelper($Win)).Handle; $v = 2; [void][McKay.Dwm]::DwmSetWindowAttribute($h, 33, [ref]$v, 4) } catch {}
 })
 
 # --- Arranque ----------------------------------------------------------------
@@ -3131,7 +3135,7 @@ $txtSaludo.Text = "$saludo, $(if ($ajNom) { $ajNom } else { $nombre })"
 $fh = (Get-Date).ToString("dddd d 'de' MMMM", $Es)
 $txtFechaHoy.Text = $fh.Substring(0, 1).ToUpper() + $fh.Substring(1)
 
-if (-not $TallerPortatil) { Remove-TareaVieja }
+if (-not $McKayPortatil) { Remove-TareaVieja }
 Set-Splash 'Leyendo tu último diagnóstico...' 75
 Update-Inicio
 Set-Splash 'Listo' 100
@@ -3157,16 +3161,16 @@ foreach ($c in $chkAjAvisos, $rbAbrirInicio, $rbAbrirDiag, $rbAbrirAsis) { $c.Ad
 # Qué hay de nuevo: una vez, después de actualizar
 function Show-Novedades {
     $a = Get-AjustesApp
-    if ("$($a.UltimaVersionVista)" -eq $TallerVersion) { return }
+    if ("$($a.UltimaVersionVista)" -eq $McKayVersion) { return }
     $primera = -not "$($a.UltimaVersionVista)"
-    $a.UltimaVersionVista = $TallerVersion; Save-AjustesApp $a
+    $a.UltimaVersionVista = $McKayVersion; Save-AjustesApp $a
     if ($primera) { return }      # recién instalada: no hay nada "nuevo" que contar
     try {
-        $nov = @(Get-Content (Join-Path $AppDir 'novedades.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) | Where-Object { $_.Version -eq $TallerVersion } | Select-Object -First 1
-        if ($nov) { Show-Dialogo -Titulo "Qué hay de nuevo en la $TallerVersion" -Lista @($nov.Cambios) -Si 'Entendido' -No '' -Icono 'E789' -Tono 'Verde' }
+        $nov = @(Get-Content (Join-Path $AppDir 'novedades.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) | Where-Object { $_.Version -eq $McKayVersion } | Select-Object -First 1
+        if ($nov) { Show-Dialogo -Titulo "Qué hay de nuevo en la $McKayVersion" -Lista @($nov.Cambios) -Si 'Entendido' -No '' -Icono 'E789' -Tono 'Verde' }
     } catch {}
 }
-Write-TallerLog 'App' "McKay System $TallerVersion abierto (admin: $(Test-Admin))"
+Write-McKayLog 'App' "McKay System $McKayVersion abierto (admin: $(Test-Admin))"
 if (-not $Prueba) { try { Start-ChequeoVersion } catch {} }
 
 if ($Prueba) { . (Join-Path $AppDir 'ui\Prueba.ps1'); exit $PruebaCodigo }
