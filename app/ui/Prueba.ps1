@@ -64,7 +64,7 @@ if ($env:MCKAY_CAPTURA -and $TemaActual -eq 'Dedalo') {
 }
 # Captura de Inicio con los colores del tema (la usan las versiones publicadas como vista previa)
 if ($env:MCKAY_CAPTURA) {
-    foreach ($pag in @(@('Inicio', ''), @('Acerca', '-ajustes'), @('Limpiar', '-seccion'))) {
+    foreach ($pag in @(@('Inicio', ''), @('Acerca', '-ajustes'), @('Limpiar', '-seccion'), @('Asistente', '-asistente'), @('Diag', '-diagnostico'), @('Rendimiento', '-rendimiento'))) {
     $script:PagCaptura = $pag
     Probar "Captura $($pag[0])" {
         Show-Pagina $script:PagCaptura[0]; if ($script:PagCaptura[0] -eq 'Inicio') { Update-Vivo }
@@ -76,10 +76,10 @@ if ($env:MCKAY_CAPTURA) {
         $dv = New-Object System.Windows.Media.DrawingVisual
         $dc = $dv.RenderOpen()
         $dc.DrawRectangle((Pincel $Pal.BG), $null, (New-Object System.Windows.Rect(0, 0, $ancho, $alto)))
-        $dc.DrawRectangle((New-Object System.Windows.Media.VisualBrush($raiz)), $null, (New-Object System.Windows.Rect(0, 0, $ancho, $alto)))
         $dc.Close()
         $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($ancho, $alto, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
         $bmp.Render($dv)
+        $bmp.Render($raiz)
         $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
         $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
         if (-not (Test-Path $env:MCKAY_CAPTURA)) { New-Item -ItemType Directory $env:MCKAY_CAPTURA -Force | Out-Null }

@@ -256,6 +256,14 @@ function Update-Sugerencia {
     $bxSugerencia.BorderBrush = Pincel $tinta; $bdSugIco.Background = Pincel $fondo; $txtSugIco.Foreground = Pincel $tinta
     $txtSugIco.Text = Glifo $sug[1]; $txtSugTit.Text = $sug[2]; $txtSugSub.Text = $sug[3]
     $btnSugerencia.Content = $sug[4]; $btnSugerencia.Tag = $sug[5]
+    # Con diagnóstico va en la columna derecha, debajo de "Tu último mantenimiento";
+    # sin diagnóstico, abajo a la derecha de la página
+    $destino = if (@($hist).Count) { $spInicioDer } else { $spInicio }
+    if ($bxSugerencia.Parent -ne $destino) {
+        try { [void]$bxSugerencia.Parent.Children.Remove($bxSugerencia); [void]$destino.Children.Add($bxSugerencia) } catch {}
+    }
+    $bxSugerencia.Width = if ($destino -eq $spInicio) { 292 } else { [double]::NaN }
+    $bxSugerencia.HorizontalAlignment = if ($destino -eq $spInicio) { 'Right' } else { 'Stretch' }
     $bxSugerencia.Visibility = 'Visible'
 }
 function Get-FechaHist { param($H)

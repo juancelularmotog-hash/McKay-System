@@ -875,7 +875,7 @@ $Xaml = @'
 
           <!-- ============ INICIO ============ -->
           <ScrollViewer x:Name="pgInicio" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="28,22,28,20">
+            <StackPanel x:Name="spInicio" Margin="28,22,28,20">
               <Grid>
                 <StackPanel>
                   <TextBlock x:Name="txtFechaHoy" Style="{StaticResource Mute}"/>
@@ -1091,7 +1091,7 @@ $Xaml = @'
                   </ContentControl>
                 </StackPanel>
 
-                <StackPanel Grid.Column="2">
+                <StackPanel x:Name="spInicioDer" Grid.Column="2">
                   <ContentControl Style="{StaticResource Card}" Padding="18,15">
                     <StackPanel>
                       <Grid>
