@@ -704,6 +704,18 @@ $Xaml = @'
                 </Grid>
               </Border>
 
+              <Border x:Name="bxNuevaVer" Background="{{ACCT}}" BorderBrush="{{ACCB}}" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,14,0,0" Visibility="Collapsed">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Ico}" Text="&#xE896;" FontSize="15" Foreground="{{ACC}}" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="txtNuevaVer" Grid.Column="1" Foreground="{{INK}}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <Button x:Name="btnNuevaVerLuego" Style="{StaticResource Btn}" Content="Más tarde" Margin="0,0,8,0"/>
+                    <Button x:Name="btnNuevaVerAct" Style="{StaticResource BtnAcc}" Content="Actualizar"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+
               <ContentControl x:Name="bxVacio" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="24">
                 <StackPanel>
                   <TextBlock Text="Todavía no analizaste esta PC" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
@@ -1996,11 +2008,51 @@ $btnBuscarAct.Add_Click({
         } else { $txtAct.Text = "Tenés la última versión ($TallerVersion)." }
     } catch { $txtAct.Text = 'No se pudo consultar GitHub. ¿Hay conexión a internet?' }
 })
-$btnInstalarAct.Add_Click({
+function Start-Actualizacion {
     $cmd = "irm https://raw.githubusercontent.com/$TallerRepo/main/run.ps1 | iex"
     Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`""
     $Win.Close()
-})
+}
+$btnInstalarAct.Add_Click({ Start-Actualizacion })
+$btnNuevaVerAct.Add_Click({ Start-Actualizacion })
+$btnNuevaVerLuego.Add_Click({ $bxNuevaVer.Visibility = 'Collapsed' })
+
+# Al abrir, se fija en GitHub si hay una versión nueva (de fondo: la ventana no espera).
+# Si la hay, muestra un aviso en Inicio; nunca actualiza sin que toques "Actualizar".
+function Start-ChequeoVersion {
+    $ps = [PowerShell]::Create()
+    [void]$ps.AddScript({
+        param($Url)
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            "$(Invoke-RestMethod $Url -UseBasicParsing -TimeoutSec 10)".Trim()
+        } catch { '' }
+    }).AddArgument("https://raw.githubusercontent.com/$TallerRepo/main/app/version.txt")
+    $script:ChequeoVer = [pscustomobject]@{ PS = $ps; H = $ps.BeginInvoke(); Inicio = Get-Date }
+    $script:TimerVer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:TimerVer.Interval = [TimeSpan]::FromMilliseconds(700)
+    $script:TimerVer.Add_Tick({
+        $c = $script:ChequeoVer
+        if (-not $c.H.IsCompleted) {
+            if (((Get-Date) - $c.Inicio).TotalSeconds -gt 30) { $script:TimerVer.Stop(); try { $c.PS.Stop(); $c.PS.Dispose() } catch {} }
+            return
+        }
+        $script:TimerVer.Stop()
+        $rem = ''
+        try { $rem = "$(@($c.PS.EndInvoke($c.H)) | Select-Object -Last 1)".Trim() } catch {}
+        try { $c.PS.Dispose() } catch {}
+        $vNueva = $null; $vActual = $null
+        if (-not [version]::TryParse($rem, [ref]$vNueva) -or -not [version]::TryParse($TallerVersion, [ref]$vActual)) { return }
+        if ($vNueva -gt $vActual) {
+            $txtNuevaVer.Text = "Hay una versión nueva de Taller PC: la $rem (tenés la $TallerVersion). Se instala en menos de un minuto y no se pierde nada."
+            $bxNuevaVer.Visibility = 'Visible'
+            $txtAct.Text = "Hay una versión nueva: $rem (tenés la $TallerVersion)."
+            $btnInstalarAct.Visibility = 'Visible'
+            Write-TallerLog 'App' "Versión nueva disponible: $rem"
+        }
+    })
+    $script:TimerVer.Start()
+}
 
 $Win.Add_Activated({ if ($pgDiag.Visibility -eq 'Visible') { Update-Manual } })
 $Win.Add_Closing({
@@ -2063,6 +2115,7 @@ Update-Inicio
 Update-Manual
 $navInicio.IsChecked = $true
 Write-TallerLog 'App' "Taller PC $TallerVersion abierto (admin: $(Test-Admin))"
+try { Start-ChequeoVersion } catch {}
 
 $app = New-Object System.Windows.Application
 $app.ShutdownMode = 'OnMainWindowClose'
