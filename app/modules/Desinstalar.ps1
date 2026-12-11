@@ -220,6 +220,21 @@ $BinarioNombres = & {
 function Get-Padre { param([string]$Ruta) if (-not $Ruta -or $Ruta -notmatch '^[A-Za-z]:\\.+\\') { return $null }; try { [IO.Path]::GetDirectoryName($Ruta) } catch { $null } }
 function Test-NombreBinario { param([string]$N) foreach ($b in $BinarioNombres) { if ($N.StartsWith($b, [StringComparison]::OrdinalIgnoreCase)) { return $true } }; return $false }
 
+# Qué se sabe de un ejecutable: empresa y descripción (propiedades del archivo) y quién lo firmó
+function Get-QueEs { param([string]$Exe)
+    $r = [pscustomobject]@{ Empresa = ''; Descripcion = ''; Firma = ''; Hardware = $false; Desconocido = $true }
+    if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) { return $r }
+    try { $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($Exe); $r.Empresa = "$($vi.CompanyName)".Trim(); $r.Descripcion = "$($vi.FileDescription)".Trim() } catch {}
+    try { $sig = Get-AuthenticodeSignature -LiteralPath $Exe -ErrorAction Stop; if ($sig.Status -eq 'Valid' -and "$($sig.SignerCertificate.Subject)" -match 'CN="?([^,"]+)') { $r.Firma = $matches[1].Trim() } } catch {}
+    $r.Hardware = ("$($r.Empresa) $($r.Firma)" -match $EmpresaHardware)
+    $r.Desconocido = -not $r.Empresa -and -not $r.Firma
+    $r
+}
+# Ejecutable principal de una carpeta: el de nombre más parecido, castigando desinstaladores y reportes (SortListExecutables de BCU)
+function Get-ExePrincipal { param($Exes, [string]$Nombre)
+    $Exes | Sort-Object { [TallerPC.BuscaRestos]::Distancia($_.Name.ToLowerInvariant(), $Nombre.ToLowerInvariant(), 3) + $(if ($_.Name -match '(?i)^uninstall(er)?\.exe$|unins00') { 20 } elseif ($_.Name -match '(?i)report|crash') { 10 } elseif ($_.Name -match '(?i)uninsta') { 4 } elseif ($_.Name -match '(?i)unins') { 2 } else { 0 }) } | Select-Object -First 1
+}
+
 function Get-SinDesinstalador { param($Registrados)
     $basesPF = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs'), (Join-Path $env:APPDATA 'Programs')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique
     # Carpetas que ya son de un programa de la lista (ubicación, desinstalador e ícono, como BCU)
@@ -283,14 +298,12 @@ function Get-SinDesinstalador { param($Registrados)
         foreach ($u in $usados) { if (Test-Adentro $lugarRuta $u) { return } }
         if (@(Get-ChildItem -LiteralPath $lugarRuta -Recurse -Filter *.sys -File -ErrorAction SilentlyContinue | Select-Object -First 1).Count) { return }
         if (@($res | Where-Object { $_.Ubicacion -ieq $lugarRuta }).Count) { return }
-        # Ejecutable principal: el de nombre más parecido, castigando desinstaladores y reportes de errores (SortListExecutables)
-        $principal = $exes | Sort-Object { [TallerPC.BuscaRestos]::Distancia($_.Name.ToLowerInvariant(), $nombre.ToLowerInvariant(), 3) + $(if ($_.Name -match '(?i)^uninstall(er)?\.exe$|unins00') { 20 } elseif ($_.Name -match '(?i)report|crash') { 10 } elseif ($_.Name -match '(?i)uninsta') { 4 } elseif ($_.Name -match '(?i)unins') { 2 } else { 0 }) } | Select-Object -First 1
-        # Seguridad: si el ejecutable es de un fabricante de hardware, es parte de un driver o utilidad del equipo
-        $empresa = ''; try { $empresa = "$([Diagnostics.FileVersionInfo]::GetVersionInfo($principal.FullName).CompanyName)" } catch {}
-        if ($empresa -match $EmpresaHardware) { return }
+        $principal = Get-ExePrincipal $exes $nombre
+        # Qué es: si es del fabricante del equipo va a ocultos; si no dice de quién es, se avisa
+        $que = Get-QueEs $principal.FullName
         $m = [TallerPC.Escaner]::Medir($lugarRuta, 200000)
-        $res.Add([pscustomobject]@{ Nombre = $nombre; Editor = $editor; Version = ''; Ubicacion = $lugarRuta; Icono = $principal.FullName; TamanoKB = $m.Tam / 1KB
-            Fecha = $lugar.CreationTime; Clave = "dir:$lugarRuta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $false })
+        $res.Add([pscustomobject]@{ Nombre = $nombre; Editor = $(if ($que.Empresa) { $que.Empresa } elseif ($que.Firma) { $que.Firma } else { $editor }); Version = ''; Ubicacion = $lugarRuta; Icono = $principal.FullName; TamanoKB = $m.Tam / 1KB
+            Fecha = $lugar.CreationTime; Clave = "dir:$lugarRuta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $que.Hardware; Hardware = $que.Hardware; Desconocido = $que.Desconocido; Descripcion = $que.Descripcion })
     }
     foreach ($b in $basesPF) {
         try { foreach ($d in ([IO.DirectoryInfo]$b).GetDirectories()) { Visitar $d 0 } } catch {}
@@ -299,8 +312,10 @@ function Get-SinDesinstalador { param($Registrados)
 }
 function New-Carpeta { param([string]$Ruta)
     $d = [IO.DirectoryInfo]$Ruta
-    [pscustomobject]@{ Nombre = $d.Name; Editor = $(if ($d.Parent -and $d.Parent.Parent) { $d.Parent.Name } else { '' }); Version = ''; Ubicacion = $Ruta.TrimEnd('\')
-        Icono = ''; TamanoKB = 0; Fecha = $null; Clave = "dir:$Ruta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $false }
+    $exes = @(); try { $exes = @($d.GetFiles('*.exe')) } catch {}
+    $que = if ($exes.Count) { Get-QueEs (Get-ExePrincipal $exes $d.Name).FullName } else { Get-QueEs '' }
+    [pscustomobject]@{ Nombre = $d.Name; Editor = $(if ($que.Empresa) { $que.Empresa } else { $que.Firma }); Version = ''; Ubicacion = $Ruta.TrimEnd('\')
+        Icono = ''; TamanoKB = 0; Fecha = $null; Clave = "dir:$Ruta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $que.Hardware; Hardware = $que.Hardware; Desconocido = $que.Desconocido; Descripcion = $que.Descripcion }
 }
 
 # Procesos abiertos que salen de la carpeta del programa (GetRelatedProcessIds de BCU)
@@ -401,7 +416,10 @@ if ($Modo -eq 'Analizar' -and -not $Ids.Count) {
     $todos = @($lista) + @($apps) + @($steam) + @($sueltos) | Sort-Object Nombre
     foreach ($p in $todos) {
         $partes = @()
-        if ($p.Oculto) { $partes += 'OCULTO: lo usan Windows u otros programas. Quitalo solo si sabés para qué es' }
+        if ($p.Hardware) { $partes += 'OCULTO: parece del fabricante de tu equipo. Mejor no tocarlo' }
+        elseif ($p.Oculto) { $partes += 'OCULTO: lo usan Windows u otros programas. Quitalo solo si sabés para qué es' }
+        if ($p.EsCarpeta -and $p.Desconocido) { $partes += 'No se sabe bien qué es (no dice de qué empresa es). Si no lo reconocés, mejor no lo quites' }
+        elseif ($p.EsCarpeta -and $p.Descripcion -and $p.Descripcion -ne $p.Nombre) { $partes += $p.Descripcion }
         $abiertos = @(Get-AbiertosDe $p $procs)
         if ($abiertos.Count) { $partes += 'Abierto ahora' }
         if (-not $p.EsStore -and -not $p.EsCarpeta -and -not $p.EsSteam -and (Test-EntradaRota $p)) { $partes += 'Ya no está instalado (su desinstalador no existe)' }
@@ -457,7 +475,10 @@ if ($Modo -eq 'Analizar') {
         # 1) 4) 6) Desinstalar (o quitar la entrada si ya no está)
         $rota = (-not $p.EsStore -and -not $p.EsCarpeta -and -not $p.EsSteam) -and (Test-EntradaRota $p)
         if ($p.EsCarpeta) {
-            Add-Item -Id "manual:$clave" -Grupo $g -Titulo "Quitar $($p.Nombre) a mano" -Detalle "No tiene desinstalador (programa portable o instalación perdida): su carpeta se lleva al respaldo, con todo lo que tiene. Si era de otro programa, se puede devolver. $($p.Ubicacion)" -Tamano (Format-Tamano (Get-TamanoCarpeta $p.Ubicacion)) -Marcado $true
+            $aviso = if ($p.Hardware) { "Parece del fabricante de tu equipo ($($p.Editor)): mejor no tocarlo. " }
+                     elseif ($p.Desconocido) { 'No se sabe bien qué es: no dice de qué empresa es. Si no lo reconocés, mejor no lo quites. ' }
+                     else { "De $($p.Editor). " }
+            Add-Item -Id "manual:$clave" -Grupo $g -Titulo "Quitar $($p.Nombre) a mano" -Detalle ("{0}No tiene desinstalador (programa portable o instalación perdida): su carpeta se lleva al respaldo, con todo lo que tiene, y se puede devolver. {1}" -f $aviso, $p.Ubicacion) -Tamano (Format-Tamano (Get-TamanoCarpeta $p.Ubicacion)) -Marcado (-not $p.Desconocido -and -not $p.Hardware)
         } elseif ($rota) {
             $necesita = ($p.Clave -like 'HKEY_LOCAL_MACHINE*') -and -not $EsAdmin
             Add-Item -Id "quitar:$clave" -Grupo $g -Titulo "Quitar $($p.Nombre) de la lista de programas" -Detalle ("Ya no está instalado: su desinstalador no existe. Se quita de la lista (queda copia .reg) y se limpian sus restos.{0}" -f $(if ($necesita) { ' Necesita abrir Taller PC con permisos de administrador.' } else { '' })) -Marcado (-not $necesita)
