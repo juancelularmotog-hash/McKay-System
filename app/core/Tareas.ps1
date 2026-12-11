@@ -36,8 +36,9 @@ function Paso { param([string]$Titulo, [int]$Total = 0)
 # Agrega un ítem a la lista que ve el usuario
 #   Marcado: si viene tildado por defecto | Url: en vez de casilla muestra un botón "Abrir"
 #   Imagen: ruta de un .exe/.ico para mostrar su ícono real | Fecha: número aaaammdd para ordenar
-function Add-Item { param([string]$Id, [string]$Grupo, [string]$Titulo, [string]$Detalle = '', [string]$Tamano = '', [bool]$Marcado = $true, [string]$Url = '', [string]$Imagen = '', [long]$Fecha = 0)
-    $Items.Add([pscustomobject]@{ Id = $Id; Grupo = $Grupo; Titulo = $Titulo; Detalle = $Detalle; Tamano = $Tamano; Marcado = $Marcado; Url = $Url; Imagen = $Imagen; Fecha = $Fecha })
+#   Oculto: solo se ve si se activa "Mostrar también los ocultos" (Desinstalar a fondo)
+function Add-Item { param([string]$Id, [string]$Grupo, [string]$Titulo, [string]$Detalle = '', [string]$Tamano = '', [bool]$Marcado = $true, [string]$Url = '', [string]$Imagen = '', [long]$Fecha = 0, [bool]$Oculto = $false)
+    $Items.Add([pscustomobject]@{ Id = $Id; Grupo = $Grupo; Titulo = $Titulo; Detalle = $Detalle; Tamano = $Tamano; Marcado = $Marcado; Url = $Url; Imagen = $Imagen; Fecha = $Fecha; Oculto = $Oculto })
 }
 
 function Format-Tamano { param([double]$Bytes)
@@ -247,7 +248,9 @@ function ConvertTo-Version { param([string]$Texto)
     return $null
 }
 
-function Get-ProgramasInstalados {
+# -IncluirOcultos: también los componentes que Windows no muestra (SystemComponent o "hijos" de otro
+# programa). Vienen con Oculto = $true. Las actualizaciones de Windows nunca se incluyen.
+function Get-ProgramasInstalados { param([switch]$IncluirOcultos)
     $claves = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
     $res = New-Object System.Collections.Generic.List[object]
     $vistos = @{}
@@ -256,7 +259,9 @@ function Get-ProgramasInstalados {
             $p = Get-ItemProperty $e.PSPath -ErrorAction SilentlyContinue
             $nombre = "$($p.DisplayName)".Trim()
             if (-not $nombre -or -not $p.UninstallString) { continue }
-            if ($p.SystemComponent -eq 1 -or $p.ParentKeyName -or "$($p.ReleaseType)" -match '(?i)update|hotfix') { continue }
+            if ("$($p.ReleaseType)" -match '(?i)update|hotfix' -or $nombre -match '\(KB\d{6,}\)|^(Security )?Update for|^Hotfix for') { continue }
+            $oculto = ($p.SystemComponent -eq 1 -or [bool]$p.ParentKeyName)
+            if ($oculto -and -not $IncluirOcultos) { continue }
             $clave = $e.Name   # HKEY_LOCAL_MACHINE\SOFTWARE\...
             $llave = "$nombre|$($p.DisplayVersion)"
             if ($vistos.ContainsKey($llave)) { continue }
@@ -267,7 +272,7 @@ function Get-ProgramasInstalados {
                 Nombre = $nombre; Version = "$($p.DisplayVersion)"; Editor = "$($p.Publisher)".Trim()
                 Ubicacion = "$($p.InstallLocation)".Trim().Trim('"').TrimEnd('\')
                 Desinstalar = "$($p.UninstallString)".Trim(); Silencioso = "$($p.QuietUninstallString)".Trim()
-                Icono = "$($p.DisplayIcon)".Trim(); TamanoKB = [double]("0$($p.EstimatedSize)" -replace '[^\d]', ''); Fecha = $fecha; Clave = $clave
+                Icono = "$($p.DisplayIcon)".Trim(); TamanoKB = [double]("0$($p.EstimatedSize)" -replace '[^\d]', ''); Fecha = $fecha; Clave = $clave; Oculto = $oculto
             })
         }
     }
@@ -292,6 +297,7 @@ function Split-Comando { param([string]$Comando)
 function Get-FormaDesinstalar { param($P)
     if ($P.EsStore) { return 'store' }
     $u = "$($P.Desinstalar)"
+    if ($u -match '(?i)steam://uninstall/\d+') { return 'steam' }
     if ($u -match '(?i)msiexec' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
         if ((Test-Admin) -or "$($P.Clave)" -like 'HKEY_CURRENT_USER*') { return 'msi' } else { return 'msi-ventana' }
     }
@@ -324,6 +330,14 @@ function Uninstall-Programa { param($Programa)
     $ruta = "Registry::$($Programa.Clave)"
     $u = $Programa.Desinstalar
     $forma = Get-FormaDesinstalar $Programa
+    if ($forma -eq 'steam' -and $u -match '(?i)steam://uninstall/(\d+)') {
+        # Steam pide confirmar en su propia ventana y borra el juego él mismo: se espera a que lo saque de la lista
+        Log '   Steam te pide confirmar en su ventana: aceptá para desinstalar el juego.' 'Yellow'
+        try { Start-Process "steam://uninstall/$($matches[1])" } catch { Log "   No se pudo abrir Steam: $($_.Exception.Message)" 'Red'; return $false }
+        $limite = (Get-Date).AddMinutes(10)
+        while ((Test-Path $ruta) -and (Get-Date) -lt $limite -and -not ($Sync -and $Sync.Cancelado)) { Start-Sleep -Seconds 2 }
+        return -not (Test-Path $ruta)
+    }
     if ($forma -eq 'msi' -and $u -match '(\{[0-9A-Fa-f\-]{36}\})') {
         Log '   Desinstalando en silencio (instalador de Windows)...'
         $code = Invoke-Externo 'msiexec.exe' "/x $($matches[1]) /qn REBOOT=ReallySuppress /norestart" -Silencioso

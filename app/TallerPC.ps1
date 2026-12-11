@@ -226,6 +226,7 @@ namespace TallerPC {
         public double OrdenTam { get; set; }
         public long OrdenFecha { get; set; }
         public string Busca { get; set; }
+        public bool Oculto { get; set; }
         private bool marcado;
         public bool Marcado {
             get { return marcado; }
@@ -1293,6 +1294,7 @@ $Xaml = @'
                     <Button x:Name="btnTipoProg" Style="{StaticResource BtnLink}" Content="Programas" Tag="prog"/>
                     <Button x:Name="btnTipoStore" Style="{StaticResource BtnLink}" Content="Apps de la Store" Tag="app"/>
                   </StackPanel>
+                  <Button x:Name="btnVerOcultos" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource BtnLink}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,6,0,0" Content="Mostrar también los ocultos"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Ordenar:" Style="{StaticResource Mute}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <Button x:Name="btnOrdAz" Style="{StaticResource BtnLink}" Content="A-Z" Tag="az"/>
@@ -1580,18 +1582,19 @@ function Get-IconoPrograma { param([string]$Ruta)
 }
 
 # Buscador y orden de la lista (por ahora en Desinstalar a fondo)
-$script:Orden = 'az'; $script:FiltroQ = ''; $script:Tipo = 'todos'
+$script:Orden = 'az'; $script:FiltroQ = ''; $script:Tipo = 'todos'; $script:VerOcultos = $false
 $script:ModTablero = $false; $script:ModTiles = $false
 function Update-FiltroOrden {
     $v = $lstMod.Items
     $q = "$($txtModFiltro.Text)".Trim()
     $txtModFiltroPh.Visibility = if ($q) { 'Collapsed' } else { 'Visible' }
     $script:FiltroQ = if ($q) { (Get-SinAcentos $q).ToLower() } else { '' }
-    if ($q -or $script:Tipo -ne 'todos') {
+    if ($q -or $script:Tipo -ne 'todos' -or -not $script:VerOcultos) {
         $v.Filter = [Predicate[object]]{ param($o)
             try {
                 if ($script:Tipo -eq 'app' -and -not "$($o.Id)".StartsWith('app:')) { return $false }
-                if ($script:Tipo -eq 'prog' -and -not "$($o.Id)".StartsWith('prog:')) { return $false }
+                if ($script:Tipo -eq 'prog' -and "$($o.Id)".StartsWith('app:')) { return $false }
+                if ($o.Oculto -and -not $script:VerOcultos) { return $false }
                 return (-not $script:FiltroQ) -or "$($o.Busca)".Contains($script:FiltroQ)
             } catch { return $true }
         }
@@ -1605,6 +1608,9 @@ function Update-FiltroOrden {
     }
     foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.FontWeight = if ("$($b.Tag)" -eq $script:Orden) { [System.Windows.FontWeights]::Bold } else { [System.Windows.FontWeights]::Normal } }
     foreach ($b in $btnTipoTodos, $btnTipoProg, $btnTipoStore) { $b.FontWeight = if ("$($b.Tag)" -eq $script:Tipo) { [System.Windows.FontWeights]::Bold } else { [System.Windows.FontWeights]::Normal } }
+    $nOc = @($script:ModItems | Where-Object { $_.Oculto }).Count
+    $btnVerOcultos.Visibility = if ($nOc) { 'Visible' } else { 'Collapsed' }
+    $btnVerOcultos.Content = if ($script:VerOcultos) { "Esconder los ocultos ($nOc)" } else { "Mostrar también los ocultos ($nOc)" }
 }
 
 # Barra de progreso hecha con dos columnas proporcionales (lleno / vacío)
@@ -2210,6 +2216,7 @@ function Complete-Modulo {
             if ($i.Imagen) { $img = Get-IconoPrograma "$($i.Imagen)"; if ($img) { $it.Imagen = $img; $it.Icono = ''; $it.Fondo = 'Transparent' } }
             $it.OrdenTam = ConvertTo-Bytes $it.Tamano
             $it.OrdenFecha = if ($i.Fecha) { [long]$i.Fecha } else { 0 }
+            $it.Oculto = [bool]$i.Oculto
             $lista.Add($it)
         }
         # Mediciones como tablero (Internet y red, Rendimiento)
@@ -2247,7 +2254,7 @@ function Complete-Modulo {
         if ($conFiltro) {
             # Texto de búsqueda sin acentos, calculado una sola vez por programa
             foreach ($it in $script:ModItems) { $it.Busca = (Get-SinAcentos "$($it.Titulo) $($it.Detalle)").ToLower() }
-            $script:Orden = 'az'; $script:Tipo = 'todos'; $txtModFiltro.Text = ''; Update-FiltroOrden
+            $script:Orden = 'az'; $script:Tipo = 'todos'; $script:VerOcultos = $false; $txtModFiltro.Text = ''; Update-FiltroOrden
         }
         $script:ModFase = "$($s.Fase)"
         $txtModAnalizar.Text = if ($s.Fase -eq 'Elegir') { 'Empezar de nuevo' } else { 'Analizar de nuevo' }
@@ -2351,6 +2358,14 @@ $Win.Add_PreviewKeyDown({
 $txtModFiltro.Add_TextChanged({ Update-FiltroOrden })
 foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.Add_Click({ param($s) $script:Orden = "$($s.Tag)"; Update-FiltroOrden }) }
 foreach ($b in $btnTipoTodos, $btnTipoProg, $btnTipoStore) { $b.Add_Click({ param($s) $script:Tipo = "$($s.Tag)"; Update-FiltroOrden }) }
+$btnVerOcultos.Add_Click({
+    if ($script:VerOcultos) {
+        # Al esconderlos, se desmarcan: que no quede nada elegido que no se ve
+        foreach ($i in $script:ModItems) { if ($i.Oculto) { $i.Marcado = $false } }
+        $script:VerOcultos = $false; Update-FiltroOrden; Update-Seleccion; return
+    }
+    Show-Dialogo -Titulo '¿Mostrar los ocultos?' -Texto 'Son partes que Windows no muestra porque las usan otros programas o el propio Windows: componentes internos, drivers, Visual C++, .NET y paneles del hardware. Si quitás uno que hace falta, puede dejar de andar otro programa, el sonido, la pantalla o el touchpad. Aparecen marcados como OCULTO y sus restos vienen sin marcar.' -Si 'Mostrarlos' -No 'Cancelar' -Icono 'E7BA' -Tono 'Ambar' -AlAceptar { $script:VerOcultos = $true; Update-FiltroOrden }
+})
 # Tarjetas del asistente: al tocar una, se actualiza el resumen
 $cambioTarjeta = [System.Windows.RoutedEventHandler]{ Update-Seleccion }
 $lstTiles.AddHandler([System.Windows.Controls.Primitives.ToggleButton]::CheckedEvent, $cambioTarjeta)

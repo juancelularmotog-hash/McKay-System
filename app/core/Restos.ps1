@@ -57,7 +57,7 @@ function Get-Duenios {
         if ($r -match '^"?([A-Za-z]:\\[^"]+?\.(exe|dll|ico|bat|cmd))') { $r = Split-Path $matches[1] -Parent }
         if ($r -match '^[A-Za-z]:\\') { [void]$rutas.Add($r.TrimEnd('\')) }
     }
-    foreach ($p in @(Get-ProgramasInstalados)) {
+    foreach ($p in @(Get-ProgramasInstalados -IncluirOcultos)) {
         Add-Ruta $p.Ubicacion; Add-Ruta (($p.Icono -split ',')[0]); Add-Ruta ((Split-Comando $p.Desinstalar)[0])
         $nombres.Add($p.Nombre); if ($p.Editor) { $nombres.Add($p.Editor) }
     }
