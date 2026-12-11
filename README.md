@@ -64,6 +64,9 @@ app/
   TallerPC.ico              ícono de la app y de los accesos directos
   logo.png                  logo (pantalla de carga, barra de título y Acerca de)
   licencias\                licencia MIT y avisos de terceros (Apache 2.0)
+  ui\                       partes de la ventana (Inicio, Qué ocupa el disco, versión, prueba automática)
+  core\Elevado.ps1          ayudante que corre una sección con permisos de administrador
+  novedades.json            lo que cambió en cada versión (pantalla "Qué hay de nuevo")
   Iniciar TallerPC.bat      abrir la app desde el ZIP
   Diagnostico en consola.bat
   core/Common.ps1           rutas, historial, registro
@@ -97,3 +100,9 @@ McKay System es software libre con licencia MIT (ver `LICENSE`).
 La búsqueda de restos de **Desinstalar a fondo** (`app/core/BuscaRestos.cs`) está adaptada de
 [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller), de Marcin Szeniak, con licencia Apache 2.0.
 Los avisos y el texto de esa licencia están en `app/licencias/`.
+
+## Cómo se publica una versión
+
+1. Cada cambio que se sube a `main` corre las pruebas automáticas en una PC con Windows y PowerShell 5.1 (`ci/Probar.ps1`): sintaxis de todos los scripts, el código C#, la interfaz con datos de ejemplo (`TallerPC.ps1 -Prueba`) y cada sección en modo Analizar.
+2. Para publicar: subir `app/version.txt`, `$TallerVersion` y `app/novedades.json`, y después una etiqueta `vX.Y.Z`. GitHub vuelve a probar todo y, si pasa, publica `McKay-System.zip` con su huella SHA256.
+3. El instalador y el aviso de actualización usan siempre la última versión publicada. La versión anterior queda guardada para volver desde Acerca de.

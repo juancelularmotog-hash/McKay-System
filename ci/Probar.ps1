@@ -15,6 +15,7 @@ $ErrorActionPreference = 'Continue'
 $raiz = Split-Path -Parent $PSScriptRoot
 $app = Join-Path $raiz 'app'
 $fallas = 0
+$okMods = New-Object System.Collections.Generic.List[string]
 
 Write-Host '== 1. Sintaxis'
 foreach ($f in @(Get-ChildItem $raiz -Recurse -Filter *.ps1 | Where-Object { $_.FullName -notmatch '\\\.git\\' })) {
@@ -64,9 +65,10 @@ foreach ($c in $casos) {
     $null = $p.Handle
     if (-not $p.WaitForExit($c[2] * 1000)) { try { $p.Kill() } catch {}; Write-Host "::warning::$nombre no terminó en $($c[2]) s (se cortó)."; continue }
     $seg = [int]((Get-Date) - $ini).TotalSeconds
-    if ($p.ExitCode -ne 0) { Write-Host "::error::$nombre falló (código $($p.ExitCode), $seg s)."; $fallas++ } else { Write-Host "   OK $nombre ($seg s)" }
+    if ($p.ExitCode -ne 0) { Write-Host "::error::$nombre falló (código $($p.ExitCode), $seg s)."; $fallas++ } else { Write-Host "   OK $nombre ($seg s)"; $okMods.Add("$nombre $seg s") }
 }
 
+Write-Host "::notice::Módulos sin errores: $($okMods -join ' · ')"
 Write-Host ''
 Write-Host "Total: $fallas $(if ($fallas -eq 1) { 'falla' } else { 'fallas' })"
 exit $(if ($fallas) { 1 } else { 0 })

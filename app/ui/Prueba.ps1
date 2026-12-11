@@ -1,0 +1,53 @@
+﻿#requires -version 5.1
+# MCKAY SYSTEM - Prueba automática de la interfaz (TallerPC.ps1 -Prueba)
+# Se carga con punto (dot-source) desde TallerPC.ps1 al final, en lugar de mostrar la ventana.
+
+# ---------- Prueba automática de la interfaz (sin mostrar la ventana) ----------
+# Ejecuta cada pantalla con datos de ejemplo y busca errores de programación:
+# conversiones imposibles, métodos mal llamados, parámetros mal pasados.
+$fallas = New-Object System.Collections.Generic.List[string]
+$avisos = New-Object System.Collections.Generic.List[string]
+function Probar { param([string]$Nombre, [scriptblock]$Paso)
+    $Error.Clear()
+    try { & $Paso } catch { $Error.Insert(0, $_) }
+    foreach ($e in @($Error)) {
+        $ex = $e.Exception; if (-not $ex) { continue }
+        $donde = if ($e.InvocationInfo) { " (línea $($e.InvocationInfo.ScriptLineNumber): $("$($e.InvocationInfo.Line)".Trim()))" } else { '' }
+        $grave = $ex -is [System.Management.Automation.MethodException] -or $ex -is [System.Management.Automation.PSInvalidCastException] -or
+                 $ex -is [System.Management.Automation.ParameterBindingException] -or $ex -is [System.Management.Automation.ArgumentTransformationMetadataException] -or
+                 $ex -is [System.Management.Automation.CommandNotFoundException] -or $ex.Message -match 'Cannot convert|cannot be found on this object|Unable to find type'
+        if ($grave) { $fallas.Add("$Nombre`: $($ex.Message)$donde") } else { $avisos.Add("$Nombre`: $($ex.Message)$donde") }
+    }
+}
+$ejemploHist = @(
+    [pscustomobject]@{ Fecha = (Get-Date).ToString('yyyy-MM-dd HH:mm'); Total = 69; Estado = 'Regular'; Html = ''; Categorias = @([pscustomobject]@{ Nombre = 'Hardware'; Valor = 55 }, [pscustomobject]@{ Nombre = 'Windows'; Valor = 84 }); Prioridades = @([pscustomobject]@{ Componente = 'Errores de hardware'; Nivel = 'REVISAR'; Detalle = 'x'; Modulo = '' }) },
+    [pscustomobject]@{ Fecha = (Get-Date).AddDays(-1).ToString('yyyy-MM-dd HH:mm'); Total = 80; Estado = 'Bueno'; Html = ''; Categorias = @([pscustomobject]@{ Nombre = 'Hardware'; Valor = 71 }, [pscustomobject]@{ Nombre = 'Windows'; Valor = 60 }); Prioridades = @([pscustomobject]@{ Componente = 'Batería'; Nivel = 'FALLA'; Detalle = 'x'; Modulo = '' }) }
+)
+Probar 'Inicio' { Show-Pagina 'Inicio'; Update-Inicio; Update-Sugerencia; Show-Evolucion $ejemploHist; Update-Cambios $ejemploHist; $lstUltimos.ItemsSource = @(Get-UltimasAcciones) }
+Probar 'Ahora mismo' {
+    $script:Vivo.Cpu = 37; $script:Vivo.RamTotal = 8GB; $script:Vivo.RamUsada = 5.1GB; $script:Vivo.Baja = 2400000.0; $script:Vivo.Sube = 300000.0; $script:Vivo.Arranque = (Get-Date).AddDays(-8)
+    $script:Vivo.Top = @([pscustomobject]@{ Nombre = 'Google Chrome'; Ram = 1.8GB; Cpu = 12.0 }, [pscustomobject]@{ Nombre = 'Explorador'; Ram = 250MB; Cpu = 0.0 })
+    $script:Vivo.Prot = [pscustomobject]@{ Rt = $true; Edad = 5; OtroAV = ''; Firewall = $false; Reinicio = $true }
+    $script:Vivo.Disco = [pscustomobject]@{ Salud = 'Healthy'; Tipo = 'SSD'; Bus = 'NVMe'; Desgaste = 3; Temp = 41 }
+    $script:Vivo.ProtVer = 7
+    Show-Pagina 'Inicio'; Update-Vivo
+}
+foreach ($m in $Menu) { if ($m.K -and $m.K -notin 'Inicio', 'Asistente', 'Espacio') { $k = $m.K; Probar "Pantalla $k" { Show-Pagina $k } } }
+Probar 'Qué ocupa el disco' {
+    $script:ModActual = 'Espacio'
+    $lista = foreach ($d in @(
+        @('info:espd|C: · |C: Windows|total=62577382689;libre=397321000000;sobra=25000000000;tuyo=22000000000;juegos=9000000000;windows=18000000000', '_esp', ''),
+        @('info:espd|D: · |D: Datos|total=900000000000;libre=50000000000;sobra=0;tuyo=700000000000;juegos=100000000000;windows=0', '_esp', ''),
+        @('del:papelera|C:\Users\x\AppData\Local\Viejo', 'C: · Se puede borrar', '12,0 GB'),
+        @('del:vaciar|C:\Users\x\Videos\Captures', 'C: · Revisalo vos · Videos y grabaciones', '3,1 GB'),
+        @('info:9', 'D: · Juegos instalados', '9,0 GB'),
+        @('info:10', 'D: · Más detalle · Archivos más grandes', '1,0 GB'))) {
+        $it = New-Object TallerPC.Item; $it.Id = $d[0]; $it.Grupo = $d[1]; $it.Titulo = 'x'; $it.Tamano = $d[2]; $it.VerCheck = 'Visible'; $it
+    }
+    $script:ModItems = @($lista); $lstMod.ItemsSource = $script:ModItems
+    Show-EspacioPanel; Set-EspDisco 'D: · '; Set-EspTab 'tuyo'; Set-EspDisco 'todos'; Update-Seleccion
+}
+foreach ($a in $avisos) { Write-Host "::warning::$a" }
+foreach ($f in $fallas) { Write-Host "::error::$f" }
+Write-Host ("::notice::Interfaz probada: {0} fallas, {1} avisos" -f $fallas.Count, $avisos.Count)
+exit $(if ($fallas.Count) { 1 } else { 0 })

@@ -1,11 +1,14 @@
 ﻿[
   {
-    "Version": "2.4.0",
+    "Version": "3.0.0",
     "Fecha": "2026-12-11",
     "Cambios": [
       "Cada versión se prueba sola en una PC con Windows antes de salir: si algo falla, no se publica.",
-      "Las actualizaciones bajan una versión publicada y verificada (con su huella SHA256).",
-      "Si una actualización te trae problemas, en Acerca de podés volver a la versión anterior."
+      "Las actualizaciones bajan una versión publicada y verificada, y en Acerca de podés volver a la anterior.",
+      "La app se abre sin permisos de administrador: Windows te los pide recién cuando aplicás algo.",
+      "Historial de cambios ahora también deshace los ajustes de Seguridad.",
+      "Nueva tarjeta de Ajustes: cómo te saluda, qué sección abre y si querés avisos de Windows.",
+      "Esta pantalla: después de cada actualización te cuenta qué cambió."
     ]
   }
 ]
