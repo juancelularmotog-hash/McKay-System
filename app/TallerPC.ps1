@@ -1,4 +1,4 @@
-﻿﻿#requires -version 5.1
+﻿#requires -version 5.1
 <#
     TALLER PC - aplicación principal
     --------------------------------
@@ -6,28 +6,96 @@
     Se abre desde el menú Inicio o con el comando de instalación:
         irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
 #>
-param([switch]$SinElevar)
+param([switch]$SinElevar, [switch]$Lanzado)
 
 $AppDir = $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Avisos.ps1')
 
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+
+# --- Pantalla de carga ----------------------------------------------------
+# Aparece apenas abrís la app y se cierra cuando la ventana principal ya se ve.
+# Si la app tiene que pedir permiso de administrador, la muestra este proceso
+# y la cierra cuando el proceso con permisos avisa que su ventana está lista.
+$NombreEventoListo = 'Local\TallerPC_VentanaLista'
+$script:Splash = $null
+function Show-Splash {
+    if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { return }
+    try {
+        $x = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="Taller PC" Width="360" Height="188"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="True" FontFamily="Segoe UI Variable Text, Segoe UI">
+  <Border Margin="18" CornerRadius="12" Background="#FFFFFF" BorderBrush="#E2E6EC" BorderThickness="1">
+    <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270" Opacity="0.16"/></Border.Effect>
+    <Grid Margin="24,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Width="52" Height="52" CornerRadius="13" VerticalAlignment="Center">
+        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#2F6EEA" Offset="0"/><GradientStop Color="#174CBE" Offset="1"/></LinearGradientBrush></Border.Background>
+        <TextBlock Text="&#xE90F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="Taller PC" FontSize="21" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#13161B"/>
+        <TextBlock Text="Abriendo..." FontSize="12.5" Foreground="#5B6370" Margin="0,3,0,0"/>
+        <TextBlock Text="Versión $TallerVersion" FontSize="11" Foreground="#8B93A0" Margin="0,10,0,0"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>
+"@
+        $w = [Windows.Markup.XamlReader]::Parse($x)
+        try { $ic = Join-Path $AppDir 'TallerPC.ico'; if (Test-Path $ic) { $w.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ic)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) } } catch {}
+        $w.Show()
+        Update-Splash $w
+        $script:Splash = $w
+    } catch { $script:Splash = $null }
+}
+# Deja que la pantalla de carga se dibuje (no hay un bucle de mensajes todavía)
+function Update-Splash { param($W)
+    if ($W) { try { $W.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ContextIdle) } catch {} }
+}
+function Close-Splash {
+    if ($script:Splash) { try { $script:Splash.Close() } catch {}; $script:Splash = $null }
+}
+# Avisa al proceso que pidió el permiso que ya puede cerrar su pantalla de carga
+function Send-VentanaLista {
+    if (-not $Lanzado) { return }
+    try { $ev = [System.Threading.EventWaitHandle]::OpenExisting($NombreEventoListo); [void]$ev.Set(); $ev.Dispose() } catch {}
+}
+
 # --- Permisos de administrador y modo STA (WPF lo necesita) -------------
 if (-not (Test-Admin) -and -not $SinElevar) {
+    Show-Splash
+    $evento = $null
+    try { $evento = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, $NombreEventoListo) } catch {}
     try {
-        Start-Process powershell.exe -Verb RunAs -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`""
+        $hijo = Start-Process powershell.exe -Verb RunAs -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`" -Lanzado"
+        if ($script:Splash -and $evento) {
+            # La pantalla de carga queda hasta que la ventana con permisos aparece (o 45 s como mucho)
+            $hasta = (Get-Date).AddSeconds(45)
+            while ((Get-Date) -lt $hasta) {
+                Update-Splash $script:Splash
+                if ($evento.WaitOne(80)) { break }
+                $termino = $false; try { $termino = $hijo.HasExited } catch {}
+                if ($termino) { break }
+            }
+        }
+        Close-Splash
         exit
-    } catch { $SinElevar = $true }   # dijo que no: seguimos con permisos limitados
+    } catch { $SinElevar = $true }   # dijo que no: seguimos con permisos limitados (la pantalla de carga sigue)
 }
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
     Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`" -SinElevar"
     exit
 }
 
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
+Add-Type -AssemblyName System.Windows.Forms
+if (-not $script:Splash -and -not $Lanzado) { Show-Splash }
 try { Add-Type -Namespace TallerPC -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attr, ref int val, int size);' } catch {}
 
 function Show-Error { param([string]$Texto)
+    Close-Splash; Send-VentanaLista
     Write-TallerLog 'App' "ERROR: $Texto"
     [System.Windows.MessageBox]::Show($Texto, 'Taller PC', 'OK', 'Error') | Out-Null
 }
@@ -1246,6 +1314,7 @@ try {
     foreach ($k in $Pal.Keys) { $Xaml = $Xaml.Replace("{{$k}}", $Pal[$k]) }
     $Win = [Windows.Markup.XamlReader]::Parse($Xaml)
 } catch { Show-Error "No se pudo crear la ventana: $($_.Exception.Message)"; exit 1 }
+Update-Splash $script:Splash
 
 # Referencias a los controles con nombre (los de las plantillas quedan en $null: no se usan)
 $nombres = ([regex]::Matches($Xaml, 'x:Name="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }) | Select-Object -Unique
@@ -2084,8 +2153,10 @@ $script:AnchoOk = $Win.Width -ge 1100
 # Ícono de la ventana y de la barra de tareas
 try {
     $ico = Join-Path $AppDir 'TallerPC.ico'
-    if (Test-Path $ico) { $Win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ico))) }
+    if (Test-Path $ico) { $Win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ico)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
 } catch {}
+
+$Win.Add_ContentRendered({ Close-Splash; Send-VentanaLista })
 
 $Win.Add_SourceInitialized({
     # Esquinas redondeadas de Windows 11 (en Windows 10 no hace nada)
@@ -2111,6 +2182,7 @@ $fh = (Get-Date).ToString("dddd d 'de' MMMM", $Es)
 $txtFechaHoy.Text = $fh.Substring(0, 1).ToUpper() + $fh.Substring(1)
 
 if (-not $TallerPortatil) { Remove-TareaVieja }
+Update-Splash $script:Splash
 Update-Inicio
 Update-Manual
 $navInicio.IsChecked = $true

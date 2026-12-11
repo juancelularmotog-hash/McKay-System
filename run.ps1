@@ -7,7 +7,8 @@
     Que hace:
       1. Descarga la ultima version de Taller PC desde GitHub.
       2. La guarda en %LOCALAPPDATA%\TallerPC\app (tus informes e historial no se tocan).
-      3. Crea el acceso directo "Taller PC" en el menu Inicio y en el Escritorio.
+      3. Crea el acceso directo "Taller PC" en el menu Inicio y en el Escritorio,
+         y la registra en Configuracion > Aplicaciones (con su desinstalador).
       4. Abre la app (pide permiso de administrador).
 #>
 & {
@@ -66,6 +67,32 @@
             Write-Host "  Acceso directo en el $($l.Nombre): ""Taller PC""."
         } catch {}
     }
+
+    # Registro en "Aplicaciones instaladas" de Windows, con su desinstalador
+    try {
+        $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TallerPC'
+        if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
+        $ver = "$(Get-Content (Join-Path $destino 'version.txt') -ErrorAction SilentlyContinue | Select-Object -First 1)".Trim()
+        $kb  = [int](((Get-ChildItem $destino -Recurse -File | Measure-Object Length -Sum).Sum) / 1KB)
+        $des = Join-Path $destino 'core\Desinstalar.ps1'
+        $ps  = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $txt = [ordered]@{
+            DisplayName     = 'Taller PC'
+            DisplayVersion  = $ver
+            Publisher       = 'Taller PC'
+            DisplayIcon     = (Join-Path $destino 'TallerPC.ico')
+            InstallLocation = $base
+            UninstallString = "`"$ps`" -NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$des`""
+            URLInfoAbout    = 'https://juancelularmotog-hash.github.io/taller-pc/'
+            HelpLink        = "https://github.com/$repo"
+            Comments        = 'Diagnostico y mantenimiento de Windows'
+            InstallDate     = (Get-Date -Format 'yyyyMMdd')
+        }
+        foreach ($n in $txt.Keys) { Set-ItemProperty -Path $k -Name $n -Value $txt[$n] -Type String }
+        foreach ($n in 'NoModify', 'NoRepair') { Set-ItemProperty -Path $k -Name $n -Value 1 -Type DWord }
+        Set-ItemProperty -Path $k -Name EstimatedSize -Value $kb -Type DWord
+        Write-Host '  Registrada en Configuracion > Aplicaciones (desde ahi se desinstala).'
+    } catch {}
 
     Write-Host '  Abriendo Taller PC...' -ForegroundColor Green
     Start-Process powershell.exe -ArgumentList $args0
