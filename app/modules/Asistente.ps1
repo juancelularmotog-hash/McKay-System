@@ -150,7 +150,7 @@ if ($Modo -eq 'Analizar') {
                 Traer 'Rendimiento' 'plan:*' 'Energía' $true
                 $dias = [math]::Floor(((Get-Date) - $os.LastBootUpTime).TotalDays)
                 if ($dias -ge 3) { Nota $g "Hace $dias días que no se reinicia" 'Reiniciá (no apagues): libera memoria y termina actualizaciones. Muchas veces alcanza con eso.' }
-                Arreglo 'Seguridad|scan_rapido' $g 'Buscar malware (análisis rápido de Defender)' 'Un malware minando o mostrando publicidad también pone lenta la PC.' $false '5-15 min'
+                Traer 'Seguridad' '*_sosp:*' 'Cosas sospechosas que arrancan solas (un virus minando o con publicidad también pone lenta la PC)'
             }
             'internet' {
                 $ad = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })

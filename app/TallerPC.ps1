@@ -154,7 +154,7 @@ $ModInfo = @{
     Red        = @{ T = 'Internet y red'; S = 'Red.ps1'; D = 'Mide la velocidad, la estabilidad y la señal del Wi-Fi, compara servidores DNS y revisa si tu canal está saturado. Tarda 1 a 2 minutos; no uses internet mientras mide. Guarda cada medición para comparar.' }
     Ficha      = @{ T = 'Ficha técnica'; S = 'Ficha.ps1'; D = 'Una página para imprimir o mandar con todo el equipo: procesador, RAM, discos con su salud y horas de uso, batería con su historial de capacidad, licencia de Windows y el último puntaje. Ideal para vender o comprar una PC usada.' }
     Rendimiento = @{ T = 'Rendimiento'; S = 'Rendimiento.ps1'; D = 'Prueba de velocidad del procesador, la memoria y el disco, comparada con valores típicos y con tus mediciones anteriores. Además busca lo que frena la PC. Tarda alrededor de un minuto; conviene tener el cargador enchufado y no usar la PC mientras mide.' }
-    Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'Defender, firewall, Control de cuentas, extensiones de archivo visibles, exclusiones del antivirus, cambios sospechosos (proxy, archivo hosts, programas sin firma) y extensiones de los navegadores. Solo se marca lo que conviene corregir.' }
+    Seguridad  = @{ T = 'Seguridad'; S = 'Seguridad.ps1'; D = 'No hace análisis de virus (para eso está Windows Defender): revisa lo que Defender no te muestra. Las amenazas que encontró y los rastros que dejaron, programas de acceso remoto (AnyDesk, TeamViewer...) y cuentas de administrador que no son la tuya, carpetas compartidas y red, escondites típicos de virus (tareas, servicios, registro), navegador secuestrado, macros de Office y protecciones de Windows apagadas. Antes de cambiar algo guarda una copia.' }
     Optimizar  = @{ T = 'Optimizar'; S = 'Optimizar.ps1'; D = 'Programas y tareas programadas que arrancan solos, actualizadores que quedan corriendo de fondo, apps que siguen activas cerradas, apps que vienen con Windows y casi nadie usa, funciones de IA, Edge de fondo, publicidad, privacidad básica y efectos visuales. Cada ajuste se puede deshacer desde acá, y después de reiniciar ves el antes y después.' }
     Espacio    = @{ T = 'Qué ocupa el disco'; S = 'Espacio.ps1'; D = 'Elegís qué discos revisar y te muestra qué ocupa lugar: por tipo de archivo, las carpetas más pesadas (también adentro de Documentos, Videos, Descargas y los datos de los programas), los archivos más grandes, los que no cambian hace más de un año, los juegos instalados, las grabaciones de juegos, instaladores olvidados y copias de celulares o máquinas virtuales. Solo mira: no borra nada. Cada cosa tiene un botón para abrirla y decidir vos.' }
     Drivers    = @{ T = 'Drivers'; S = 'Drivers.ps1'; D = 'Dispositivos con problemas, drivers nuevos de Windows Update y links a la web de tu fabricante y de tu placa de video. Antes de instalar respalda todos tus drivers.' }
@@ -170,7 +170,7 @@ $ModSub = @{
     Red = 'Velocidad, estabilidad, Wi-Fi y servidores DNS.'
     Ficha = 'Todo el equipo en una página para imprimir o mandar.'
     Rendimiento = 'Velocidad real del procesador, la memoria y el disco.'
-    Seguridad = 'Defender, firewall, cambios sospechosos y extensiones.'
+    Seguridad = 'Rastros de virus, acceso remoto, red y protecciones de Windows.'
     Optimizar = 'Arranque, segundo plano, publicidad y privacidad. Todo se puede deshacer.'
     Drivers = 'Dispositivos con problemas y drivers nuevos, con respaldo antes.'
     Espacio = 'Te muestra qué ocupa lugar en tus discos. Solo mira: no borra nada.'
@@ -193,7 +193,7 @@ $Claves = @{
     Asistente = 'problema anda lenta lento se traba cuelga error falla ayuda no funciona no anda se calienta pantallazo azul sonido no se escucha bateria'
     Diag = 'diagnostico analizar revisar salud estado puntaje informe hardware disco ram bateria'
     Rendimiento = 'rendimiento velocidad lenta lento rapido procesador memoria ram disco ssd arranque benchmark'
-    Seguridad = 'seguridad virus antivirus defender firewall malware hackeo extensiones proxy hosts extension archivos ocultas'
+    Seguridad = 'seguridad virus antivirus defender firewall malware hackeo extensiones proxy hosts extension archivos ocultas anydesk teamviewer acceso remoto estafa cuentas compartida smb dns ransomware macros navegador secuestrado'
     Red = 'internet red wifi wi-fi lento conexion velocidad ping dns señal router'
     Actualizar = 'actualizar actualizacion programas versiones winget visual c++ net webview defender inseguro'
     Limpiar = 'limpiar espacio disco lleno liberar temporales basura cache papelera drivers viejos juegos battle.net ea ubisoft riot xbox adobe premiere accesos directos rotos'
@@ -1392,6 +1392,14 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
         if ($g -match 'sin cambios') { return @((Glifo 'E823'), $Tonos.Ambar) }
         if ($g -match 'archivos más grandes|archivos mas grandes') { return @((Glifo 'E8A5'), $Tonos.Violeta) }
         return @((Glifo 'E8B7'), $Tonos.Azul)
+    }
+    if ($Clave -eq 'Seguridad') {
+        if ($g -match 'amenaza|rastro|escondite') { return @((Glifo 'E7BA'), $Tonos.Rojo) }
+        if ($g -match 'remoto|cuentas') { return @((Glifo 'E77B'), $Tonos.Violeta) }
+        if ($g -match '^red') { return @((Glifo 'E701'), $Tonos.Azul) }
+        if ($g -match 'navegador|extensiones') { return @((Glifo 'E774'), $Tonos.Violeta) }
+        if ($g -match 'exclusiones') { return @((Glifo 'E7BA'), $Tonos.Ambar) }
+        return @((Glifo 'EA18'), $Tonos.Verde)
     }
     if ($g -match 'segur|falla|sin soporte|urgente|peligr') { return @((Glifo 'E7BA'), $Tonos.Rojo) }
     if ($g -match 'driver|placa|dispositivo|bios') { return @((Glifo 'EC7A'), $Tonos.Verde) }

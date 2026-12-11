@@ -113,7 +113,7 @@ $LimiteRestauracion = 5   # por ciento del disco
 # Carpetas de respaldo que dejan Limpiar y Desinstalar (se pueden borrar pasados 30 días)
 function Get-RespaldosViejos {
     $base = Join-Path $TallerDatos 'respaldos'
-    @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(limpieza|desinstalados)_' -and $_.CreationTime -lt (Get-Date).AddDays(-30) } | ForEach-Object { $_.FullName })
+    @(Get-ChildItem $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(limpieza|desinstalados|seguridad)_' -and $_.CreationTime -lt (Get-Date).AddDays(-30) } | ForEach-Object { $_.FullName })
 }
 
 function RutaExe { param([string]$Cmd)
