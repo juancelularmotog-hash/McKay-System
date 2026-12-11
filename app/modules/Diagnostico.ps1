@@ -305,20 +305,6 @@ if ($m.Count) {
     } else { Out-R 'Límite de rendimiento        : este equipo no lo informa.' }
 } else { Out-R 'No se pudo medir el procesador.' }
 
-Sub 'Temperatura'
-$tz = @(CIM MSAcpi_ThermalZoneTemperature -NS 'root/wmi')
-$tzOk = $false
-foreach ($z in $tz) {
-    $t = [math]::Round(($z.CurrentTemperature / 10) - 273.15, 1)
-    if ($t -gt 5 -and $t -lt 125) {
-        $tzOk = $true
-        Out-R ("Sensor ACPI ({0}): {1} °C" -f ($z.InstanceName -replace '.*\\', ''), $t)
-        if ($t -ge 90) { Hallazgo 'Temperatura (sensor ACPI)' 'REVISAR' "Un sensor marca $t °C (dato referencial)." }
-    }
-}
-if ($tzOk) { Out-R 'Nota: este sensor no siempre es el del procesador y en muchas portátiles marca un valor fijo. Es solo referencial.' }
-else { Out-R 'Windows no expone la temperatura en este equipo (es normal). Para medirla hace falta un programa como HWMonitor o Core Temp.' }
-
 Sub 'Errores de hardware registrados (WHEA, últimos 180 días)'
 $whea = Eventos @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $Desde180 } 500
 if ($whea.Count) {

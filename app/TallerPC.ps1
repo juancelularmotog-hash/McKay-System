@@ -1745,7 +1745,7 @@ $ModSinConfirmar = @('Ficha')
 # Mediciones que se muestran como tablero (número grande) en lugar de en la lista
 $Tableros = @{
     Red = [ordered]@{ 'info:bajada' = @('E896', 'Bajada'); 'info:subida' = @('E898', 'Subida'); 'info:internet' = @('E701', 'Ping a internet'); 'info:router' = @('E701', 'Ping al router') }
-    Rendimiento = [ordered]@{ 'info:cpu1' = @('E770', 'Procesador (1 núcleo)'); 'info:cpuN' = @('E770', 'Procesador (todos)'); 'info:mem' = @('E770', 'Memoria RAM'); 'info:disco' = @('EDA2', 'Disco'); 'info:temp' = @('E706', 'Temperatura') }
+    Rendimiento = [ordered]@{ 'info:cpu1' = @('E770', 'Procesador (1 núcleo)'); 'info:cpuN' = @('E770', 'Procesador (todos)'); 'info:mem' = @('E770', 'Memoria RAM'); 'info:disco' = @('EDA2', 'Disco') }
 }
 
 # Íconos de los síntomas de "¿Qué le pasa a mi PC?" (glifo de Segoe Fluent Icons y color)

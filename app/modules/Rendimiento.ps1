@@ -5,7 +5,7 @@
     Analizar: prueba de velocidad (procesador, memoria y disco) comparada con
               valores típicos y con tus mediciones anteriores, y revisa lo que
               frena la PC y los datos de la placa de video: plan de energía, TRIM, discos para optimizar, RAM sin
-              perfil XMP/DOCP, temperatura y días sin reiniciar.
+              perfil XMP/DOCP, y días sin reiniciar.
     Ejecutar: aplica los ajustes marcados (plan de energía, TRIM, optimizar discos).
 #>
 [CmdletBinding()]
@@ -89,7 +89,7 @@ function Comparar { param([double]$Actual, [double]$Anterior)
 }
 
 if ($Modo -eq 'Analizar') {
-    $pasos = 5
+    $pasos = 4
     $prev = @(Get-Mediciones) | Select-Object -Last 1
     $enc = Get-CimInstance Win32_SystemEnclosure
     $esNotebook = [bool](@($enc.ChassisTypes) | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 })
@@ -195,17 +195,6 @@ if ($Modo -eq 'Analizar') {
     if ($dias -ge 7) { Add-Item -Id 'info:uptime' -Grupo 'Qué conviene mejorar' -Titulo "Hace $dias días que no se reinicia" -Detalle 'Reiniciar (no apagar) libera memoria y termina de instalar actualizaciones.' -Marcado $false }
     $inicio = @(Get-CimInstance Win32_StartupCommand).Count
     if ($inicio -gt 8) { Add-Item -Id 'info:inicio' -Grupo 'Qué conviene mejorar' -Titulo "$inicio programas arrancan con Windows" -Detalle 'Desactivá los que no uses desde el módulo Optimizar: arranca más rápido y queda más memoria libre.' -Marcado $false }
-
-    Paso 'Midiendo la temperatura' $pasos
-    $temp = $null
-    foreach ($z in @(Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue)) {
-        $t = [math]::Round(($z.CurrentTemperature / 10) - 273.15)
-        if ($t -gt 10 -and $t -lt 120 -and ($null -eq $temp -or $t -gt $temp)) { $temp = $t }
-    }
-    if ($temp) {
-        $det = if ($temp -ge 85) { 'Alta: puede estar frenando el procesador. Limpiar ventiladores y cambiar la pasta térmica ayuda mucho.' } elseif ($temp -ge 70) { 'Algo elevada en reposo; vigilala.' } else { 'Normal.' }
-        Add-Item -Id 'info:temp' -Grupo 'Prueba de velocidad' -Titulo 'Temperatura (sensor de la placa)' -Detalle "$det Es un dato referencial: no siempre es el sensor del procesador." -Tamano "$temp °C" -Marcado $false
-    } else { Log '   Este equipo no informa temperatura a Windows (es normal en muchos modelos).' }
 
     # Guardar esta medición para comparar la próxima vez
     $nueva = [pscustomobject]@{ Fecha = (Get-Date).ToString('yyyy-MM-dd HH:mm'); CpuUno = $cpu.UnNucleo; CpuTodos = $cpu.Todos; Memoria = $mem; DiscoLectura = $disco.Lectura; DiscoEscritura = $disco.Escritura; Enchufada = $enchufada }

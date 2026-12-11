@@ -189,9 +189,6 @@ if ($Modo -eq 'Analizar') {
                 foreach ($p in ($top.Cpu | Where-Object { $_.Cpu -ge 15 })) { Nota-Proceso $g $p 'El procesador trabajando sin parar es lo que más calienta. Cerralo si no lo usás.' }
                 $thr = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Processor-Power'; Id = 37; StartTime = (Get-Date).AddDays(-14) } -MaxEvents 500 -ErrorAction SilentlyContinue).Count
                 if ($thr) { Nota $g "El procesador tuvo que bajar la velocidad $thr veces en 2 semanas" 'Lo hace para no recalentarse: los disipadores o ventiladores no están enfriando bien. Una limpieza de polvo y cambio de pasta térmica lo arregla.' "$thr veces" }
-                $temp = $null
-                foreach ($z in @(Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue)) { $t = [math]::Round(($z.CurrentTemperature / 10) - 273.15); if ($t -gt 10 -and $t -lt 120 -and ($null -eq $temp -or $t -gt $temp)) { $temp = $t } }
-                if ($temp) { Nota $g 'Temperatura del sensor de la placa' $(if ($temp -ge 80) { 'Alta.' } else { 'Dentro de lo normal (dato referencial).' }) "$temp °C" }
                 $plan = ((& powercfg.exe /getactivescheme) -join ' ')
                 if ($esNotebook -and $plan -match '(?i)8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c|alto rendimiento|high performance|ultimate') { Arreglo 'asis:plan_equilibrado' $g 'Pasar el plan de energía a Equilibrado' 'En una notebook, Alto rendimiento la calienta sin necesidad.' $true }
                 Nota $g 'Consejos que no hace el programa' 'Usala sobre una superficie dura (no sobre la cama), que no se tapen las rejillas, y limpiá el polvo una vez por año.'
