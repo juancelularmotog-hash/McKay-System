@@ -482,7 +482,7 @@ if ($trim -match 'DisableDeleteNotify') {
 Seccion '5. BATERÍA Y CARGADOR' 'Hardware'
 if (-not $bat.Count) {
     Out-R 'No se detectó batería.'
-    if ($EsLaptop) { Hallazgo 'Batería' 'FALLA' 'Es una portátil pero Windows no detecta la batería (desconectada, agotada o falla).' }
+    if ($EsLaptop) { Hallazgo 'Batería' 'INFO' 'Es una portátil pero Windows no detecta la batería: puede estar sacada o agotada. Si la usás siempre enchufada, no es un problema.' }
 } else {
     $xmlPath = Join-Path $env:TEMP ("diag_bateria_{0}.xml" -f (Get-Random))
     $null = powercfg /batteryreport /xml /output "$xmlPath" 2>&1
@@ -504,12 +504,11 @@ if (-not $bat.Count) {
             Out-R ("Ciclos de carga       : {0}" -f $(if ([int]$b.CycleCount -gt 0) { $b.CycleCount } else { 'no informado' }))
 
             if ($null -eq $salud) { Hallazgo 'Batería' 'INFO' 'La batería no informa su capacidad.' }
-            elseif ($salud -gt 105) { Hallazgo 'Batería' 'REVISAR' "Informa más capacidad que la de fábrica ($salud %). Típico de baterías genéricas o con el medidor descalibrado: sus datos pueden no ser reales." }
+            elseif ($salud -gt 105) { Hallazgo 'Batería' 'INFO' "Informa más capacidad que la de fábrica ($salud %). Típico de baterías genéricas o con el medidor descalibrado: sus datos pueden no ser reales." }
             elseif ($salud -ge 80) { Hallazgo 'Batería' 'OK' "Salud $salud % (buen estado)." }
-            elseif ($salud -ge 60) { Hallazgo 'Batería' 'REVISAR' "Salud $salud %: desgaste moderado, dura bastante menos que nueva." }
-            elseif ($salud -ge 50) { Hallazgo 'Batería' 'REVISAR' "Salud $salud %: muy gastada." -Accion 'Conviene reemplazar la batería (original o de buena marca).' }
-            elseif ($salud -ge 30) { Hallazgo 'Batería' 'FALLA' "Salud $salud %: dura menos de la mitad que nueva." -Accion 'Conviene reemplazar la batería (original o de buena marca).' }
-            else { Hallazgo 'Batería' 'FALLA' "Salud $salud %: prácticamente agotada." -Accion 'Reemplazar la batería.' }
+            elseif ($salud -ge 60) { Hallazgo 'Batería' 'INFO' "Salud $salud %: desgaste moderado, dura bastante menos que nueva." }
+            elseif ($salud -ge 30) { Hallazgo 'Batería' 'INFO' "Salud $salud %: dura menos de la mitad que nueva." -Accion 'Si usás la portátil sin enchufar, conviene reemplazarla (original o de buena marca). Si siempre está enchufada, no hace falta.' }
+            else { Hallazgo 'Batería' 'INFO' "Salud $salud %: prácticamente agotada." -Accion 'Si usás la portátil sin enchufar, hay que reemplazarla. Si siempre está enchufada, no hace falta.' }
         }
         try {
             $hist = @($br.BatteryReport.History.HistoryEntry | Where-Object { $_.FullChargeCapacity })

@@ -215,7 +215,7 @@ if ($Modo -eq 'Analizar') {
                     Nota $g ("Pantallazo azul del {0:dd/MM HH:mm}, código {1}" -f $e.TimeCreated, $cod) $exp
                 }
                 $kp = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = (Get-Date).AddDays(-90) } -MaxEvents 100 -ErrorAction SilentlyContinue).Count
-                if (-not $bs.Count -and $kp) { Nota $g "Se apagó de golpe $kp vez/veces en 90 días sin pantallazo" 'Sin pantalla azul suele ser alimentación (fuente, cargador, batería) o temperatura, no software.' }
+                if (-not $bs.Count -and $kp) { Nota $g "Se apagó de golpe $(Plural $kp 'vez' 'veces') en los últimos 3 meses sin pantallazo" 'Sin pantalla azul suele ser alimentación (fuente, cargador, batería) o temperatura, no software.' }
                 if (-not $bs.Count -and -not $kp) { Nota $g 'No hay pantallazos ni apagones registrados en 90 días' 'Si te pasó hace poco y no aparece, puede que Windows no haya llegado a guardarlo.' }
                 Traer 'Drivers' 'wu:*' "$g · drivers nuevos"
                 Traer 'Reparar' 'dism' $g; Traer 'Reparar' 'sfc' $g $true
