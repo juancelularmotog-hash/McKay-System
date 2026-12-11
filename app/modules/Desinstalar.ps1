@@ -224,8 +224,12 @@ function Test-NombreBinario { param([string]$N) foreach ($b in $BinarioNombres) 
 function Get-QueEs { param([string]$Exe)
     $r = [pscustomobject]@{ Empresa = ''; Descripcion = ''; Firma = ''; Hardware = $false; Desconocido = $true }
     if (-not $Exe -or -not (Test-Path -LiteralPath $Exe)) { return $r }
-    try { $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($Exe); $r.Empresa = "$($vi.CompanyName)".Trim(); $r.Descripcion = "$($vi.FileDescription)".Trim() } catch {}
-    try { $sig = Get-AuthenticodeSignature -LiteralPath $Exe -ErrorAction Stop; if ($sig.Status -eq 'Valid' -and "$($sig.SignerCertificate.Subject)" -match 'CN="?([^,"]+)') { $r.Firma = $matches[1].Trim() } } catch {}
+    try { $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($Exe); $r.Empresa = "$($vi.CompanyName)".Trim(); $r.Descripcion = "$($vi.FileDescription)".Trim() }
+    catch { Write-TallerLog 'Desinstalar' "Propiedades de $Exe`: $($_.Exception.Message)" }
+    try {
+        $sig = Get-AuthenticodeSignature -FilePath $Exe -ErrorAction Stop
+        if ("$($sig.Status)" -eq 'Valid' -and "$($sig.SignerCertificate.Subject)" -match 'CN="?([^,"]+)') { $r.Firma = $matches[1].Trim() }
+    } catch { Write-TallerLog 'Desinstalar' "Firma de $Exe`: $($_.Exception.Message)" }
     $r.Hardware = ("$($r.Empresa) $($r.Firma)" -match $EmpresaHardware)
     $r.Desconocido = -not $r.Empresa -and -not $r.Firma
     $r
@@ -300,7 +304,13 @@ function Get-SinDesinstalador { param($Registrados)
         if (@($res | Where-Object { $_.Ubicacion -ieq $lugarRuta }).Count) { return }
         $principal = Get-ExePrincipal $exes $nombre
         # Qué es: si es del fabricante del equipo va a ocultos; si no dice de quién es, se avisa
-        $que = Get-QueEs $principal.FullName
+        $que = $null
+        try { $que = Get-QueEs $principal.FullName } catch { Write-TallerLog 'Desinstalar' "No se pudo leer qué es $($principal.FullName): $($_.Exception.Message)" }
+        if (-not $que -or $null -eq $que.Desconocido) {
+            # Si no se pudo averiguar, se trata como desconocido (nunca queda sin aviso)
+            $que = [pscustomobject]@{ Empresa = ''; Descripcion = ''; Firma = ''; Hardware = $false; Desconocido = $true }
+        }
+        Write-TallerLog 'Desinstalar' ("Sin desinstalador: {0} · empresa: '{1}' · firma: '{2}'" -f $lugarRuta, $que.Empresa, $que.Firma)
         $m = [TallerPC.Escaner]::Medir($lugarRuta, 200000)
         $res.Add([pscustomobject]@{ Nombre = $nombre; Editor = $(if ($que.Empresa) { $que.Empresa } elseif ($que.Firma) { $que.Firma } else { $editor }); Version = ''; Ubicacion = $lugarRuta; Icono = $principal.FullName; TamanoKB = $m.Tam / 1KB
             Fecha = $lugar.CreationTime; Clave = "dir:$lugarRuta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $que.Hardware; Hardware = $que.Hardware; Desconocido = $que.Desconocido; Descripcion = $que.Descripcion })
@@ -313,7 +323,9 @@ function Get-SinDesinstalador { param($Registrados)
 function New-Carpeta { param([string]$Ruta)
     $d = [IO.DirectoryInfo]$Ruta
     $exes = @(); try { $exes = @($d.GetFiles('*.exe')) } catch {}
-    $que = if ($exes.Count) { Get-QueEs (Get-ExePrincipal $exes $d.Name).FullName } else { Get-QueEs '' }
+    $que = $null
+    try { $que = if ($exes.Count) { Get-QueEs (Get-ExePrincipal $exes $d.Name).FullName } else { Get-QueEs '' } } catch {}
+    if (-not $que -or $null -eq $que.Desconocido) { $que = [pscustomobject]@{ Empresa = ''; Descripcion = ''; Firma = ''; Hardware = $false; Desconocido = $true } }
     [pscustomobject]@{ Nombre = $d.Name; Editor = $(if ($que.Empresa) { $que.Empresa } else { $que.Firma }); Version = ''; Ubicacion = $Ruta.TrimEnd('\')
         Icono = ''; TamanoKB = 0; Fecha = $null; Clave = "dir:$Ruta"; EsCarpeta = $true; Desinstalar = ''; Oculto = $que.Hardware; Hardware = $que.Hardware; Desconocido = $que.Desconocido; Descripcion = $que.Descripcion }
 }
