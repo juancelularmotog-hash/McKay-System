@@ -464,7 +464,7 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
             $res.Add("Ya no queda corriendo de fondo: $dato")
         } elseif ($tipo -eq 'tarea' -or $tipo -eq 'wintareas' -or $tipo -eq 'wintareas_compat') {
             $lista = if ($tipo -eq 'wintareas') { @(Get-TareasActivas $TareasTelemetria) } elseif ($tipo -eq 'wintareas_compat') { @(Get-TareasActivas $TareasAppraiser) } else { @($dato) }
-            $txtPaso = if ($tipo -eq 'tarea') { "Desactivando la tarea: $(($dato -split '\|', 2)[1])" } elseif ($tipo -eq 'wintareas') { 'Desactivando tareas de datos de uso de Windows' } else { 'Desactivando la revisión de compatibilidad' }
+            $txtPaso = if ($tipo -eq 'tarea') { "Desactivando la tarea: $((($dato -split '\|', 2)[1]) -replace '\{[0-9A-Fa-f-]{36}\}', '')" } elseif ($tipo -eq 'wintareas') { 'Desactivando tareas de datos de uso de Windows' } else { 'Desactivando la revisión de compatibilidad' }
             Paso $txtPaso $total
             $okT = 0
             foreach ($x in $lista) {
@@ -476,7 +476,7 @@ foreach ($id in ($Ids | Where-Object { $_ -ne 'deshacer' })) {
                 } catch { Log "   $nombre`: $($_.Exception.Message)" 'Yellow' }
             }
             if (-not $okT -and $lista.Count) { throw 'Windows no dejó desactivarla.' }
-            $res.Add($(if ($tipo -eq 'tarea') { "Tarea desactivada: $(($dato -split '\|', 2)[1])" } else { "Tareas de Windows desactivadas: $okT" }))
+            $res.Add($(if ($tipo -eq 'tarea') { "Tarea desactivada: $((($dato -split '\|', 2)[1]) -replace '\{[0-9A-Fa-f-]{36}\}', '')" } else { "Tareas de Windows desactivadas: $okT" }))
         } elseif ($tipo -eq 'bgapp') {
             Paso "Sin permiso de segundo plano: $(($dato -split '_')[0])" $total
             $k = Join-Path $ClaveFondo $dato

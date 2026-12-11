@@ -145,11 +145,17 @@ function Get-AccesosRotos {
             # Disco que no está conectado (pendrive, disco externo): no es un resto
             if (-not (Test-Path -LiteralPath ($t.Substring(0, 3)))) { continue }
             if (Test-Path -LiteralPath $t) { continue }
-            $res.Add([pscustomobject]@{ Ruta = $f.FullName; Nombre = $f.BaseName; Destino = $t })
+            # Accesos de Windows mismo (Defender, Edge, herramientas del sistema): Windows los maneja
+            if ($t -match '^(?i)[a-z]:\\(windows\\|program files( \(x86\))?\\(windows [^\\]+|microsoft\\edge[^\\]*|internet explorer|common files\\microsoft shared)\\)') { continue }
+            $todos = $base -eq [Environment]::GetFolderPath('CommonPrograms')
+            $res.Add([pscustomobject]@{ Ruta = $f.FullName; Nombre = $f.BaseName; Destino = $t; Todos = $todos })
         }
     }
     $res.ToArray()
 }
+
+# Drivers que Windows no dejó quitar: no se vuelven a ofrecer
+$ArchivoDriversEnUso = Join-Path $TallerDatos 'drivers_en_uso.txt'
 
 function RegNativo { param([string]$Ruta) $Ruta -replace '^HKLM:\\', 'HKLM\' -replace '^HKCU:\\', 'HKCU\' }
 
@@ -205,12 +211,16 @@ if ($Modo -eq 'Analizar') {
     foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver)) { if ($d.InfName) { $enUso["$($d.InfName)".ToLower()] = $true } }
     $paquetes = @(Get-WindowsDriver -Online -ErrorAction SilentlyContinue | Where-Object { -not $_.Inbox -and "$($_.Driver)" -like 'oem*.inf' -and $_.OriginalFileName })
     $nViejos = 0
+    $rechazados = @(Get-Content $ArchivoDriversEnUso -ErrorAction SilentlyContinue)
     foreach ($grp in ($paquetes | Group-Object { '{0}|{1}' -f (Split-Path $_.OriginalFileName -Leaf).ToLower(), $_.ProviderName })) {
         if ($grp.Count -lt 2) { continue }
         $orden = @($grp.Group | Sort-Object @{ e = { $v = $null; if ([version]::TryParse("$($_.Version)", [ref]$v)) { $v } else { [version]'0.0' } }; Descending = $true }, @{ e = { $_.Date }; Descending = $true })
         $actual = $orden[0]
         foreach ($viejo in ($orden | Select-Object -Skip 1)) {
             if ($enUso.ContainsKey("$($viejo.Driver)".ToLower())) { continue }
+            # Impresoras: los usa la cola de impresión (no figuran como dispositivo) y Windows no deja quitarlos
+            # Microsoft: vienen con Windows y vuelven solos. Y los que Windows ya rechazó antes, tampoco.
+            if ("$($viejo.ClassName)" -eq 'Printer' -or "$($viejo.ProviderName)" -match '^(?i)Microsoft' -or $rechazados -contains "$($viejo.Driver)") { continue }
             $clase = if ($clases.ContainsKey("$($viejo.ClassName)")) { $clases["$($viejo.ClassName)"] } else { "$($viejo.ClassName)" }
             $tamD = Get-TamanoCarpeta (Split-Path $viejo.OriginalFileName -Parent)
             Add-Item -Id "driver:$($viejo.Driver)" -Grupo 'Drivers y placa de video' -Titulo ("Driver viejo de {0} ({1}): versión {2}" -f $viejo.ProviderName, $clase, $viejo.Version) -Detalle ("Del {0:dd/MM/yyyy}. Ya tenés la versión {1} y esta no la usa ningún dispositivo. Se guarda una copia antes de quitarla." -f $viejo.Date, $actual.Version) -Tamano (Format-Tamano $tamD) -Marcado $true
@@ -285,7 +295,7 @@ if ($Modo -eq 'Analizar') {
         }
     }
     foreach ($a in @(Get-AccesosRotos)) {
-        Add-Item -Id "lnk:$($a.Ruta)" -Grupo 'Restos de programas' -Titulo "Acceso directo roto en el menú Inicio: $($a.Nombre)" -Detalle "Apunta a un programa que ya no existe: $($a.Destino)" -Marcado $true
+        Add-Item -Id "lnk:$($a.Ruta)" -Grupo 'Restos de programas' -Titulo "Acceso directo roto en el menú Inicio: $($a.Nombre)" -Detalle ("{0}Apunta a un programa que ya no existe: {1}" -f $(if ($a.Todos) { 'En el menú Inicio de todos los usuarios. ' } else { '' }), $a.Destino) -Marcado $true
     }
     foreach ($k in $ClavesUninst) {
         foreach ($e in @(Get-ChildItem $k -ErrorAction SilentlyContinue)) {
@@ -347,7 +357,11 @@ foreach ($id in $Ids) {
                 $destDrv = Join-Path $respaldo ('drivers\' + $dato)
                 if ($carpetaPkg -and (Test-Path $carpetaPkg)) { New-Item -ItemType Directory -Path $destDrv -Force | Out-Null; Copy-Item -Path (Join-Path $carpetaPkg '*') -Destination $destDrv -Recurse -Force -ErrorAction Stop }
                 $code = Invoke-Externo 'pnputil.exe' "/delete-driver $dato"
-                if ($code -ne 0) { Log '   Windows no lo dejó quitar (lo usa algún dispositivo): queda como está.' 'Yellow'; Remove-Item $destDrv -Recurse -Force -ErrorAction SilentlyContinue; $saltado = $true }
+                if ($code -ne 0) {
+                    Log '   Windows no lo dejó quitar (lo usa algún dispositivo): queda como está y no se vuelve a ofrecer.' 'Yellow'
+                    Remove-Item $destDrv -Recurse -Force -ErrorAction SilentlyContinue; $saltado = $true
+                    Add-Content -Path $ArchivoDriversEnUso -Value $dato -ErrorAction SilentlyContinue
+                }
                 else { Log '   Quitado (con copia de respaldo).' 'Green' }
             }
             'nav' {

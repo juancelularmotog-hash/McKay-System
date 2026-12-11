@@ -1398,7 +1398,7 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     if ($g -match 'deshacer|anterior|volver|respaldo') { return @((Glifo 'E7A7'), $Tonos.Azul) }
     if ($g -match 'antes y desp|cómo funciona|como funciona|informaci') { return @((Glifo 'E946'), $Tonos.Gris) }
     if ($g -match 'privacidad|publicidad|sugerencias') { return @((Glifo 'EA18'), $Tonos.Violeta) }
-    if ($g -match 'funciones de ia') { return @((Glifo 'E99A'), $Tonos.Violeta) }
+    if ($g -match 'funciones de ia') { return @((Glifo 'E734'), $Tonos.Violeta) }
     if ($g -match 'arranc|segundo plano|actualizadores|efectos|activas|edge') { return @((Glifo 'EC4A'), $Tonos.Azul) }
     if ($g -match 'app|navegador|programa|componente|tienda') { return @((Glifo 'E71D'), $Tonos.Violeta) }
     if ($g -match 'windows|sistema|disco') { return @((Glifo 'E770'), $Tonos.Azul) }
