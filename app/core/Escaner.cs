@@ -23,6 +23,16 @@ namespace TallerPC
         public long Tam;
     }
 
+    // Resultado de medir una carpeta suelta (lo usa el detector de restos de programas)
+    public class Medida
+    {
+        public long Tam;
+        public long Archivos;
+        public DateTime Ultima = DateTime.MinValue;   // archivo modificado más reciente
+        public bool DatosPersonales;                  // tiene algo que parece partidas guardadas, perfiles o copias
+        public bool Cortada;                          // se dejó de medir por ser enorme
+    }
+
     public class Escaner
     {
         public int Profundidad = 6;            // hasta qué nivel se recuerda el tamaño de cada carpeta
@@ -227,6 +237,49 @@ namespace TallerPC
                     if (kv.Key.Replace('/', '\\').EndsWith(s, StringComparison.OrdinalIgnoreCase)) { res.Add(new CarpetaTam { Ruta = kv.Key, Tam = kv.Value }); break; }
             res.Sort((x, y) => y.Tam.CompareTo(x.Tam));
             return res;
+        }
+
+        // Carpetas que suelen tener datos de la persona (partidas, perfiles, copias): si aparecen, no se ofrece borrar
+        private static readonly HashSet<string> NombresPersonales = new HashSet<string>(new[] {
+            "saves", "save", "savegames", "savedata", "saved", "saved games", "savefiles", "profiles", "user data", "userdata",
+            "backup", "backups", "mobilesync", "worlds", "screenshots", "projects", "proyectos", "documents", "my documents" },
+            StringComparer.OrdinalIgnoreCase);
+
+        // Mide una carpeta: tamaño, cantidad de archivos, el más reciente y si parece tener datos personales.
+        // No sigue enlaces. Corta al llegar a maxArchivos para no tardar de más.
+        public static Medida Medir(string ruta, long maxArchivos)
+        {
+            var m = new Medida();
+            var pila = new Stack<DirectoryInfo>();
+            try { pila.Push(new DirectoryInfo(ruta)); } catch { return m; }
+            while (pila.Count > 0)
+            {
+                var d = pila.Pop();
+                FileSystemInfo[] items;
+                try { items = d.GetFileSystemInfos(); } catch { continue; }
+                foreach (var fsi in items)
+                {
+                    int atr = (int)fsi.Attributes;
+                    var f = fsi as FileInfo;
+                    if (f != null)
+                    {
+                        if ((atr & 0x1000) != 0 || (atr & 0x400000) != 0 || (atr & 0x40000) != 0) continue;
+                        try { m.Tam += f.Length; } catch { continue; }
+                        m.Archivos++;
+                        try { var fe = f.LastWriteTime; if (fe > m.Ultima && fe <= DateTime.Now.AddDays(1)) m.Ultima = fe; } catch { }
+                        if (m.Archivos >= maxArchivos) { m.Cortada = true; return m; }
+                    }
+                    else
+                    {
+                        var sub = fsi as DirectoryInfo;
+                        if (sub == null) continue;
+                        if ((atr & (int)FileAttributes.ReparsePoint) != 0) continue;
+                        if (NombresPersonales.Contains(sub.Name)) m.DatosPersonales = true;
+                        pila.Push(sub);
+                    }
+                }
+            }
+            return m;
         }
 
         public long TamDe(string carpeta)

@@ -218,6 +218,7 @@ namespace TallerPC {
         public string Url { get; set; }
         public string VerCheck { get; set; }
         public string VerBoton { get; set; }
+        public string TextoBoton { get; set; }
         public string Icono { get; set; }
         public string Tinta { get; set; }
         public string Fondo { get; set; }
@@ -1209,7 +1210,7 @@ $Xaml = @'
                           <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                         <TextBlock Grid.Column="3" Text="{Binding Tamano}" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <Button Grid.Column="4" Style="{StaticResource BtnSm}" Content="Abrir" Tag="{Binding Url}" Visibility="{Binding VerBoton}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="4" Style="{StaticResource BtnSm}" Content="{Binding TextoBoton}" Tag="{Binding Url}" Visibility="{Binding VerBoton}" VerticalAlignment="Center"/>
                       </Grid>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
@@ -1383,6 +1384,9 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     $g = $Grupo.ToLower()
     if ($Clave -eq 'Espacio') {
         if ($g -match 'elegí|elegi|rápido|rapido') { return @((Glifo 'EDA2'), $Tonos.Azul) }
+        if ($g -match 'sobra') { return @((Glifo 'E74D'), $Tonos.Verde) }
+        if ($g -match 'revisalo') { return @((Glifo 'E77B'), $Tonos.Ambar) }
+        if ($g -match 'no tocar') { return @((Glifo 'E72E'), $Tonos.Gris) }
         if ($g -match 'resumen') { return @((Glifo 'EDA2'), $Tonos.Azul) }
         if ($g -match 'tipo de archivo') { return @((Glifo 'E8F1'), $Tonos.Azul) }
         if ($g -match 'grabaciones|videos') { return @((Glifo 'E714'), $Tonos.Violeta) }
@@ -1861,6 +1865,7 @@ function Complete-Modulo {
             $esLink = [bool]$it.Url
             $esInfo = $it.Id -like 'info:*'
             $it.VerBoton = if ($esLink) { 'Visible' } else { 'Collapsed' }
+            $it.TextoBoton = if ($it.Url -like 'taller:*' -and $NavTitulo.ContainsKey($it.Url.Substring(7))) { "Ir a $($NavTitulo[$it.Url.Substring(7)])" } else { 'Abrir' }
             $it.VerCheck = if ($esLink -or $esInfo) { 'Hidden' } else { 'Visible' }
             $it.Marcado = [bool]$i.Marcado -and -not $esLink -and -not $esInfo
             $est = Get-EstiloGrupo $it.Grupo $script:ModActual

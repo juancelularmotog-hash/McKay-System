@@ -24,6 +24,7 @@ $ProgressPreference = 'SilentlyContinue'
 $AppDir = Split-Path -Parent $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Tareas.ps1')
+. (Join-Path $AppDir 'core\Restos.ps1')
 
 # --- Qué se puede limpiar ----------------------------------------------------
 $la = $env:LOCALAPPDATA
@@ -160,7 +161,7 @@ $ArchivoDriversEnUso = Join-Path $TallerDatos 'drivers_en_uso.txt'
 function RegNativo { param([string]$Ruta) $Ruta -replace '^HKLM:\\', 'HKLM\' -replace '^HKCU:\\', 'HKCU\' }
 
 if ($Modo -eq 'Analizar') {
-    $pasos = 6
+    $pasos = 7
     Paso 'Midiendo temporales, registros y cachés' $pasos
     foreach ($k in $Categorias.Keys) {
         $c = $Categorias[$k]
@@ -311,6 +312,17 @@ if ($Modo -eq 'Analizar') {
         }
     }
 
+    Paso 'Buscando carpetas de programas que ya desinstalaste' $pasos
+    try {
+        foreach ($r in @(Get-RestosProgramas)) {
+            if ($r.Tipo -eq 'personal') { continue }   # parece tener datos tuyos: se muestra en Qué ocupa el disco, no se borra desde acá
+            $uso = if ($r.Ultima -gt [datetime]'2000-01-01') { " · Último uso: {0:dd/MM/yyyy}" -f $r.Ultima } else { '' }
+            $tit = if ($r.Tipo -eq 'instalador') { "$(Format-NombreResto $r.Nombre): instaladores que quedaron" } else { "Resto de «$(Format-NombreResto $r.Nombre)»" }
+            Add-Item -Id "resto:$($r.Ruta)" -Grupo 'Restos de programas que ya no tenés' -Titulo $tit -Detalle ("{0}{1} · {2} · Va a la papelera: si algo deja de andar, lo recuperás desde ahí." -f $r.Motivo, $uso, $r.Ruta) -Tamano (Format-Tamano $r.Bytes) -Marcado ($r.Tipo -eq 'instalador')
+            Log ("   {0}: {1}" -f $r.Ruta, (Format-Tamano $r.Bytes))
+        }
+    } catch { Log "   No se pudieron revisar los restos de programas: $($_.Exception.Message)" 'Yellow' }
+
     Publish-Items
     Write-TallerLog 'Limpiar' ("Análisis: {0} ítem(s)" -f $Items.Count)
     return
@@ -447,6 +459,21 @@ foreach ($id in $Ids) {
                 }
                 Log '   Quitado (con copia de respaldo).' 'Green'
             }
+            'resto' {
+                Paso ("Mandando a la papelera: {0}" -f (Split-Path $dato -Leaf)) $total
+                # Solo carpetas de los lugares donde se buscan restos (nunca tus carpetas personales)
+                $raices = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramData, $env:APPDATA, $env:LOCALAPPDATA, (Join-Path $env:USERPROFILE 'AppData\LocalLow')) | Where-Object { $_ }
+                $permitida = [bool]($raices | Where-Object { $dato.StartsWith($_.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) })
+                if (-not $permitida -and $dato -match ('^' + [regex]::Escape($env:USERPROFILE.TrimEnd('\')) + '\\\.[^\\]+$')) { $permitida = $true }
+                if (-not $permitida -and $dato -match ('^(?i)' + [regex]::Escape($env:SystemDrive) + '\\(autodesk|msocache|swsetup|drivers|intel|onedrivetemp|pertemp|(dell|hp|lenovo|asus|acer)\\.*retaildemo.*)$')) { $permitida = $true }
+                if (-not $permitida -or (Test-RutaProtegida $dato)) { throw 'No es un lugar donde Taller PC borre carpetas.' }
+                if (-not (Test-Path -LiteralPath $dato)) { Log '   Ya no estaba.'; break }
+                Add-Type -AssemblyName Microsoft.VisualBasic
+                [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($dato, [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs, [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin)
+                if (Test-Path -LiteralPath $dato) { throw 'Algún archivo está en uso: cerrá el programa (o reiniciá) y volvé a probar.' }
+                $script:aPapelera++
+                Log '   Enviada a la papelera.' 'Green'
+            }
             'uninst' {
                 Paso 'Quitando de la lista de instalados un programa ya borrado' $total
                 Respaldo-Reg $dato ('instalado_' + ($dato -split '\\')[-1])
@@ -468,5 +495,6 @@ $libreDespues = Get-EspacioLibre
 $ganado = [math]::Max([double]0, [double]$libreDespues - [double]$libreAntes)
 $txt = "Liberaste {0} en {1}. Ahora hay {2} libres." -f (Format-Tamano $ganado), $env:SystemDrive, (Format-Tamano $libreDespues)
 if (Test-Path $respaldo) { $txt += " Copia de respaldo de lo quitado: $respaldo" }
+if ($script:aPapelera) { $txt += " $($script:aPapelera) carpeta(s) de programas desinstalados fueron a la papelera: ese espacio se libera cuando la vacíes (si algo deja de andar, las recuperás desde ahí)." }
 Write-TallerLog 'Limpiar' $txt
 Set-Resumen -Titulo 'Limpieza terminada' -Texto $txt
