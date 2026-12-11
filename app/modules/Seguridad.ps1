@@ -253,7 +253,8 @@ if ($Modo -eq 'Analizar') {
 
     # ===================== 3. Red =====================
     Paso 'Revisando la red' $pasos
-    foreach ($s in @(Get-SmbShare -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '\$$' })) {
+    $compartidas = @(); try { $compartidas = @(Get-SmbShare -ErrorAction Stop | Where-Object { $_.Name -notmatch '\$$' }) } catch {}
+    foreach ($s in $compartidas) {
         Add-Item -Id "share_off:$($s.Name)" -Grupo 'Red' -Titulo "Dejar de compartir la carpeta «$($s.Name)»" -Detalle "Carpeta: $($s.Path). La puede ver cualquiera en tu misma red (la facu, un bar, otro Wi-Fi). Dejar de compartirla no borra nada. Si la compartís a propósito, dejala." -Marcado $false
     }
     try { if ((Get-SmbServerConfiguration -ErrorAction Stop).EnableSMB1Protocol) { Add-Item -Id 'smb1_off' -Grupo 'Red' -Titulo 'Desactivar SMBv1' -Detalle 'Es una forma vieja de compartir archivos, sin seguridad, que usaron virus como WannaCry para pasar de una PC a otra. Windows ya no la necesita.' -Marcado $true } } catch {}

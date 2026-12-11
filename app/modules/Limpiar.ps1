@@ -209,7 +209,10 @@ if ($Modo -eq 'Analizar') {
     $clases = @{ Display = 'Placa de video'; MEDIA = 'Sonido'; Net = 'Red'; Bluetooth = 'Bluetooth'; System = 'Chipset'; USB = 'USB'; HIDClass = 'Teclado y touchpad'; Camera = 'Cámara'; Image = 'Cámara'; Extension = 'Extensión de driver'; SoftwareComponent = 'Componente'; Mouse = 'Mouse'; Keyboard = 'Teclado'; Monitor = 'Monitor'; Biometric = 'Lector de huellas'; SCSIAdapter = 'Disco'; HDC = 'Disco'; Printer = 'Impresora' }
     $enUso = @{}
     foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver)) { if ($d.InfName) { $enUso["$($d.InfName)".ToLower()] = $true } }
-    $paquetes = @(Get-WindowsDriver -Online -ErrorAction SilentlyContinue | Where-Object { -not $_.Inbox -and "$($_.Driver)" -like 'oem*.inf' -and $_.OriginalFileName })
+    # Consultar los drivers instalados necesita permisos de administrador: sin ellos se saltea
+    $paquetes = @()
+    if (Test-Admin) { try { $paquetes = @(Get-WindowsDriver -Online -ErrorAction SilentlyContinue | Where-Object { -not $_.Inbox -and "$($_.Driver)" -like 'oem*.inf' -and $_.OriginalFileName }) } catch {} }
+    else { Log '   Sin permisos de administrador no se pueden revisar los drivers viejos: se saltea.' 'Yellow' }
     $nViejos = 0
     $rechazados = @(Get-Content $ArchivoDriversEnUso -ErrorAction SilentlyContinue)
     foreach ($grp in ($paquetes | Group-Object { '{0}|{1}' -f (Split-Path $_.OriginalFileName -Leaf).ToLower(), $_.ProviderName })) {
