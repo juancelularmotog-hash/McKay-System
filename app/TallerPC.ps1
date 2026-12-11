@@ -1307,19 +1307,19 @@ $Xaml = @'
               </StackPanel>
 
               <ScrollViewer x:Name="bxModTiles" Grid.Row="2" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-                <ItemsControl x:Name="lstTiles">
+                <ItemsControl x:Name="lstTiles" VerticalAlignment="Top" HorizontalAlignment="Left" MaxWidth="1080">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource TarjetaSintoma}" Margin="0,0,8,8" ToolTip="{Binding Detalle}">
-                        <Grid VerticalAlignment="Center" Margin="6,0,0,0">
+                      <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource TarjetaSintoma}" Margin="0,0,10,10" Height="96" ToolTip="{Binding Detalle}">
+                        <Grid VerticalAlignment="Center" Margin="4,0,0,0">
                           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                          <Border Width="44" Height="44" CornerRadius="12" Background="{Binding Fondo}" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="20" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
+                          <Border Width="38" Height="38" CornerRadius="10" Background="{Binding Fondo}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="17" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
                           </Border>
-                          <StackPanel Grid.Column="1" Margin="14,0,24,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                          <StackPanel Grid.Column="1" Margin="12,0,22,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="32" Margin="0,2,0,0"/>
                           </StackPanel>
                         </Grid>
                       </ToggleButton>
