@@ -479,6 +479,7 @@ if ($Modo -eq 'Analizar') {
             $hallados = @($hallados | Where-Object { $_.Confianza -in 'Dudosa', 'Buena', 'MuyBuena' } | Sort-Object { $_.Ruta.Length })
             if ($p.EsCarpeta) { $hallados = @($hallados | Where-Object { $_.Registro -or -not (Test-Adentro $p.Ubicacion $_.Ruta) }) }
             $seguros = New-Object System.Collections.Generic.List[string]
+            $filas = New-Object System.Collections.Generic.List[object]      # se agregan al final: primero los seguros
             foreach ($r in $hallados) {
                 $ruta = $r.Ruta
                 $esSeguro = ($r.Confianza -in 'Buena', 'MuyBuena') -and -not $p.Oculto      # de un oculto, todo se revisa a mano
@@ -488,7 +489,7 @@ if ($Modo -eq 'Analizar') {
                     $nec = ($ruta -like 'HKEY_LOCAL_MACHINE*') -and -not $EsAdmin
                     $motivo = if ($esSeguro) { $r.MejorMotivo } else { $r.PeorMotivo }
                     $det = "$motivo. Se guarda una copia (.reg) antes de quitarla.$(if ($nec) { ' Necesita permisos de administrador: sin ellos se saltea.' })"
-                    Add-Item -Id "reg:$clave|$ruta" -Grupo $(if ($esSeguro) { $gSeg } else { $gRev }) -Titulo "Configuración en el registro: $(Format-Clave $ruta)" -Detalle $det -Marcado ($esSeguro -and -not $nec)
+                    $filas.Add([pscustomobject]@{ Id = "reg:$clave|$ruta"; Grupo = $(if ($esSeguro) { $gSeg } else { $gRev }); Titulo = "Configuración en el registro: $(Format-Clave $ruta)"; Detalle = $det; Tamano = ''; Marcado = ($esSeguro -and -not $nec) })
                 } else {
                     if (-not (Test-RutaSegura $ruta)) { continue }
                     $m = [TallerPC.Escaner]::Medir($ruta, 200000)
@@ -502,15 +503,20 @@ if ($Modo -eq 'Analizar') {
                     if ($personal) { $det += ' Parece tener partidas guardadas, perfiles o copias tuyas: marcalo solo si no las querés.' }
                     elseif (-not $esSeguro) { $det += ' Marcalo solo si estás seguro de que es de este programa.' }
                     if ($nec) { $det += ' Necesita permisos de administrador: sin ellos puede quedar.' }
-                    Add-Item -Id "resto:$clave|$ruta" -Grupo $(if ($esSeguro -and -not $personal) { $gSeg } else { $gRev }) -Titulo $tit -Detalle $det -Tamano (Format-Tamano $m.Tam) -Marcado ($esSeguro -and -not $personal)
+                    $filas.Add([pscustomobject]@{ Id = "resto:$clave|$ruta"; Grupo = $(if ($esSeguro -and -not $personal) { $gSeg } else { $gRev }); Titulo = $tit; Detalle = $det; Tamano = (Format-Tamano $m.Tam); Marcado = ($esSeguro -and -not $personal -and -not $nec) })
                 }
                 if ($esSeguro) { $seguros.Add($ruta.TrimEnd('\')) }
             }
             # Arranque, tareas, servicios y accesos directos (solo si quedan después)
             foreach ($o in @(Get-OtrosRestos $p)) {
+                # Un acceso directo dentro de una carpeta que ya se propone mover no se repite
+                if ($o.Tipo -eq 'lnk' -and @($seguros | Where-Object { Test-Adentro $_ $o.Dato }).Count) { continue }
                 $nec = $o.Admin -and -not $EsAdmin
                 $det = 'Normalmente lo quita el desinstalador. Si queda, se quita con copia.' + $(if ($nec) { ' Necesita permisos de administrador: sin ellos se saltea.' } else { '' })
-                Add-Item -Id "$($o.Tipo):$clave|$($o.Dato)" -Grupo $(if ($p.Oculto) { $gRev } else { $gSeg }) -Titulo $o.Titulo -Detalle $det -Marcado (-not $nec -and -not $p.Oculto)
+                $filas.Add([pscustomobject]@{ Id = "$($o.Tipo):$clave|$($o.Dato)"; Grupo = $(if ($p.Oculto) { $gRev } else { $gSeg }); Titulo = $o.Titulo; Detalle = $det; Tamano = ''; Marcado = (-not $nec -and -not $p.Oculto) })
+            }
+            foreach ($f in @($filas | Where-Object { $_.Grupo -eq $gSeg }) + @($filas | Where-Object { $_.Grupo -ne $gSeg })) {
+                Add-Item -Id $f.Id -Grupo $f.Grupo -Titulo $f.Titulo -Detalle $f.Detalle -Tamano $f.Tamano -Marcado $f.Marcado
             }
         }
     }

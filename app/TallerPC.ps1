@@ -146,7 +146,7 @@ foreach ($m in $Menu) { if ($m.K) { $NavTitulo[$m.K] = $m.T; $NavIcono[$m.K] = $
 
 $ModInfo = @{
     Actualizar = @{ T = 'Actualizar'; S = 'Actualizar.ps1'; D = 'Primero lo urgente: programas con fallas de seguridad conocidas o que ya no tienen soporte. Después, componentes que algún programa pidió y no están (Visual C++, .NET, WebView2: nada se instala por las dudas), versiones nuevas de tus programas con winget y firmas de Defender. Si una actualización te trae problemas, desde acá volvés a la versión anterior. Windows Update no se toca: de eso ya se encarga Windows.' }
-    Desinstalar = @{ T = 'Desinstalar a fondo'; S = 'Desinstalar.ps1'; D = 'Elegís programas, revisás qué se va a quitar y recién ahí se aplica: primero su propio desinstalador y después los restos que deja (carpetas y configuración). Nada se borra directo: los restos van a una carpeta de respaldo por si algo hacía falta. Los drivers y componentes que usan otros programas no aparecen.' }
+    Desinstalar = @{ T = 'Desinstalar a fondo'; S = 'Desinstalar.ps1'; D = 'Elegís programas, revisás qué se va a quitar y recién ahí se aplica: primero su propio desinstalador y después los restos que deja (carpetas y configuración). Nada se borra directo: los restos van a una carpeta de respaldo por si algo hacía falta. Incluye apps de la Microsoft Store, juegos de Steam y programas sin desinstalador. Los drivers y componentes que usan Windows u otros programas quedan ocultos (se pueden mostrar con un botón).' }
     Limpiar    = @{ T = 'Limpiar'; S = 'Limpiar.ps1'; D = 'Solo cosas de Windows, de drivers y de programas: temporales, registros viejos, volcados de errores, drivers viejos que ya no se usan, restos de instaladores de NVIDIA y AMD, caché de navegadores y de apps instaladas (Discord, Teams, Steam, Battle.net, EA, Ubisoft, Riot, Xbox, Adobe...), espacio de puntos de restauración y restos de programas desinstalados (incluidos accesos directos rotos del menú Inicio). Tus archivos (Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive) tienen un candado: nunca se tocan.' }
     Reparar    = @{ T = 'Reparar Windows'; S = 'Reparar.ps1'; D = 'Herramientas oficiales de Windows en orden: punto de restauración, DISM, SFC, revisión de disco, Windows Update, red y Tienda. El análisis marca solo lo que hace falta.' }
     Mantenimiento = @{ T = 'Mantenimiento completo'; S = 'Mantenimiento.ps1'; D = 'Analiza Seguridad, Limpiar, Actualizar, Drivers, Reparar Windows y Optimizar juntos (3 a 5 minutos) y te deja marcado solo lo recomendado. Revisás la lista, tocás Aplicar y se hace todo en orden, con punto de restauración antes de actualizar.' }
@@ -1657,7 +1657,7 @@ $ModRevisa = @{
     Actualizar    = @(@('E895', 'Programas desactualizados'), @('EA18', 'Con fallas de seguridad'), @('E7BA', 'Sin soporte'), @('E7B8', 'Componentes que faltan'), @('EA18', 'Lista de virus de Defender'))
     Limpiar       = @(@('E74D', 'Temporales y cachés'), @('E774', 'Navegadores y apps'), @('EC7A', 'Drivers viejos'), @('E7B8', 'Restos de programas'), @('E770', 'Windows'))
     Optimizar     = @(@('E7E8', 'Lo que demora el arranque'), @('E713', 'Programas y tareas que arrancan solos'), @('E7B8', 'Apps de fondo'), @('E72E', 'Publicidad y privacidad'), @('E734', 'IA de Windows'), @('E774', 'Edge'))
-    Desinstalar   = @(@('E7B8', 'Todos tus programas'), @('E74D', 'Su propio desinstalador'), @('E8B7', 'Los restos que deja'), @('E81C', 'Copia de respaldo'))
+    Desinstalar   = @(@('E7B8', 'Programas y apps de la Store'), @('E7FC', 'Juegos de Steam'), @('E8B7', 'Programas sin desinstalador'), @('E74D', 'Restos con puntaje de confianza'), @('E81C', 'Copia de respaldo'))
     Reparar       = @(@('E90F', 'Archivos de Windows (DISM y SFC)'), @('EDA2', 'Disco'), @('E895', 'Windows Update'), @('E701', 'Red'), @('E7B8', 'Microsoft Store'))
     Drivers       = @(@('E7BA', 'Dispositivos con problemas'), @('E895', 'Drivers de Windows Update'), @('E81C', 'Copia de respaldo'))
     Ficha         = @(@('E770', 'Procesador y placa'), @('E770', 'Cada memoria RAM'), @('EDA2', 'Discos'), @('E7F4', 'Video y pantalla'), @('E701', 'Red y sonido'), @('E83F', 'Batería'))
@@ -2097,9 +2097,10 @@ function Update-Detalle {
     $it = $lstMod.SelectedItem
     if (-not $it) {
         $spDetVacio.Visibility = 'Visible'; $spDet.Visibility = 'Collapsed'
-        $nAp = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' }).Count
-        $nMa = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and $_.Marcado }).Count
-        $nLe = @($script:ModItems).Count - $nAp
+        $vis = @($script:ModItems | Where-Object { $script:VerOcultos -or -not $_.Oculto })
+        $nAp = @($vis | Where-Object { $_.VerCheck -eq 'Visible' }).Count
+        $nMa = @($vis | Where-Object { $_.VerCheck -eq 'Visible' -and $_.Marcado }).Count
+        $nLe = $vis.Count - $nAp
         $partes = @(); if ($nAp) { $partes += "$nMa de $nAp marcados para aplicar" }; if ($nLe) { $partes += "$nLe para leer" }
         $txtDetVacioSub.Text = "Tocá un elemento de la lista para ver qué es y qué pasa si lo aplicás.`n`nEn esta lista: $($partes -join ' y ')."
         return
