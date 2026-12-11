@@ -433,6 +433,11 @@ foreach ($obj in $objetivos) {
     $script:EspDatos.Total += $e.Total; $script:EspDatos.Libre += $libre; $script:EspDatos.Sobra += $sumaS
     $script:EspDatos.Tuyo += [math]::Max([double]$sumaT, [double]$sumaTu); $script:EspDatos.Juegos += $sumaJ; $script:EspDatos.Windows += $sumaW
     $script:EspDatos.Disco = if ($varios) { 'Lo revisado' } elseif ($raiz -match '^[A-Za-z]:$') { "Disco $raiz" } else { $obj }
+    # Una fila por disco (o carpeta) para la barra de cada uno y el filtro por disco
+    $inv = [Globalization.CultureInfo]::InvariantCulture
+    $vals = 'total={0};libre={1};sobra={2};tuyo={3};juegos={4};windows={5}' -f ([double]$e.Total).ToString('0', $inv), $libre.ToString('0', $inv), $sumaS.ToString('0', $inv), ([math]::Max([double]$sumaT, [double]$sumaTu)).ToString('0', $inv), ([double]$sumaJ).ToString('0', $inv), ([double]$sumaW).ToString('0', $inv)
+    $nomD = if ($raiz -match '^[A-Za-z]:$') { $vol = "$((Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$raiz'").VolumeName)"; if ($raiz -eq $env:SystemDrive) { "$raiz Windows" } elseif ($vol) { "$raiz $vol" } else { "$raiz" } } else { $obj }
+    Add-Item -Id ("info:espd|{0}|{1}|{2}" -f $pre, $nomD, $vals) -Grupo '_esp' -Titulo $nomD -Detalle '' -Marcado $false
     foreach ($x in @($sobra | Sort-Object B -Descending)) { Add-Info -Grupo "${pre}$G_SOBRA" -Titulo $x.T -Detalle $x.D -Bytes $x.B -Url $x.U -Id $(if ($x.X) { "del:$($x.X)" } else { '' }) }
     $orden = @('Descargas e instaladores', 'Videos y grabaciones', 'Fotos y capturas', 'Música y audio', 'Documentos', 'Copias, máquinas virtuales y cachés', 'Datos de programas que ya no tenés', 'Otros')
     foreach ($sg in $orden) {
@@ -464,9 +469,9 @@ foreach ($obj in $objetivos) {
     }
     Add-Carpetas $e $obj "${pre}Más detalle · Carpetas principales" 10 (100MB) $base
     if ($perfil.StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase)) {
-        Add-Carpetas $e $perfil 'Más detalle · Tu carpeta de usuario' 10 (50MB) $base
+        Add-Carpetas $e $perfil "${pre}Más detalle · Tu carpeta de usuario" 10 (50MB) $base
         foreach ($c in @(@($docs, 'Más detalle · Adentro de Documentos'), @($vids, 'Más detalle · Adentro de Videos'), @($desc, 'Más detalle · Adentro de Descargas'), @($fotos, 'Más detalle · Adentro de Imágenes'), @((Join-Path $perfil 'AppData\Local'), 'Más detalle · Datos de programas (AppData\Local)'), @((Join-Path $perfil 'AppData\Roaming'), 'Más detalle · Configuración de programas (AppData\Roaming)'))) {
-            if ($c[0] -and (Test-Path -LiteralPath $c[0])) { Add-Carpetas $e $c[0] $c[1] 8 (30MB) $base }
+            if ($c[0] -and (Test-Path -LiteralPath $c[0])) { Add-Carpetas $e $c[0] "$pre$($c[1])" 8 (30MB) $base }
         }
     }
     foreach ($a in @($e.Grandes | Select-Object -First 20)) {

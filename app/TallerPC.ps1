@@ -1332,13 +1332,8 @@ $Xaml = @'
                 <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <StackPanel x:Name="bxEspacio" Margin="14,10,14,6" Visibility="Collapsed">
-                  <Grid>
-                    <TextBlock x:Name="txtEspDisco" FontWeight="SemiBold" FontSize="13.5"/>
-                    <TextBlock x:Name="txtEspLibre" FontSize="12" Foreground="{{MUTE}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                  </Grid>
-                  <Border x:Name="bdEspBarra" Height="12" Margin="0,7,0,0" Background="#E8EBF0" CornerRadius="6">
-                    <Grid x:Name="gdEspBarra"/>
-                  </Border>
+                  <WrapPanel x:Name="wpEspDiscos" Margin="0,0,0,8" Visibility="Collapsed"/>
+                  <StackPanel x:Name="spEspBarras"/>
                   <WrapPanel Margin="0,6,0,0">
                     <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#0C8A6A" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Se puede borrar" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Ellipse Width="8" Height="8" Fill="#D98A1C" VerticalAlignment="Center" Margin="0,0,5,0"/><TextBlock Text="Tuyo" FontSize="11.5" Foreground="{{MUTE}}"/></StackPanel>
@@ -2265,41 +2260,104 @@ function Show-Modulo { param([string]$Clave)
 }
 
 # ---------- Qué ocupa el disco: barra, tarjetas y pestañas ----------
-function Get-EspValor { param([string]$Clave)
-    $i = $script:ModItems | Where-Object { "$($_.Id)" -like "info:esp:$Clave|*" } | Select-Object -First 1
-    if (-not $i) { return 0.0 }
-    $v = 0.0; [void][double]::TryParse("$($i.Id)".Split('|', 2)[1], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$v); $v
+# Una fila de datos por disco revisado (la manda el módulo como info:espd|prefijo|nombre|total=..;libre=..;...)
+function Get-EspDiscos {
+    $lista = New-Object System.Collections.Generic.List[object]
+    foreach ($i in @($script:ModItems | Where-Object { "$($_.Id)" -like 'info:espd|*' })) {
+        $p = "$($i.Id)".Split('|')
+        if ($p.Count -lt 4) { continue }
+        $o = [ordered]@{ Pre = $p[1]; Nombre = $p[2]; total = 0.0; libre = 0.0; sobra = 0.0; tuyo = 0.0; juegos = 0.0; windows = 0.0 }
+        foreach ($kv in $p[3].Split(';')) {
+            $k, $v = $kv.Split('=', 2); $n = 0.0
+            if ($k -and [double]::TryParse("$v", [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$n)) { $o[$k] = [double]$n }
+        }
+        $lista.Add([pscustomobject]$o)
+    }
+    $lista.ToArray()
 }
-function Show-EspacioPanel {
-    $script:ModEspacio = ($script:ModActual -eq 'Espacio' -and @($script:ModItems | Where-Object { "$($_.Id)" -like 'info:esp:*' }).Count -gt 0)
-    $bxEspacio.Visibility = if ($script:ModEspacio) { 'Visible' } else { 'Collapsed' }
-    if (-not $script:ModEspacio) { return }
-    [double]$tot = Get-EspValor 'total'; [double]$lib = Get-EspValor 'libre'; [double]$sob = Get-EspValor 'sobra'; [double]$tu = Get-EspValor 'tuyo'; [double]$jue = Get-EspValor 'juegos'; [double]$winB = Get-EspValor 'windows'
-    $winN = [math]::Max([double]0, [double]$winB - [double]$sob)                      # los restos suelen estar dentro de "programas": no se cuentan dos veces
-    $otros = [math]::Max([double]0, [double]$tot - [double]$sob - [double]$tu - [double]$jue - [double]$winN)
-    $disco = "$((($script:ModItems | Where-Object { "$($_.Id)" -like 'info:esp:disco|*' } | Select-Object -First 1).Id) -replace '^info:esp:disco\|', '')"
-    $txtEspDisco.Text = $disco
-    $txtEspLibre.Text = if ($lib -gt 0) { "$(Format-Bytes $lib) libres de $(Format-Bytes ($tot + $lib))" } else { "$(Format-Bytes $tot) revisados" }
-    $gdEspBarra.Children.Clear(); $gdEspBarra.ColumnDefinitions.Clear()
+function New-EspBarra { param($D)
+    [double]$sob = $D.sobra; [double]$tu = $D.tuyo; [double]$jue = $D.juegos; [double]$tot = $D.total; [double]$lib = $D.libre
+    [double]$winN = [math]::Max([double]0, [double]$D.windows - $sob)       # los restos suelen estar dentro de "programas": no se cuentan dos veces
+    [double]$otros = [math]::Max([double]0, $tot - $sob - $tu - $jue - $winN)
+    $lleno = ($lib -gt 0 -and ($lib / ($tot + $lib)) -lt 0.10)
+    $fila = New-Object System.Windows.Controls.StackPanel
+    $fila.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+    $cab = New-Object System.Windows.Controls.Grid
+    $t1 = New-Object System.Windows.Controls.TextBlock
+    $t1.Text = if ($lleno) { "$($D.Nombre) · casi lleno" } else { "$($D.Nombre)" }
+    $t1.FontWeight = [System.Windows.FontWeights]::SemiBold; $t1.FontSize = 13.5
+    $t1.Foreground = Pincel $(if ($lleno) { $Pal.BAD } else { $Pal.INK })
+    $t2 = New-Object System.Windows.Controls.TextBlock
+    $t2.Text = if ($lib -gt 0) { "$(Format-Bytes $lib) libres de $(Format-Bytes ($tot + $lib))" } else { "$(Format-Bytes $tot) revisados" }
+    $t2.FontSize = 12; $t2.Foreground = Pincel $Pal.MUTE; $t2.HorizontalAlignment = 'Right'; $t2.VerticalAlignment = 'Center'
+    [void]$cab.Children.Add($t1); [void]$cab.Children.Add($t2)
+    $bd = New-Object System.Windows.Controls.Border
+    $bd.Height = 12; $bd.Margin = New-Object System.Windows.Thickness(0, 6, 0, 0); $bd.Background = Pincel '#E8EBF0'; $bd.CornerRadius = New-Object System.Windows.CornerRadius(6)
+    $g = New-Object System.Windows.Controls.Grid
     $col = 0
     foreach ($seg in @(@($sob, '#0C8A6A'), @($tu, '#D98A1C'), @($jue, '#8A96AD'), @($winN, '#4A5568'), @($otros, '#C3CAD5'), @($lib, 'Transparent'))) {
-        if ($seg[0] -le 0) { continue }
+        if ([double]$seg[0] -le 0) { continue }
         $cd = New-Object System.Windows.Controls.ColumnDefinition
         $cd.Width = New-Object System.Windows.GridLength([double]$seg[0], [System.Windows.GridUnitType]::Star)
-        $gdEspBarra.ColumnDefinitions.Add($cd)
+        $g.ColumnDefinitions.Add($cd)
         $b = New-Object System.Windows.Controls.Border
-        $b.Background = Pincel $seg[1]
+        $b.Background = Pincel $(if ($lleno -and $seg[1] -eq 'Transparent') { $Pal.BADT } else { $seg[1] })
         [System.Windows.Controls.Grid]::SetColumn($b, $col); $col++
-        [void]$gdEspBarra.Children.Add($b)
+        [void]$g.Children.Add($b)
     }
-    $txtEspSobra.Text = Format-Bytes $sob; $txtEspTuyo.Text = Format-Bytes $tu; $txtEspJuegos.Text = Format-Bytes $jue; $txtEspWindows.Text = Format-Bytes $winB
+    $bd.Child = $g
+    $bd.Add_SizeChanged({ param($sender, $e)
+        try { $sender.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $sender.ActualWidth, $sender.ActualHeight)), 6, 6) } catch {}
+    })
+    [void]$fila.Children.Add($cab); [void]$fila.Children.Add($bd)
+    $fila
+}
+function Show-EspacioPanel {
+    $script:EspDiscosDatos = @(Get-EspDiscos)
+    $script:ModEspacio = ($script:ModActual -eq 'Espacio' -and $script:EspDiscosDatos.Count -gt 0)
+    $bxEspacio.Visibility = if ($script:ModEspacio) { 'Visible' } else { 'Collapsed' }
+    if (-not $script:ModEspacio) { return }
+    # Botones para elegir disco (solo si se revisó más de uno)
+    $wpEspDiscos.Children.Clear()
+    $varios = $script:EspDiscosDatos.Count -gt 1
+    $wpEspDiscos.Visibility = if ($varios) { 'Visible' } else { 'Collapsed' }
+    if ($varios) {
+        $ops = New-Object System.Collections.Generic.List[object]
+        $ops.Add(@('todos', 'Todos'))
+        foreach ($d in $script:EspDiscosDatos) { $ops.Add(@($d.Pre, ("$($d.Nombre)" -split ' ')[0])) }
+        foreach ($op in $ops) {
+            $b = New-Object System.Windows.Controls.Button
+            $b.Style = $Win.FindResource('BtnSm'); $b.Content = $op[1]; $b.Tag = $op[0]; $b.Margin = New-Object System.Windows.Thickness(0, 0, 6, 0)
+            $b.Add_Click({ Set-EspDisco "$($this.Tag)" })
+            [void]$wpEspDiscos.Children.Add($b)
+        }
+    }
+    Set-EspDisco 'todos'
+}
+function Set-EspDisco { param([string]$Disco)
+    $script:EspDisco = $Disco
+    foreach ($b in $wpEspDiscos.Children) {
+        $sel = ("$($b.Tag)" -eq $Disco)
+        $b.FontWeight = if ($sel) { [System.Windows.FontWeights]::Bold } else { [System.Windows.FontWeights]::Normal }
+        $b.BorderBrush = Pincel $(if ($sel) { $Pal.ACC } else { $Pal.LINE })
+        $b.Foreground = Pincel $(if ($sel) { $Pal.ACC } else { $Pal.INK })
+    }
+    $ver = @($script:EspDiscosDatos | Where-Object { $Disco -eq 'todos' -or $_.Pre -eq $Disco })
+    # Una barra por disco
+    $spEspBarras.Children.Clear()
+    foreach ($d in $ver) { [void]$spEspBarras.Children.Add((New-EspBarra $d)) }
+    # Tarjetas: totales de lo que se está viendo
+    [double]$sob = 0; [double]$tu = 0; [double]$jue = 0; [double]$wn = 0
+    foreach ($d in $ver) { $sob += [double]$d.sobra; $tu += [double]$d.tuyo; $jue += [double]$d.juegos; $wn += [double]$d.windows }
+    $txtEspSobra.Text = Format-Bytes $sob; $txtEspTuyo.Text = Format-Bytes $tu; $txtEspJuegos.Text = Format-Bytes $jue; $txtEspWindows.Text = Format-Bytes $wn
     $primera = 'detalle'
     foreach ($t in 'sobra', 'tuyo', 'juegos') { if (@($script:ModItems | Where-Object { Test-EspTab $_ $t }).Count) { $primera = $t; break } }
-    Set-EspTab $primera
+    Set-EspTab $(if ($script:EspTab -and @($script:ModItems | Where-Object { Test-EspTab $_ $script:EspTab }).Count) { $script:EspTab } else { $primera })
 }
 function Test-EspTab { param($o, [string]$Tab)
     $g = "$($o.Grupo)"
     if ($g -eq '_esp') { return $false }
+    if ($script:EspDisco -and $script:EspDisco -ne 'todos' -and -not $g.StartsWith($script:EspDisco)) { return $false }
     switch ($Tab) {
         'sobra'   { return $g.Contains('Se puede borrar') }
         'tuyo'    { return $g.Contains('Revisalo vos') }
@@ -2326,9 +2384,6 @@ function Set-EspTab { param([string]$Tab)
     if (-not @($script:ModItems | Where-Object { Test-EspTab $_ $Tab }).Count) { $txtEspTab.Text = 'No hay nada en esta parte.' }
 }
 foreach ($b in $btnEspSobra, $btnEspTuyo, $btnEspJuegos, $btnEspWindows) { $b.Add_Click({ Set-EspTab "$($this.Tag)" }) }
-$bdEspBarra.Add_SizeChanged({ param($sender, $e)
-    try { $sender.Clip = New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect(0, 0, $sender.ActualWidth, $sender.ActualHeight)), 6, 6) } catch {}
-})
 
 # Recalcula el resumen, el texto del botón y el pie cada vez que cambia una casilla
 function Update-Seleccion {
@@ -2552,6 +2607,7 @@ function Complete-Modulo {
         # Asistente: los síntomas se eligen con tarjetas grandes
         $script:ModTiles = ($script:ModActual -eq 'Asistente' -and "$($s.Fase)" -eq 'Elegir' -and @($script:ModItems | Where-Object { $_.Id -like 'sintoma:*' }).Count)
         $lstTiles.ItemsSource = if ($script:ModTiles) { @($script:ModItems | Where-Object { $_.Id -like 'sintoma:*' }) } else { $null }
+        $script:EspTab = ''; $script:EspDisco = 'todos'
         Show-EspacioPanel
         # Buscador y orden para listas de programas
         $conFiltro = ($script:ModActual -eq 'Desinstalar' -and "$($s.Fase)" -eq 'Elegir')
