@@ -131,7 +131,7 @@ if ($PedirPermisos -and -not (Test-Admin) -and -not $SinElevar -and -not $Prueba
     $evento = $null
     try { $evento = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::ManualReset, $NombreEventoListo) } catch {}
     try {
-        $hijo = Start-Process powershell.exe -Verb RunAs -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`" -Lanzado"
+        $hijo = Start-PSOculto $PSCommandPath '-Lanzado' -Admin -Esperar
         if ($script:Splash -and $evento) {
             # La pantalla de carga queda hasta que la ventana con permisos aparece (o 45 s como mucho)
             Set-Splash 'Abriendo con permisos de administrador...' 30
@@ -148,7 +148,7 @@ if ($PedirPermisos -and -not (Test-Admin) -and -not $SinElevar -and -not $Prueba
     } catch { $SinElevar = $true }   # dijo que no: seguimos con permisos limitados (la pantalla de carga sigue)
 }
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
-    Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`" -SinElevar"
+    $null = Start-PSOculto $PSCommandPath '-SinElevar'
     exit
 }
 
@@ -1838,7 +1838,9 @@ try {
     if ($remota -match '^\d+(\.\d+)+$' -and $remota -ne $McKayVersion) {
         $r = [System.Windows.MessageBox]::Show("McKay System no pudo abrirse, pero ya hay una versión nueva ($remota) que puede arreglarlo.`n`n¿Instalarla ahora? Tarda unos segundos y se abre sola.", 'McKay System', 'YesNo', 'Warning')
         if ($r -eq 'Yes') {
-            Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/$McKayRepo/main/run.ps1 | iex`""
+            $exe = Join-Path $AppDir 'McKay System.exe'
+            if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList '--instalar' }
+            else { Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/$McKayRepo/main/run.ps1 | iex`"" }
         }
     } else {
         [System.Windows.MessageBox]::Show("No se pudo crear la ventana: $fallo", 'McKay System', 'OK', 'Error') | Out-Null
@@ -2613,7 +2615,11 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
                 New-Item -ItemType Directory -Path $dir -Force | Out-Null
                 [IO.File]::WriteAllText((Join-Path $dir 'pedido.json'), (ConvertTo-Json @{ Ruta = $Ruta; Modo = $Modo; Ids = @($Ids); Desmarcados = @($Desm) } -Depth 3), $utf8)
                 $Sync.DirElevado = $dir
-                try { $p = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$Ayudante`" -Dir `"$dir`"" }
+                $exeApp = Join-Path (Split-Path -Parent (Split-Path -Parent $Ayudante)) 'McKay System.exe'
+                try {
+                    $p = if (Test-Path -LiteralPath $exeApp) { Start-Process -FilePath $exeApp -Verb RunAs -PassThru -ErrorAction Stop -ArgumentList "--ps `"$Ayudante`" --esperar -Dir `"$dir`"" }
+                         else { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$Ayudante`" -Dir `"$dir`"" }
+                }
                 catch { $Sync.Error = 'PERMISO_NEGADO'; return }
                 $Sync.Log.Enqueue('   Trabajando con permisos de administrador.')
                 $log = Join-Path $dir 'log.txt'; $pos = 0L; $resto = ''
@@ -3036,13 +3042,16 @@ $btnBuscarAct.Add_Click({
 })
 function Restart-ConPermisos {
     try {
-        Start-Process powershell.exe -Verb RunAs -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`""
+        $null = Start-PSOculto $PSCommandPath '' -Admin
         $Win.Close()
     } catch {}   # dijo que no: sigue abierta como está
 }
 $btnReabrirAdmin.Add_Click({ Restart-ConPermisos })
 
 function Start-Actualizacion {
+    # Con "McKay System.exe" se actualiza en su ventanita, sin consola
+    $exe = Join-Path $AppDir 'McKay System.exe'
+    if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -ArgumentList '--instalar'; $Win.Close(); return }
     $cmd = "irm https://raw.githubusercontent.com/$McKayRepo/main/run.ps1 | iex"
     Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`""
     $Win.Close()
@@ -3204,7 +3213,7 @@ function Set-TemaElegido { param([string]$Tema)
     $txtAjGuardado.Text = 'Guardado. Los colores nuevos se ven al volver a abrir McKay System.'
     Show-Dialogo -Titulo "¿Reabrir con los colores $(@{ Claro = 'claros'; Oscuro = 'oscuros'; Dedalo = 'Dédalo' }[$Tema])?" -Texto 'McKay System se cierra y se vuelve a abrir en unos segundos.' -Si 'Reabrir ahora' -No 'Más tarde' -Icono 'E790' -AlAceptar {
         $script:CerrarYa = $true
-        Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$(Join-Path $AppDir 'McKaySystem.ps1')`""
+        $null = Start-PSOculto (Join-Path $AppDir 'McKaySystem.ps1')
         $Win.Close()
     }
 }

@@ -30,11 +30,13 @@ Rename-Item $app 'app.cambio' -ErrorAction Stop
 Rename-Item (Join-Path $Base 'app.anterior') 'app' -ErrorAction Stop
 Rename-Item (Join-Path $Base 'app.cambio') 'app.anterior'
 $principal = if (Test-Path (Join-Path $app 'McKaySystem.ps1')) { 'McKaySystem.ps1' } else { 'TallerPC.ps1' }   # las versiones hasta la 3.0 usaban TallerPC.ps1
-Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app\$principal`""
+$exe = Join-Path $app 'McKay System.exe'
+if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe }
+else { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app\$principal`"" }
 '@
         [IO.File]::WriteAllText($scr, $txt, (New-Object System.Text.UTF8Encoding($true)))
         Write-McKayLog 'App' "Volver a la versión $($script:VerAnterior)"
-        Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scr`" -Proceso $PID -Base `"$McKayDatos`""
+        $null = Start-PSOculto $scr "-Proceso $PID -Base `"$McKayDatos`""
         $script:CerrarYa = $true
         $Win.Close()
     }

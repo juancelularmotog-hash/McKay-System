@@ -72,6 +72,9 @@
 
     $app  = Join-Path $destino 'McKaySystem.ps1'
     $args0 = "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app`""
+    # Desde la 3.4 la app trae "McKay System.exe": abre todo sin consola (ni Windows Terminal)
+    $exe  = Join-Path $destino 'McKay System.exe'
+    $hayExe = Test-Path -LiteralPath $exe
 
     # Id de app de Windows (el mismo que usa la ventana): asi la barra de tareas la muestra
     # como McKay System y no como PowerShell, y anclarla ancla McKay System
@@ -141,8 +144,8 @@ namespace McKayInstalador {
             if (Test-Path $viejo) { Remove-Item $viejo -Force -ErrorAction SilentlyContinue }
             $lnk = Join-Path $l.Carpeta 'McKay System.lnk'
             $sc  = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-            $sc.TargetPath       = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-            $sc.Arguments        = $args0
+            if ($hayExe) { $sc.TargetPath = $exe; $sc.Arguments = '' }
+            else { $sc.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"; $sc.Arguments = $args0 }
             $sc.WorkingDirectory = $destino
             $sc.IconLocation     = $icono
             $sc.WindowStyle      = 7
@@ -168,7 +171,7 @@ namespace McKayInstalador {
             Publisher       = 'Juan (McKay System)'
             DisplayIcon     = (Join-Path $destino 'McKaySystem.ico')
             InstallLocation = $base
-            UninstallString = "`"$ps`" -NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$des`""
+            UninstallString = $(if ($hayExe) { "`"$exe`" --ps `"$des`"" } else { "`"$ps`" -NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$des`"" })
             URLInfoAbout    = 'https://juancelularmotog-hash.github.io/McKay-System/'
             HelpLink        = "https://github.com/$repo"
             Comments        = 'Diagnostico y mantenimiento de Windows'
@@ -181,5 +184,6 @@ namespace McKayInstalador {
     } catch {}
 
     Write-Host '  Abriendo McKay System...' -ForegroundColor Green
-    Start-Process powershell.exe -ArgumentList $args0
+    if ($hayExe) { Start-Process -FilePath $exe -WorkingDirectory $destino }
+    else { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args0 }
 }

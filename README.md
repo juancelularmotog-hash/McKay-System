@@ -21,7 +21,7 @@ No hace falta abrirlo como administrador: la app pide permisos recién cuando ap
 
 Descarga la última versión publicada (verificada con su huella SHA256) en `%LOCALAPPDATA%\McKaySystem\app`, crea el acceso "McKay System" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
 
-Sin comando: descargá [McKay-System.zip de la última versión](https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.zip), descomprimilo y abrí `app\Iniciar McKay System.bat`.
+Sin comando: descargá [McKay-System.exe](https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.exe) y abrilo: se instala solo. Para usarla portátil, el [ZIP](https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.zip) trae `app\McKay System.exe`.
 
 ## Qué hace
 
@@ -73,7 +73,8 @@ app/
   ui\                       partes de la ventana (Inicio, Qué ocupa el disco, versión, prueba automática)
   core\Elevado.ps1          ayudante que corre una sección con permisos de administrador
   novedades.json            lo que cambió en cada versión (pantalla "Qué hay de nuevo")
-  Iniciar McKay System.bat      abrir la app desde el ZIP
+  McKay System.exe              abre la app sin consola; suelto, la instala (se arma desde lanzador\McKaySystem.cs)
+  Iniciar McKay System.bat      abrir la app desde el código del repositorio (en la versión publicada lo reemplaza el .exe)
   Diagnostico en consola.bat
   core/Common.ps1           rutas, historial, registro
   modules/Diagnostico.ps1   motor del diagnóstico (también corre solo en consola)

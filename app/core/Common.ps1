@@ -4,7 +4,7 @@
     Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0.
 #>
 
-$McKayVersion = '3.3.1'
+$McKayVersion = '3.4.0'
 $McKayCopyright = '© 2026 Juan · Licencia Orión 1.0'
 $McKayRepo    = 'juancelularmotog-hash/McKay-System'
 $McKayWeb     = 'https://juancelularmotog-hash.github.io/McKay-System/'
@@ -78,6 +78,19 @@ function Test-Admin {
 }
 
 # Registro de todo lo que hace McKay System (un archivo por mes)
+# Corre un script de la app sin consola. Con "McKay System.exe" (desde la 3.4) PowerShell arranca
+# sin ventana propia: así no se abre Windows Terminal. Sin el .exe, como antes.
+function Start-PSOculto { param([string]$Script, [string]$Argumentos = '', [switch]$Admin, [switch]$Esperar)
+    $exe = Join-Path $McKayAppDir 'McKay System.exe'
+    $extra = @{}; if ($Admin) { $extra.Verb = 'RunAs' }
+    if (Test-Path -LiteralPath $exe) {
+        $a = "--ps `"$Script`"" + $(if ($Esperar) { ' --esperar' } else { '' }) + $(if ($Argumentos) { " $Argumentos" } else { '' })
+        Start-Process -FilePath $exe -ArgumentList $a -PassThru -ErrorAction Stop @extra
+    } else {
+        Start-Process powershell.exe -WindowStyle Hidden -PassThru -ErrorAction Stop @extra -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$Script`" $Argumentos"
+    }
+}
+
 function Write-McKayLog { param([string]$Modulo, [string]$Texto)
     try {
         $f = Join-Path $McKayDatos ('logs\{0:yyyy-MM}.log' -f (Get-Date))

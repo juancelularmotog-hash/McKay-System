@@ -331,16 +331,19 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betwee
 <section class="band" id="descargar" style="background:var(--bg2)">
   <div class="in">
     <div class="center rv"><div class="kick">Descargar</div><h2>Empezá en un minuto</h2>
-      <p class="lead">Elegí la forma que te quede más cómoda. Las dos instalan lo mismo.</p></div>
+      <p class="lead">Bajás un archivo, lo abrís y listo. Gratis y sin registrarte.</p></div>
     <div class="opts">
-      <div class="opt"><h3>Con un comando</h3><p>Lo más rápido, y siempre baja la última versión.</p>
-        <ol><li>Clic derecho en Inicio y abrí Terminal o PowerShell (no hace falta como administrador).</li><li>Pegá el comando y apretá Enter.</li><li>Se crea el acceso en el menú Inicio y en el Escritorio, y la app se abre sola.</li></ol>
+      <div class="opt" style="border-color:var(--acc)"><h3>Descargar McKay System</h3><p>Un solo archivo. Lo abrís y se instala solo, sin consolas ni pasos raros.</p>
+        <ol><li>Descargá «McKay-System.exe».</li><li>Abrilo. Si Windows muestra «Windows protegió tu PC», tocá «Más información» y «Ejecutar de todas formas».</li><li>Se instala, crea el acceso en el menú Inicio y en el Escritorio, y se abre.</li></ol>
+        <a class="btn pri" href="https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.exe"><svg class="i"><use href="#i-save"/></svg>Descargar McKay System <span class="vNum" style="font-weight:500;opacity:.85"></span></a>
+        <div class="hash">No pide permisos de administrador para instalarse. Las actualizaciones después se hacen desde la app.</div></div>
+      <div class="opt"><h3>Otras formas</h3><p>Para quien prefiere un comando, o usarla desde un pendrive.</p>
+        <ol><li><b>Con un comando:</b> abrí PowerShell, pegá esto y apretá Enter.</li></ol>
         <pre id="one2">irm https://raw.githubusercontent.com/juancelularmotog-hash/McKay-System/main/run.ps1 | iex</pre>
-        <button class="btn pri" type="button" id="cp2"><svg class="i"><use href="#i-copy"/></svg>Copiar comando</button></div>
-      <div class="opt"><h3>Descargando el ZIP</h3><p>Para usarlo sin pegar comandos, o desde un pendrive.</p>
-        <ol><li>Descargá el ZIP y descomprimilo.</li><li>Entrá a la carpeta app.</li><li>Doble clic en «Iniciar McKay System.bat».</li></ol>
-        <a class="btn pri" href="https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.zip"><svg class="i"><use href="#i-save"/></svg>Descargar ZIP <span class="vNum" style="font-weight:500;opacity:.85"></span></a>
-        <div class="hash">Para comprobar que llegó entero, compará el resultado con el archivo McKay-System.zip.sha256 de la misma versión en GitHub:<code>Get-FileHash .\McKay-System.zip -Algorithm SHA256</code></div></div>
+        <button class="btn" type="button" id="cp2"><svg class="i"><use href="#i-copy"/></svg>Copiar comando</button>
+        <ol start="2" style="margin-top:20px"><li><b>Versión portátil (ZIP):</b> descomprimila y abrí «McKay System.exe» dentro de la carpeta app.</li></ol>
+        <a class="btn" href="https://github.com/juancelularmotog-hash/McKay-System/releases/latest/download/McKay-System.zip"><svg class="i"><use href="#i-save"/></svg>Descargar ZIP</a>
+        <div class="hash">Para comprobar una descarga, compará el resultado con su archivo .sha256 de la misma versión en GitHub:<code>Get-FileHash .\McKay-System.exe -Algorithm SHA256</code></div></div>
     </div>
   </div>
 </section>
@@ -408,7 +411,7 @@ const qs=[
  ["¿Es seguro usarlo en mi compu?","Las secciones que revisan no cambian nada. Las que cambian algo usan las herramientas oficiales de Windows (winget, DISM, SFC), muestran antes la lista exacta y guardan un respaldo. Además, el código está a la vista en GitHub."],
  ["¿Es gratis de verdad?","Sí. No hay versión paga, ni publicidad, ni programas extra. Tampoco te pide crear una cuenta."],
  ["¿Necesita permisos de administrador?","Para abrirla, no. Windows te los pide recién cuando aplicás algo que los necesita, como reparar Windows o cambiar un ajuste de seguridad."],
- ["¿Windows muestra un aviso al abrir el .bat del ZIP?","Puede pasar con archivos bajados de internet. Si aparece, tocá «Más información» y «Ejecutar de todas formas», o usá el comando de PowerShell, que no muestra ese aviso."],
+ ["¿Por qué Windows dice «Windows protegió tu PC»?","Windows muestra ese aviso con programas nuevos que todavía no conoce, aunque no tengan nada malo. Tocá «Más información» y «Ejecutar de todas formas». Si preferís no verlo, usá el comando de PowerShell, que instala lo mismo."],
  ["¿Necesito internet?","Para revisar la PC, no. Para actualizar programas, buscar drivers, medir la velocidad o bajar una versión nueva de la app, sí."],
  ["¿Funciona en mi PC?","En Windows 10 y 11, en notebooks y PCs de escritorio de cualquier marca."],
  ["¿Se lo puedo pasar a un amigo?","Sí, mandale el link de esta página. Se usa gratis; lo que no se puede, sin autorización, es modificarlo ni repartir versiones cambiadas (Licencia Orión 1.0)."]

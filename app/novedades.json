@@ -1,5 +1,15 @@
 ﻿[
   {
+    "Version": "3.4.0",
+    "Fecha": "2026-12-11",
+    "Cambios": [
+      "Nuevo «McKay System.exe»: la app se abre sin ninguna consola de PowerShell ni Windows Terminal, y lo mismo al aplicar cambios con permisos o al desinstalar.",
+      "Para instalarla alcanza con bajar un solo archivo desde la página y abrirlo.",
+      "Las actualizaciones se hacen en una ventanita con su barra de progreso, sin consola.",
+      "Los accesos directos abren el .exe; el «Iniciar McKay System.bat» ya no hace falta."
+    ]
+  },
+  {
     "Version": "3.3.1",
     "Fecha": "2026-12-11",
     "Cambios": [

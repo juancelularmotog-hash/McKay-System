@@ -36,7 +36,15 @@ jobs:
         run: |
           $v = (Get-Content app\version.txt -Raw).Trim()
           New-Item -ItemType Directory dist -Force | Out-Null
+          # "McKay System.exe": abre la app sin consola y, suelto, la instala (lanzador\McKaySystem.cs)
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:winexe /win32icon:app\McKaySystem.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/out:app\McKay System.exe" lanzador\McKaySystem.cs
+          if ($LASTEXITCODE) { throw 'No se pudo compilar McKay System.exe' }
+          Remove-Item 'app\Iniciar McKay System.bat' -ErrorAction SilentlyContinue   # lo reemplaza el .exe
+          Copy-Item 'app\McKay System.exe' dist\McKay-System.exe
           Compress-Archive -Path app -DestinationPath dist\McKay-System.zip
+          $he = (Get-FileHash dist\McKay-System.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content dist\McKay-System.exe.sha256 "$he  McKay-System.exe" -Encoding ascii
           $h = (Get-FileHash dist\McKay-System.zip -Algorithm SHA256).Hash.ToLower()
           Set-Content dist\McKay-System.zip.sha256 "$h  McKay-System.zip" -Encoding ascii
           $nov = Get-Content app\novedades.json -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.Version -eq $v } | Select-Object -First 1
@@ -48,6 +56,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          archivos=(dist/McKay-System.zip dist/McKay-System.zip.sha256)
+          archivos=(dist/McKay-System.exe dist/McKay-System.exe.sha256 dist/McKay-System.zip dist/McKay-System.zip.sha256)
           for f in dist/colores-*.png; do [ -e "$f" ] && archivos+=("$f"); done
           gh release create "${{ steps.ver.outputs.tag }}" "${archivos[@]}" --target "${{ github.sha }}" --title "McKay System ${{ steps.ver.outputs.tag }}" --notes-file dist/notas.md

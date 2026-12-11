@@ -29,6 +29,11 @@ foreach ($cs in @(Get-ChildItem (Join-Path $app 'core') -Filter *.cs)) {
     try { Add-Type -Path $cs.FullName -ErrorAction Stop; Write-Host "   OK $($cs.Name)" }
     catch { Write-Host "::error file=app/core/$($cs.Name)::$($_.Exception.Message)"; $fallas++ }
 }
+# El lanzador "McKay System.exe" (se compila igual que al publicar)
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$raiz = Split-Path -Parent $app
+$salida = & $csc /nologo /target:winexe /win32icon:"$app\McKaySystem.ico" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/out:$env:TEMP\McKay-prueba.exe" "$raiz\lanzador\McKaySystem.cs" 2>&1
+if ($LASTEXITCODE) { Write-Host "::error file=lanzador/McKaySystem.cs::No compila: $($salida -join ' ')"; $fallas++ } else { Write-Host '   OK McKay System.exe' }
 
 Write-Host '== 3. Interfaz (con cada tema de colores)'
 foreach ($tema in 'Dedalo', 'Oscuro', 'Claro') {
