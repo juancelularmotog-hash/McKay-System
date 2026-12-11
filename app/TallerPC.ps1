@@ -1379,6 +1379,12 @@ function Get-TituloPuntaje { param([int]$v)
     if ($v -ge 80) { 'Tu PC está bien' } elseif ($v -ge 60) { 'Tu PC está aceptable' } elseif ($v -ge 40) { 'Tu PC necesita atención' } else { 'Tu PC tiene problemas' }
 }
 
+# Íconos de los síntomas de "¿Qué le pasa a mi PC?" (glifo de Segoe Fluent Icons y color)
+$IconosSintoma = @{
+    lenta = @('EC4A', 'Azul'); internet = @('E701', 'Azul'); sonido = @('E767', 'Violeta'); calor = @('E706', 'Ambar')
+    cuelga = @('E783', 'Rojo'); pantallazo = @('E7BA', 'Rojo'); arranque = @('E7E8', 'Verde'); espacio = @('EDA2', 'Violeta'); bateria = @('E83F', 'Verde')
+}
+
 # Ícono y colores de un grupo de la lista según de qué se trata
 function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     $g = $Grupo.ToLower()
@@ -1870,6 +1876,11 @@ function Complete-Modulo {
             $it.Marcado = [bool]$i.Marcado -and -not $esLink -and -not $esInfo
             $est = Get-EstiloGrupo $it.Grupo $script:ModActual
             $it.Icono = $est[0]; $it.Tinta = $est[1][0]; $it.Fondo = $est[1][1]
+            # Cada síntoma de "¿Qué le pasa a mi PC?" con su propio ícono
+            if ($it.Id -like 'sintoma:*' -and $IconosSintoma.ContainsKey($it.Id.Substring(8))) {
+                $is = $IconosSintoma[$it.Id.Substring(8)]
+                $it.Icono = Glifo $is[0]; $it.Tinta = $Tonos[$is[1]][0]; $it.Fondo = $Tonos[$is[1]][1]
+            }
             $lista.Add($it)
         }
         $script:ModItems = $lista.ToArray()
