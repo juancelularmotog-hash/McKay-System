@@ -58,6 +58,11 @@ function Test-PingDetalle { param([string]$Destino, [int]$Veces = 20)
 function Test-Velocidad {
     Add-Type -AssemblyName System.Net.Http
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    # Espera sin tirar errores: si una conexión falla, solo no se cuenta.
+    function Wait-Tareas($tareas) {
+        $limite = [DateTime]::Now.AddSeconds(30)
+        while (@($tareas | Where-Object { -not $_.IsCompleted }).Count -and [DateTime]::Now -lt $limite) { Start-Sleep -Milliseconds 100 }
+    }
     $cli = New-Object System.Net.Http.HttpClient
     $cli.Timeout = [TimeSpan]::FromSeconds(30)
     $res = [pscustomobject]@{ Bajada = 0.0; Subida = 0.0 }
@@ -66,8 +71,9 @@ function Test-Velocidad {
         $sw = [Diagnostics.Stopwatch]::StartNew(); $bytes = 0.0
         while ($sw.Elapsed.TotalSeconds -lt 8) {
             $tareas = [System.Threading.Tasks.Task[]]@(foreach ($i in 1..4) { $cli.GetByteArrayAsync($url) })
-            try { [void][System.Threading.Tasks.Task]::WaitAll($tareas, 30000) } catch {}
+            Wait-Tareas $tareas
             foreach ($t in $tareas) { if ($t.Status -eq 'RanToCompletion') { $bytes += $t.Result.Length } }
+            if (-not $bytes) { break }
         }
         $res.Bajada = [math]::Round($bytes * 8 / $sw.Elapsed.TotalSeconds / 1e6, 1)
     } catch {}
@@ -76,8 +82,9 @@ function Test-Velocidad {
         $sw = [Diagnostics.Stopwatch]::StartNew(); $bytes = 0.0
         while ($sw.Elapsed.TotalSeconds -lt 8) {
             $tareas = [System.Threading.Tasks.Task[]]@(foreach ($i in 1..4) { $cli.PostAsync('https://speed.cloudflare.com/__up', (New-Object System.Net.Http.ByteArrayContent(, $dato))) })
-            try { [void][System.Threading.Tasks.Task]::WaitAll($tareas, 30000) } catch {}
+            Wait-Tareas $tareas
             foreach ($t in $tareas) { if ($t.Status -eq 'RanToCompletion' -and $t.Result.IsSuccessStatusCode) { $bytes += $dato.Length } }
+            if (-not $bytes) { break }
         }
         $res.Subida = [math]::Round($bytes * 8 / $sw.Elapsed.TotalSeconds / 1e6, 1)
     } catch {}
