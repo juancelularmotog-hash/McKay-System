@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Rendimiento
+    MCKAY SYSTEM - Módulo Rendimiento
     ------------------------------
     Analizar: prueba de velocidad (procesador, memoria y disco) comparada con
               valores típicos y con tus mediciones anteriores, y revisa lo que
@@ -146,7 +146,7 @@ if ($Modo -eq 'Analizar') {
         $nom = $null
         if ($pn -match 'KF\d(\d{2})C\d{2}') { $nom = [int]$matches[1] * 100 } elseif ($pn -match '(?<!\d)([2-8]\d{3})C\d{2}') { $nom = [int]$matches[1] }
         if ($nom -and $m.ConfiguredClockSpeed -and $nom -ge $m.ConfiguredClockSpeed * 1.1) {
-            Add-Item -Id 'link:xmp' -Grupo 'Qué conviene mejorar' -Titulo "RAM a $($m.ConfiguredClockSpeed) MHz cuando da $nom MHz" -Detalle 'Se activa en el BIOS con el perfil XMP (Intel) o DOCP/EXPO (AMD). Taller PC no toca el BIOS: el botón abre una guía.' -Url 'https://www.google.com/search?q=como+activar+XMP+DOCP+BIOS' -Marcado $false
+            Add-Item -Id 'link:xmp' -Grupo 'Qué conviene mejorar' -Titulo "RAM a $($m.ConfiguredClockSpeed) MHz cuando da $nom MHz" -Detalle 'Se activa en el BIOS con el perfil XMP (Intel) o DOCP/EXPO (AMD). McKay System no toca el BIOS: el botón abre una guía.' -Url 'https://www.google.com/search?q=como+activar+XMP+DOCP+BIOS' -Marcado $false
             break
         }
     }

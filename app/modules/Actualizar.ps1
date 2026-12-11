@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Actualizar
+    MCKAY SYSTEM - Módulo Actualizar
     -----------------------------
     Analizar: programas con fallas de seguridad conocidas o sin soporte,
               componentes que algún programa pidió y no están (Visual C++, .NET,
@@ -179,7 +179,7 @@ if ($Modo -eq 'Analizar') {
             if (-not $marcar) { $det += '  (lo desmarcaste la vez anterior)' }
             Add-Item -Id "winget:$($a.Id)" -Grupo 'Programas' -Titulo $a.Nombre -Detalle $det -Marcado $marcar
         }
-        Log ("   {0} programa(s) con versión nueva." -f $lista.Count)
+        Log ("   {0} con versión nueva." -f (Plural $lista.Count 'programa' 'programas'))
     } else {
         Log '   winget no está instalado. Se puede instalar desde la Microsoft Store ("Instalador de aplicación").' 'Yellow'
         Add-Item -Id 'link:winget' -Grupo 'Programas' -Titulo 'Instalar winget (Instalador de aplicación)' -Detalle 'Hace falta para actualizar programas. Se instala gratis desde la Microsoft Store.' -Url 'ms-windows-store://pdp/?productid=9NBLGGH4NNS1' -Marcado $false
@@ -197,11 +197,11 @@ if ($Modo -eq 'Analizar') {
         $ult = @{}
         foreach ($r in (Get-Versiones)) { try { if ([datetime]$r.Fecha -ge $hace) { $ult[$r.Id] = $r } } catch {} }
         foreach ($r in $ult.Values) {
-            Add-Item -Id "volver:$($r.Id)|$($r.Antes)" -Grupo 'Volver a la versión anterior' -Titulo ("{0}: volver de la {1} a la {2}" -f $r.Nombre, $r.Despues, $r.Antes) -Detalle ("Se actualizó el {0:dd/MM/yyyy}. Marcalo solo si la versión nueva te trae problemas; después Taller PC no lo vuelve a actualizar hasta que lo marques de nuevo." -f [datetime]$r.Fecha) -Marcado $false
+            Add-Item -Id "volver:$($r.Id)|$($r.Antes)" -Grupo 'Volver a la versión anterior' -Titulo ("{0}: volver de la {1} a la {2}" -f $r.Nombre, $r.Despues, $r.Antes) -Detalle ("Se actualizó el {0:dd/MM/yyyy}. Marcalo solo si la versión nueva te trae problemas; después McKay System no lo vuelve a actualizar hasta que lo marques de nuevo." -f [datetime]$r.Fecha) -Marcado $false
         }
     }
     Publish-Items
-    Write-TallerLog 'Actualizar' ("Análisis: {0} ítem(s)" -f $Items.Count)
+    Write-TallerLog 'Actualizar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -216,7 +216,7 @@ Save-Config $config
 
 if (@($Ids | Where-Object { $_ -ne 'defender' -and $_ -notlike 'info:*' }).Count) {
     Paso 'Creando punto de restauración' $total
-    [void](New-PuntoRestauracion 'Taller PC - antes de actualizar')
+    [void](New-PuntoRestauracion 'McKay System - antes de actualizar')
 }
 
 $wargs = '--exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity'
@@ -294,6 +294,6 @@ if ('defender' -in $Ids) {
     catch { $mal++; Log "   No se pudieron actualizar: $($_.Exception.Message)" 'Red'; Add-Aviso $_.Exception.Message }
 }
 
-$txt = "Se actualizaron $ok elemento(s)."
+$txt = $(if ($ok -eq 1) { 'Se actualizó 1 elemento.' } else { "Se actualizaron $ok elementos." })
 if ($mal) { $txt += " $mal no se pudieron actualizar: el detalle está en el registro de abajo." }
 Set-Resumen -Titulo $(if ($mal) { 'Actualización terminada con avisos' } else { 'Todo actualizado' }) -Texto $txt -Reinicio $reinicio

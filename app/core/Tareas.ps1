@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - motor común de los módulos de mantenimiento
+    MCKAY SYSTEM - motor común de los módulos de mantenimiento
     -------------------------------------------------------
     Cada módulo (Actualizar, Limpiar, Reparar, Drivers) funciona en dos pasos:
       1. Analizar: arma una lista de ítems (con casilla) y no cambia nada.
@@ -42,9 +42,9 @@ function Add-Item { param([string]$Id, [string]$Grupo, [string]$Titulo, [string]
 }
 
 function Format-Tamano { param([double]$Bytes)
-    if ($Bytes -ge 1GB) { '{0:N1} GB' -f ($Bytes / 1GB) }
-    elseif ($Bytes -ge 1MB) { '{0:N0} MB' -f ($Bytes / 1MB) }
-    elseif ($Bytes -gt 0) { '{0:N0} KB' -f [math]::Max(1, $Bytes / 1KB) }
+    if ($Bytes -ge 1GB) { [string]::Format($TallerEs, '{0:N1} GB', $Bytes / 1GB) }
+    elseif ($Bytes -ge 1MB) { [string]::Format($TallerEs, '{0:N0} MB', $Bytes / 1MB) }
+    elseif ($Bytes -gt 0) { [string]::Format($TallerEs, '{0:N0} KB', [math]::Max(1, $Bytes / 1KB)) }
     else { '0 MB' }
 }
 
@@ -61,7 +61,7 @@ function Get-TamanoCarpeta { param([string[]]$Rutas, [int]$DiasMin = 0, [string]
     return $total
 }
 
-# CANDADO: carpetas personales que Taller PC nunca borra, pase lo que pase
+# CANDADO: carpetas personales que McKay System nunca borra, pase lo que pase
 $RutasProtegidas = @(
     [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'), [Environment]::GetFolderPath('MyPictures'),
     [Environment]::GetFolderPath('MyVideos'), [Environment]::GetFolderPath('MyMusic'), (Join-Path $env:USERPROFILE 'Downloads'),
@@ -130,7 +130,7 @@ function Invoke-Externo { param([string]$Exe, [string]$Argumentos, [switch]$Sile
 }
 
 # --- Punto de restauración ------------------------------------------------
-function New-PuntoRestauracion { param([string]$Descripcion = 'Taller PC')
+function New-PuntoRestauracion { param([string]$Descripcion = 'McKay System')
     Log '   Creando punto de restauración...'
     try { Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction Stop } catch {}
     $antes = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue).Count
@@ -182,14 +182,14 @@ function Get-WingetActualizaciones { param([string]$Winget)
 # --- Windows Update (API oficial de Windows) -------------------------------
 function Get-WUPendientes { param([ValidateSet('Software', 'Driver')][string]$Tipo = 'Software')
     $ses = New-Object -ComObject Microsoft.Update.Session
-    $ses.ClientApplicationID = 'Taller PC'
+    $ses.ClientApplicationID = 'McKay System'
     $res = $ses.CreateUpdateSearcher().Search("IsInstalled=0 and IsHidden=0 and Type='$Tipo'")
     @(foreach ($u in $res.Updates) { $u })
 }
 
 function Install-WUActualizaciones { param([string[]]$UpdateIds)
     $ses = New-Object -ComObject Microsoft.Update.Session
-    $ses.ClientApplicationID = 'Taller PC'
+    $ses.ClientApplicationID = 'McKay System'
     $busq = $ses.CreateUpdateSearcher()
     $todas = $busq.Search("IsInstalled=0 and IsHidden=0").Updates
     $col = New-Object -ComObject Microsoft.Update.UpdateColl
@@ -200,7 +200,7 @@ function Install-WUActualizaciones { param([string[]]$UpdateIds)
         }
     }
     if ($col.Count -eq 0) { Log '   No se encontraron las actualizaciones elegidas (quizás ya se instalaron).'; return [pscustomobject]@{ Ok = 0; Error = 0; Reinicio = $false } }
-    Log ("   Descargando {0} actualización(es)..." -f $col.Count)
+    Log ("   Descargando {0}..." -f (Plural $col.Count 'actualización' 'actualizaciones'))
     $dl = $ses.CreateUpdateDownloader(); $dl.Updates = $col; [void]$dl.Download()
     Log '   Instalando...'
     $inst = $ses.CreateUpdateInstaller(); $inst.Updates = $col

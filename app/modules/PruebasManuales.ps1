@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Pruebas manuales
+    MCKAY SYSTEM - Pruebas manuales
     ----------------------------
     Pruebas que necesitan que mires o escuches: parlantes, micrófono, cámara,
     pantalla, teclado, touchpad, cargador y puertos USB.
@@ -8,7 +8,7 @@
 #>
 $ErrorActionPreference = 'SilentlyContinue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
-try { $Host.UI.RawUI.WindowTitle = 'Taller PC - Pruebas manuales' } catch {}
+try { $Host.UI.RawUI.WindowTitle = 'McKay System - Pruebas manuales' } catch {}
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'core\Common.ps1')
@@ -33,7 +33,7 @@ $bat = @(Get-CimInstance Win32_Battery)
 
 Clear-Host
 Write-Host '=================================================================' -ForegroundColor Cyan
-Write-Host '   TALLER PC - Pruebas manuales' -ForegroundColor Cyan
+Write-Host '   MCKAY SYSTEM - Pruebas manuales' -ForegroundColor Cyan
 Write-Host '=================================================================' -ForegroundColor Cyan
 Write-Host ' Vamos a probar cosas que necesitan que mires o escuches.'
 Write-Host ' Al terminar, el resultado queda guardado para el próximo Diagnóstico.'
@@ -177,5 +177,5 @@ if (Pregunta '¿Tenés un pendrive o mouse USB a mano para probar los puertos?')
 Save-PruebasManuales -Resultados $Resultados -Notas $Notas
 Write-TallerLog 'Pruebas manuales' ("{0} pruebas registradas" -f $Resultados.Count)
 Write-Host ''
-Write-Host '   Listo. Volvé a Taller PC y corré el Diagnóstico: va a incluir estas pruebas.' -ForegroundColor Green
+Write-Host '   Listo. Volvé a McKay System y corré el Diagnóstico: va a incluir estas pruebas.' -ForegroundColor Green
 Read-Host '   Presioná Enter para cerrar' | Out-Null

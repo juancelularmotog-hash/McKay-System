@@ -1,11 +1,32 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - funciones compartidas por la app y los módulos
+    MCKAY SYSTEM - funciones compartidas por la app y los módulos
 #>
 
-$TallerVersion = '1.14.7'
+$TallerVersion = '2.0.0'
 $TallerRepo    = 'juancelularmotog-hash/taller-pc'
 $TallerWeb     = 'https://juancelularmotog-hash.github.io/taller-pc/'
+# Números como se escriben acá: 1.234 y 370,1 (para mostrar; para guardar datos se usa la invariante)
+$TallerEs = [Globalization.CultureInfo]::InvariantCulture
+try { $TallerEs = [Globalization.CultureInfo]::GetCultureInfo('es-AR') } catch {}
+# "1 driver" / "3 drivers": plural de verdad en lugar de "driver(s)"
+function Plural { param([double]$N, [string]$Uno, [string]$Varios)
+    $t = ([double]$N).ToString('N0', $TallerEs)
+    if ([math]::Abs($N) -eq 1) { "$t $Uno" } else { "$t $Varios" }
+}
+# "2026-12-10 22:26" (como se guarda) a "10/12 a las 22:26" (como se lee)
+function Format-Fecha { param([string]$Texto)
+    $f = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact($Texto, [string[]]@('yyyy-MM-dd HH:mm', 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd'), [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$f)) { return $Texto }
+    $hora = if ($Texto.Length -gt 10) { " a las $($f.ToString('HH:mm'))" } else { '' }
+    $dias = ((Get-Date).Date - $f.Date).Days
+    if ($dias -eq 0) { return "hoy$hora" }
+    if ($dias -eq 1) { return "ayer$hora" }
+    if ($f.Year -eq (Get-Date).Year) { return "el $($f.ToString('dd/MM'))$hora" }
+    return "el $($f.ToString('dd/MM/yyyy'))$hora"
+}
+# Logo para los informes HTML (el mismo dibujo que logo.png y TallerPC.ico)
+$McKayLogoSvg  = '<svg class="logo" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><defs><linearGradient id="mkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#245BE8"/><stop offset="1" stop-color="#0B1F5C"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mkg)"/><path d="M17.3 46.7V19.8L32 37.1L46.7 19.8V46.7" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53.4" cy="10.6" r="3.5" fill="#4FE0FF"/></svg>'
 # Modo portátil (pendrive): si la carpeta app tiene portable.txt, los datos van al pendrive, una carpeta por PC
 $TallerAppDir   = Split-Path -Parent $PSScriptRoot
 $TallerPortatil = Test-Path (Join-Path $TallerAppDir 'portable.txt')
@@ -20,7 +41,7 @@ function Test-Admin {
     ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-# Registro de todo lo que hace Taller PC (un archivo por mes)
+# Registro de todo lo que hace McKay System (un archivo por mes)
 function Write-TallerLog { param([string]$Modulo, [string]$Texto)
     try {
         $f = Join-Path $TallerDatos ('logs\{0:yyyy-MM}.log' -f (Get-Date))

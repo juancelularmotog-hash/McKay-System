@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Restos de programas desinstalados (solo lee)
+    MCKAY SYSTEM - Restos de programas desinstalados (solo lee)
     --------------------------------------------------------
     Busca carpetas grandes que quedaron de programas que ya no están instalados:
     en Archivos de programa, ProgramData, AppData (Local, Roaming, LocalLow), las

@@ -1,11 +1,13 @@
-﻿// TALLER PC - Buscador de restos de un programa (solo lee: no borra ni cambia nada)
-// Adaptado de Bulk Crap Uninstaller (BCU) de Marcin Szeniak, licencia Apache 2.0:
+﻿// MCKAY SYSTEM - Buscador de restos de un programa (solo lee: no borra ni cambia nada)
+// Adaptado de Bulk Crap Uninstaller (BCU), Copyright (c) Marcin Szeniak, licencia Apache 2.0:
 // https://github.com/Klocman/Bulk-Crap-Uninstaller
 //   - UninstallTools/Junk/Confidence (puntaje de confianza)
 //   - UninstallTools/Junk/Finders/Drive/CommonDriveJunkScanner.cs (carpetas)
 //   - UninstallTools/Junk/Finders/Registry/SoftwareRegKeyScanner.cs (registro)
 //   - KlocTools/Tools/Sift4.cs (comparación de nombres)
-// Escrito en C# 5 para que compile con el Add-Type de Windows PowerShell 5.1.
+// Cambios respecto del original: traducido y reducido a C# 5 (sin LINQ) para que compile con el
+// Add-Type de Windows PowerShell 5.1, motivos en castellano y reglas de exclusión propias.
+// Detalle de licencias de terceros: app/licencias/AVISOS-DE-TERCEROS.md.
 using System;
 using System.Collections.Generic;
 using System.IO;

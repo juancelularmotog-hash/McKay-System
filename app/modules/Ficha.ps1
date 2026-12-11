@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Ficha técnica del equipo
+    MCKAY SYSTEM - Ficha técnica del equipo
     ------------------------------------
     Arma una página para imprimir o mandar, ideal para vender o comprar una PC
     usada: modelo, procesador, placa madre, cada memoria RAM (marca, modelo,
@@ -31,7 +31,7 @@ if ($Modo -eq 'Analizar') {
     Add-Item -Id 'equipo' -Grupo 'Qué incluir' -Titulo 'Equipo, procesador, placa madre, RAM, video, pantalla, red y sonido' -Detalle 'Siempre va. Incluye marca y modelo de cada memoria RAM, la placa madre, la placa de video con su memoria y el panel de la pantalla.' -Marcado $true
     Add-Item -Id 'discos' -Grupo 'Qué incluir' -Titulo 'Discos: marca, modelo, tipo, salud, desgaste, temperatura y horas de uso' -Detalle 'Lo primero que mira alguien que compra una PC usada.' -Marcado $true
     if ($bat.Count) { Add-Item -Id 'bateria' -Grupo 'Qué incluir' -Titulo 'Batería: capacidad real, ciclos y evolución' -Detalle 'Con un gráfico de cómo fue perdiendo capacidad (según el registro de Windows).' -Marcado $true }
-    Add-Item -Id 'puntaje' -Grupo 'Qué incluir' -Titulo 'Último puntaje de salud de Taller PC' -Detalle $(if (@(Get-Historial -Max 1).Count) { 'Del último diagnóstico.' } else { 'Todavía no hay diagnósticos: corré uno antes para incluirlo.' }) -Marcado ([bool]@(Get-Historial -Max 1).Count)
+    Add-Item -Id 'puntaje' -Grupo 'Qué incluir' -Titulo 'Último puntaje de salud de McKay System' -Detalle $(if (@(Get-Historial -Max 1).Count) { 'Del último diagnóstico.' } else { 'Todavía no hay diagnósticos: corré uno antes para incluirlo.' }) -Marcado ([bool]@(Get-Historial -Max 1).Count)
     Add-Item -Id 'licencia' -Grupo 'Qué incluir' -Titulo 'Estado de la licencia de Windows' -Detalle 'Si Windows está activado y qué tipo de licencia es (no muestra la clave).' -Marcado $true
     Add-Item -Id 'serie' -Grupo 'Datos privados' -Titulo 'Incluir el número de serie' -Detalle 'Sirve para que el comprador verifique la garantía. No lo marques si vas a publicar la ficha.' -Marcado $false
     Publish-Items
@@ -119,7 +119,7 @@ $ranuras = if ($arr.MemoryDevices) { [int]$arr.MemoryDevices } else { $mods.Coun
 Fila 'Total' ("{0} GB {1} · {2} de {3} ranuras ocupadas" -f $totalRam, $tipos[[int]$mods[0].SMBIOSMemoryType], $mods.Count, $ranuras)
 $maxKB = [double]("0$($arr.MaxCapacityEx)"); if (-not $maxKB) { $maxKB = [double]("0$($arr.MaxCapacity)") }
 if ($maxKB -ge 4MB) { Fila 'Máximo que acepta la placa' ("{0:N0} GB (según el fabricante)" -f ($maxKB / 1MB)) }
-if ($ranuras -gt $mods.Count) { Fila 'Para ampliar' ("Quedan {0} ranura(s) libre(s)" -f ($ranuras - $mods.Count)) }
+if ($ranuras -gt $mods.Count) { Fila 'Para ampliar' $(if (($ranuras - $mods.Count) -eq 1) { 'Queda 1 ranura libre' } else { "Quedan $($ranuras - $mods.Count) ranuras libres" }) }
 elseif ($mods.Count) { Fila 'Para ampliar' 'No quedan ranuras libres: para tener más, hay que cambiar una memoria por otra más grande' }
 if ($mods.Count) {
     [void]$tablasExtra.Append('<h3>Cada memoria</h3><table class="t"><tr><th>Ranura</th><th>Capacidad</th><th>Tipo y velocidad</th><th>Marca</th><th>Modelo</th></tr>')
@@ -234,7 +234,7 @@ if ('bateria' -in $Ids) {
 $puntajeHtml = ''
 if ('puntaje' -in $Ids) {
     $u = @(Get-Historial -Max 1) | Select-Object -First 1
-    if ($u) { $puntajeHtml = "<h2>Salud general</h2><p class=`"score`"><b>$($u.Total)/100</b> ($(HE $u.Estado)) según el diagnóstico de Taller PC del $(HE $u.Fecha). $(HE $u.Veredicto)</p>" }
+    if ($u) { $puntajeHtml = "<h2>Salud general</h2><p class=`"score`"><b>$($u.Total)/100</b> ($(HE $u.Estado)) según el diagnóstico de McKay System hecho $(HE (Format-Fecha "$($u.Fecha)")). $(HE $u.Veredicto)</p>" }
 }
 
 $css = @'
@@ -254,11 +254,13 @@ small{color:#5c5c5c}
 .chart{width:100%;height:auto;margin-top:10px}.chart text{font-size:12px;fill:#5c5c5c}.chart .g{stroke:#e5e5e5}
 .score b{font-size:22px;color:#005fb8}
 .pie{margin-top:30px;color:#5c5c5c;font-size:13px}
+.marca{display:flex;align-items:center;gap:9px;margin-bottom:10px;font-weight:600;color:#3a4250}
+.marca .logo{flex:none;border-radius:7px}
 button{font:600 14px "Segoe UI",sans-serif;background:#005fb8;color:#fff;border:0;border-radius:4px;padding:9px 16px;cursor:pointer}
 @media print{button{display:none}.w{padding:0}}
 '@
 $html = "<!DOCTYPE html><html lang=`"es`"><head><meta charset=`"utf-8`"><meta name=`"viewport`" content=`"width=device-width, initial-scale=1`"><title>Ficha técnica - $(HE $modelo)</title><style>$css</style></head><body><div class=`"w`">" +
-    "<h1>Ficha técnica</h1><p class=`"sub`">$(HE $modelo) · generada el $(Get-Date -Format 'dd/MM/yyyy') con Taller PC <button onclick=`"window.print()`">Imprimir o guardar como PDF</button></p>" +
+    "<div class=`"marca`">$McKayLogoSvg McKay System</div><h1>Ficha técnica</h1><p class=`"sub`">$(HE $modelo) · generada el $(Get-Date -Format 'dd/MM/yyyy') con McKay System <button onclick=`"window.print()`">Imprimir o guardar como PDF</button></p>" +
     (($Secciones.Keys | ForEach-Object { "<h2>$(HE $_)</h2><table class=`"f`">$($Secciones[$_].ToArray() -join '')</table>" + $(if ($_ -eq 'Memoria RAM') { $ramHtml } else { '' }) }) -join '') + "$discosHtml$bateriaHtml$puntajeHtml" +
     "<p class=`"pie`">Datos leídos directamente del equipo. La salud de discos y batería es la que informan sus propios chips.</p></div></body></html>"
 

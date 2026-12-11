@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Optimizar
+    MCKAY SYSTEM - Módulo Optimizar
     ----------------------------
     Analizar: programas y tareas programadas que arrancan solos, actualizadores
               que quedan corriendo de fondo, apps que siguen activas cerradas,
@@ -68,6 +68,26 @@ $TareasAppraiser = @(
     '\Microsoft\Windows\Application Experience\|Microsoft Compatibility Appraiser'
     '\Microsoft\Windows\Application Experience\|Microsoft Compatibility Appraiser Exp'
 )
+# Ruta del ejecutable dentro de un comando ("C:\...\app.exe" --algo  ->  C:\...\app.exe)
+function Get-ExeDeComando { param([string]$Comando)
+    $c = [Environment]::ExpandEnvironmentVariables("$Comando").Trim()
+    if ($c -match '^"([^"]+)"') { return $matches[1] }
+    if ($c -match '^(.+?\.exe)\b') { return $matches[1] }
+    return ($c -split '\s+')[0]
+}
+# Nombre que se entiende ("Seguridad de Windows" en vez de "SecurityHealth"), sacado del propio ejecutable
+function Get-NombreAmigable { param([string]$Exe, [string]$Respaldo)
+    try {
+        if ($Exe -and (Test-Path -LiteralPath $Exe -PathType Leaf)) {
+            $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($Exe)
+            foreach ($n in "$($vi.FileDescription)".Trim(), "$($vi.ProductName)".Trim()) {
+                if ($n -and $n.Length -ge 3 -and $n -notmatch '(?i)^(setup|launcher|application|app|helper|update|updater|host|stub)$' -and $n -notmatch '\.(exe|dll)$') { return $n }
+            }
+        }
+    } catch {}
+    return $Respaldo
+}
+
 function Get-TareasActivas { param([string[]]$Lista)
     @(foreach ($x in $Lista) {
         $ruta, $nombre = $x -split '\|', 2
@@ -221,7 +241,7 @@ if ($Modo -eq 'Analizar') {
     Paso 'Revisando cambios anteriores' 8
     $prev = @(Get-Cambios)
     if ($prev.Count) {
-        Add-Item -Id 'deshacer' -Grupo 'Deshacer' -Titulo "Volver atrás los $($prev.Count) cambio(s) que hizo Taller PC" -Detalle ("Hechos el {0}. Si marcás esto, se restaura todo como estaba antes." -f ($prev | Select-Object -Last 1).Fecha) -Marcado $false
+        Add-Item -Id 'deshacer' -Grupo 'Deshacer' -Titulo $(if ($prev.Count -eq 1) { 'Volver atrás el cambio que hizo McKay System' } else { "Volver atrás los $($prev.Count) cambios que hizo McKay System" }) -Detalle ("Hechos {0}. Si marcás esto, se restaura todo como estaba antes." -f (Format-Fecha "$(($prev | Select-Object -Last 1).Fecha)")) -Marcado $false
     }
 
     $antes = Get-MedicionGuardada
@@ -264,10 +284,14 @@ if ($Modo -eq 'Analizar') {
         }
         if ($ms -ge 3000 -and -not $esSeg) { $marcar = $true }
         if ($esSeg) { $marcar = $false }
-        $cmdCorto = if ($p.Comando.Length -gt 90) { $p.Comando.Substring(0, 90) + '...' } else { $p.Comando }
-        $impacto = if ($ms -ge 500) { ' · Suma {0:N1} s al arranque (medido por Windows).' -f ($ms / 1000) } else { '' }
-        $nota = if ($esSeg) { ' · Conviene dejarlo (driver o seguridad).' } elseif ($marcar) { ' · Se puede abrir a mano cuando lo uses.' } else { '' }
-        $filas.Add([pscustomobject]@{ Ms = $ms; Id = "inicio:$($p.Apr)|$($p.Nombre)"; Titulo = $(if ($ms -ge 500) { '{0} · +{1:N1} s' -f $p.Nombre, ($ms / 1000) } else { $p.Nombre }); Detalle = ("{0}{1} · {2}{3}" -f $p.Ambito, $impacto, $cmdCorto, $nota); Marcado = $marcar })
+        $rutaExe = Get-ExeDeComando $p.Comando
+        $amigable = Get-NombreAmigable $rutaExe $p.Nombre
+        $nota = if ($esSeg) { 'Conviene dejarlo: es de un driver o de la seguridad de Windows.' } elseif ($marcar) { 'Se puede sacar: lo abrís a mano cuando lo uses.' } else { 'Si lo usás seguido, dejalo.' }
+        $impacto = if ($ms -ge 500) { ' Suma {0:N1} s al arranque (medido por Windows).' -f ($ms / 1000) } else { '' }
+        $tec = @($p.Ambito)
+        if ($amigable -ne $p.Nombre) { $tec += "nombre en Windows: $($p.Nombre)" }
+        $tec += $(if ($rutaExe -and $rutaExe.Length -le 110) { $rutaExe } elseif ($rutaExe) { '...' + $rutaExe.Substring($rutaExe.Length - 107) } else { $p.Comando })
+        $filas.Add([pscustomobject]@{ Ms = $ms; Id = "inicio:$($p.Apr)|$($p.Nombre)"; Titulo = $(if ($ms -ge 500) { '{0} · +{1:N1} s' -f $amigable, ($ms / 1000) } else { $amigable }); Detalle = ("{0}{1} · {2}" -f $nota, $impacto, ($tec -join ' · ')); Marcado = $marcar })
     }
     foreach ($f in @($filas | Sort-Object Ms -Descending)) { Add-Item -Id $f.Id -Grupo 'Programas que arrancan con Windows' -Titulo $f.Titulo -Detalle $f.Detalle -Marcado $f.Marcado }
 
@@ -277,7 +301,7 @@ if ($Modo -eq 'Analizar') {
         $el = $o.Value
         $pista = if ($el.Tipo -eq 'Servicio' -and $el.Nombre -match $Actualizadores) { ' Es un actualizador: se puede pasar a manual más abajo.' }
                  elseif ($el.Tipo -eq 'Driver') { ' Es un driver: si molesta, buscá uno más nuevo en Drivers.' } else { '' }
-        Add-Item -Id "info:lento:$($o.Key)" -Grupo 'Lo que demora el arranque' -Titulo ('{0} · +{1:N1} s' -f $el.Nombre, ($el.Promedio / 1000)) -Detalle ("{0}. Windows lo marcó {1} vez/veces en los últimos 60 días como algo que demoró el inicio.{2}" -f $el.Tipo, $el.Veces, $pista) -Marcado $false
+        Add-Item -Id "info:lento:$($o.Key)" -Grupo 'Lo que demora el arranque' -Titulo ('{0} · +{1:N1} s' -f $el.Nombre, ($el.Promedio / 1000)) -Detalle ("{0}. Windows lo marcó {1} en los últimos 2 meses como algo que demoró el inicio.{2}" -f $el.Tipo, (Plural $el.Veces 'vez' 'veces'), $pista) -Marcado $false
     }
     if ($imp.Arranques -and -not $imp.Elementos.Count) {
         Add-Item -Id 'info:sinlentos' -Grupo 'Lo que demora el arranque' -Titulo 'Nada demoró el arranque' -Detalle 'Windows no registró programas, servicios ni drivers que hayan hecho más lento el inicio en los últimos 60 días.' -Marcado $false
@@ -302,7 +326,9 @@ if ($Modo -eq 'Analizar') {
         $nombre = ($t.TaskName -replace '\{[0-9A-Fa-f-]{36}\}', '' -replace '[_-]+$', '').Trim()
         if (-not $nombre) { $nombre = $t.TaskName }
         $nota = if ($esUpd) { 'Es un actualizador: el programa se sigue actualizando cuando lo abrís.' } else { 'Si no sabés qué hace, dejala como está.' }
-        $filasT.Add([pscustomobject]@{ Upd = $esUpd; Nombre = $nombre; Id = "tarea:$($t.TaskPath)|$($t.TaskName)"; Det = ("Se ejecuta {0} · {1} · {2}" -f $cuando, (Split-Path $exe -Leaf), $nota) })
+        $amigable = Get-NombreAmigable $exe ''
+        $titulo = if ($amigable -and $amigable -ne $nombre) { "$amigable ($(if ($esUpd) { 'actualizador' } else { 'tarea' }))" } else { $nombre }
+        $filasT.Add([pscustomobject]@{ Upd = $esUpd; Nombre = $titulo; Id = "tarea:$($t.TaskPath)|$($t.TaskName)"; Det = ("{0} Se ejecuta {1} · tarea: {2} · {3}" -f $nota, $cuando, $t.TaskName, (Split-Path $exe -Leaf)) })
     }
     foreach ($f in @($filasT | Sort-Object @{ e = { $_.Upd }; Descending = $true }, Nombre)) {
         Add-Item -Id $f.Id -Grupo 'Tareas programadas que arrancan solas' -Titulo $f.Nombre -Detalle $f.Det -Marcado $f.Upd
@@ -384,7 +410,7 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id 'svcupd:WSAIFabricSvc' -Grupo 'Funciones de IA de Windows' -Titulo 'Que el servicio de IA de Windows no arranque solo' -Detalle 'Hace funcionar las funciones de IA de Windows y queda corriendo aunque no las uses. Pasa a "manual": arranca solo cuando algo lo necesita.' -Marcado $false
     }
     Publish-Items
-    Write-TallerLog 'Optimizar' ("Análisis: {0} ítem(s)" -f $Items.Count)
+    Write-TallerLog 'Optimizar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -414,7 +440,7 @@ if ('deshacer' -in $Ids) {
         } catch { Log "   No se pudo deshacer $($c.Nombre): $($_.Exception.Message)" 'Yellow'; Add-Aviso $_.Exception.Message "Deshacer $($c.Nombre)" }
     }
     Remove-Item $ArchivoCambios -Force -ErrorAction SilentlyContinue
-    $res.Add("Deshecho: $ok de $($prev.Count) cambio(s) volvieron como estaban.")
+    $res.Add($(if ($prev.Count -eq 1) { "Deshecho: el cambio $(if ($ok) { 'volvió' } else { 'no pudo volver' }) a como estaba." } else { "Deshecho: $ok de $($prev.Count) cambios volvieron como estaban." }))
     Write-TallerLog 'Optimizar' "Deshacer: $ok de $($prev.Count)"
 }
 

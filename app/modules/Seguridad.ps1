@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Seguridad
+    MCKAY SYSTEM - Módulo Seguridad
     ----------------------------
     No hace análisis de virus (para eso está Windows Defender). Revisa lo que
     Defender no muestra y lo que dejan los virus y los "técnicos" truchos:
@@ -197,7 +197,7 @@ if ($Modo -eq 'Analizar') {
             if ($carpeta -and -not $raiz -and $carpeta -match '(?i)\\(appdata|programdata)\\' -and (Test-Path -LiteralPath $carpeta)) {
                 $RastrosRutas.Add([pscustomobject]@{ Ruta = $carpeta.ToLower() + '\'; Amenaza = $nombre })
                 $n = @(Get-ChildItem -LiteralPath $carpeta -File -Recurse -Force -ErrorAction SilentlyContinue).Count
-                Add-Item -Id "info:rastrodir:$carpeta" -Grupo 'Rastros de esas amenazas' -Titulo "La carpeta de la amenaza sigue ahí ($n archivo(s))" -Detalle "$carpeta · Suele ser lo que deja un programa infectado o un virus. Revisala y borrala si no la reconocés." -Url $carpeta -Marcado $false
+                Add-Item -Id "info:rastrodir:$carpeta" -Grupo 'Rastros de esas amenazas' -Titulo "La carpeta de la amenaza sigue ahí ($(Plural $n 'archivo' 'archivos'))" -Detalle "$carpeta · Suele ser lo que deja un programa infectado o un virus. Revisala y borrala si no la reconocés." -Url $carpeta -Marcado $false
             }
         }
     }
@@ -374,7 +374,7 @@ if ($Modo -eq 'Analizar') {
         }
     } catch {}
     $sb = $null; try { $sb = Confirm-SecureBootUEFI -ErrorAction Stop } catch {}
-    if ($sb -eq $false) { Add-Item -Id 'info:secureboot' -Grupo 'Protecciones de Windows' -Titulo 'Arranque seguro (Secure Boot) apagado' -Detalle 'Protege contra virus que arrancan antes que Windows. Se activa en el BIOS; Taller PC no toca el BIOS.' -Marcado $false }
+    if ($sb -eq $false) { Add-Item -Id 'info:secureboot' -Grupo 'Protecciones de Windows' -Titulo 'Arranque seguro (Secure Boot) apagado' -Detalle 'Protege contra virus que arrancan antes que Windows. Se activa en el BIOS; McKay System no toca el BIOS.' -Marcado $false }
     try {
         $bl = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
         if ("$($bl.VolumeStatus)" -ne 'FullyDecrypted') { Add-Item -Id 'link:bitlocker' -Grupo 'Protecciones de Windows' -Titulo 'El disco está cifrado con BitLocker' -Detalle 'Asegurate de tener guardada la clave de recuperación: sin ella podés perder tus archivos si algo falla.' -Url 'https://aka.ms/myrecoverykey' -Marcado $false }
@@ -423,7 +423,7 @@ if ($Modo -eq 'Analizar') {
         }
     }
     $hosts = @(Get-Content "$env:windir\System32\drivers\etc\hosts" -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*[^#\s]' -and $_ -notmatch '^\s*(127\.0\.0\.1|::1)\s+localhost\s*$' })
-    if ($hosts.Count) { Add-Item -Id 'link:hosts' -Grupo 'Navegador y Office' -Titulo "El archivo hosts tiene $($hosts.Count) entrada(s) agregadas" -Detalle ((($hosts | Select-Object -First 3) -join ' · ') + '. Sirve para mandar una página a otra dirección: lo usan algunos virus y también programas para bloquear publicidad.') -Url "$env:windir\System32\drivers\etc\hosts" -Marcado $false }
+    if ($hosts.Count) { Add-Item -Id 'link:hosts' -Grupo 'Navegador y Office' -Titulo "El archivo hosts tiene $(Plural $hosts.Count 'entrada agregada' 'entradas agregadas')" -Detalle ((($hosts | Select-Object -First 3) -join ' · ') + '. Sirve para mandar una página a otra dirección: lo usan algunos virus y también programas para bloquear publicidad.') -Url "$env:windir\System32\drivers\etc\hosts" -Marcado $false }
     $ie = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue
     if ($ie.ProxyEnable -eq 1 -or $ie.AutoConfigURL) { Add-Item -Id 'proxy_off' -Grupo 'Navegador y Office' -Titulo 'Quitar el proxy configurado' -Detalle ("Proxy: {0} {1}. Si no lo pusiste vos ni tu trabajo, puede ser un virus que espía la navegación." -f $ie.ProxyServer, $ie.AutoConfigURL) -Marcado $false }
     foreach ($x in (Get-Extensiones)) {
@@ -433,7 +433,7 @@ if ($Modo -eq 'Analizar') {
     }
 
     Publish-Items
-    Write-TallerLog 'Seguridad' ("Análisis: {0} ítem(s)" -f $Items.Count)
+    Write-TallerLog 'Seguridad' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -494,7 +494,7 @@ foreach ($id in $lista) {
                 $reglas = @(Get-ReglasEntrada | Where-Object { $_.App -ieq $dato })
                 $k = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
                 foreach ($r in $reglas) { Save-Respaldo 'reglas_firewall' ("{0} = {1}" -f $r.Id, (Get-Item $k).GetValue($r.Id)); Remove-NetFirewallRule -Name $r.Id -ErrorAction Stop }
-                $res.Add("Firewall: $(Split-Path $dato -Leaf) ya no puede recibir conexiones ($($reglas.Count) regla(s)).")
+                $res.Add("Firewall: $(Split-Path $dato -Leaf) ya no puede recibir conexiones ($(Plural $reglas.Count 'regla' 'reglas')).")
             }
             'run_sosp' {
                 $clave, $nombre = $dato -split '\|', 2

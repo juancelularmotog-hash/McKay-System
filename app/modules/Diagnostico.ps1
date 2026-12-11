@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Diagnóstico (motor)
+    MCKAY SYSTEM - Módulo Diagnóstico (motor)
     ---------------------------------------
     * Solo LEE información: no instala, no borra y no cambia configuraciones.
     * Lo usa la app (TallerPC.ps1) en segundo plano, pero también se puede
@@ -75,7 +75,7 @@ function Sub { param([string]$Titulo) Out-R ''; Out-R "--- $Titulo ---" }
 
 # Niveles: FALLA, REVISAR, MEJORA (limpieza/optimización), INFO, OK
 # Categorías: Hardware, Windows, Seguridad, Rendimiento (para el puntaje)
-# Modulo: módulo de Taller PC que lo resuelve (Limpiar, Reparar, Drivers, Actualizar, Optimizar, Seguridad, Rendimiento)
+# Modulo: módulo de McKay System que lo resuelve (Limpiar, Reparar, Drivers, Actualizar, Optimizar, Seguridad, Rendimiento)
 function Hallazgo { param([string]$Componente, [string]$Nivel, [string]$Detalle, [string]$Accion = '', [string]$Modulo = '', [string]$Cat = '')
     if (-not $Cat) { $Cat = $script:CatActual }
     $Hallazgos.Add([pscustomobject]@{ Componente = $Componente; Nivel = $Nivel; Detalle = $Detalle; Accion = $Accion; Modulo = $Modulo; Categoria = $Cat })
@@ -170,7 +170,7 @@ function EstadoCargador {
 #  INICIO
 # =====================================================================
 Log '================================================================='
-Log '   TALLER PC - Diagnóstico (solo lectura)' 'Cyan'
+Log '   MCKAY SYSTEM - Diagnóstico (solo lectura)' 'Cyan'
 Log '================================================================='
 Log ' Este análisis NO instala, NO borra y NO cambia nada.'
 if ($EsAdmin) { Log ' Permisos de administrador: SÍ (análisis completo)' 'Green' }
@@ -216,7 +216,7 @@ $jobWU = Start-Job -ScriptBlock {
 # =====================================================================
 $Manual = Get-PruebasManuales
 if ($Manual) {
-    Seccion ("A. PRUEBAS MANUALES (hechas el {0})" -f $Manual.Fecha) 'Hardware'
+    Seccion ("A. PRUEBAS MANUALES (hechas {0})" -f (Format-Fecha "$($Manual.Fecha)")) 'Hardware'
     foreach ($r in @($Manual.Resultados)) {
         Hallazgo $r.Componente $r.Nivel $r.Detalle -Accion "$($r.Accion)"
         Out-R ("{0,-30}: [{1}] {2}" -f $r.Componente, $r.Nivel, $r.Detalle)
@@ -324,9 +324,9 @@ $whea = Eventos @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Lo
 if ($whea.Count) {
     Tabla (Agrupar $whea { "ID $($_.Id): " + (Corto $_.Message 110) })
     $graves = @($whea | Where-Object { $_.Level -le 2 })
-    if ($graves.Count) { Hallazgo 'Errores de hardware (WHEA)' 'FALLA' "$($graves.Count) error(es) de hardware graves en 180 días. Pueden indicar fallas de procesador, RAM o placa madre." -Accion 'Probar la RAM y revisar temperaturas; si se repite, llevar a servicio técnico.' }
-    else { Hallazgo 'Errores de hardware (WHEA)' 'REVISAR' "$($whea.Count) error(es) de hardware corregidos en 180 días. Si se repiten mucho conviene investigar." }
-} else { Out-R 'Ninguno.'; Hallazgo 'Errores de hardware (WHEA)' 'OK' 'Sin errores de hardware en los últimos 180 días.' }
+    if ($graves.Count) { Hallazgo 'Errores de hardware' 'FALLA' "Windows registró $(Plural $graves.Count 'error grave' 'errores graves') de hardware en los últimos 6 meses. Pueden venir del procesador, la RAM o la placa madre." -Accion 'Probar la RAM y revisar temperaturas; si se repite, llevar a servicio técnico.' }
+    else { Hallazgo 'Errores de hardware' 'REVISAR' "Windows corrigió solo $(Plural $whea.Count 'error' 'errores') de hardware en los últimos 6 meses. Si se repiten mucho, conviene investigar." }
+} else { Out-R 'Ninguno.'; Hallazgo 'Errores de hardware' 'OK' 'Sin errores de hardware en los últimos 6 meses.' }
 
 Sub 'Limitaciones de velocidad impuestas por el BIOS (últimos 90 días)'
 $thr = Eventos @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Processor-Power'; Id = 37; StartTime = $Desde90 } 2000
@@ -351,7 +351,7 @@ Out-R ("Instalada           : {0} GB" -f (GB $instalada))
 Out-R ("Utilizable          : {0} GB" -f (GB $visible))
 if ($visible) { Out-R ("En uso ahora        : {0} % ({1} GB libres)" -f [math]::Round((1 - $libre / $visible) * 100), (GB $libre)) }
 if ($arr) {
-    Out-R ("Ranuras             : {0} ocupada(s) de {1}" -f $mods.Count, $arr.MemoryDevices)
+    Out-R ("Ranuras             : {0} de {1} ocupadas" -f $mods.Count, $arr.MemoryDevices)
     $maxKB = if ($arr.MaxCapacityEx) { $arr.MaxCapacityEx } else { $arr.MaxCapacity }
     if ($maxKB) { Out-R ("Máximo según placa  : {0} GB (dato del BIOS; a veces no es exacto)" -f [math]::Round($maxKB / 1MB)) }
 }
@@ -362,7 +362,7 @@ Tabla ($mods | ForEach-Object {
 })
 foreach ($mm in $mods) { Sens $mm.SerialNumber }
 
-$nivelRam = 'OK'; $txtRam = "{0} GB en {1} módulo(s)" -f (GB $instalada), $mods.Count
+$nivelRam = 'OK'; $txtRam = "{0} GB en {1}" -f (GB $instalada), (Plural $mods.Count 'módulo' 'módulos')
 if ($instalada -and $visible -lt ($instalada * 0.85)) { $nivelRam = Peor $nivelRam 'REVISAR'; $txtRam += ". Windows solo puede usar $(GB $visible) GB de $(GB $instalada) GB (módulo mal reconocido o mucha reserva para video)" }
 if ($instalada -and $instalada -lt 4GB) { $nivelRam = Peor $nivelRam 'REVISAR'; $txtRam += '. Poca RAM para Windows actual' }
 elseif ($instalada -and $instalada -lt 8.5GB) { $nivelRam = Peor $nivelRam 'INFO'; $txtRam += '. Justa para uso con muchos programas o pestañas; 16 GB sería lo ideal' }
@@ -451,9 +451,9 @@ if ($de.Count) {
     $io  = @($de | Where-Object { ($_.ProviderName -eq 'disk' -and $_.Id -in 51, 153, 154) -or ($_.ProviderName -match 'stor' -and $_.Id -in 9, 11, 129) })
     $fs  = @($de | Where-Object { $_.ProviderName -match 'Ntfs' -and $_.Id -in 55, 98, 137, 140 })
     $algo = $false
-    if ($bad.Count) { $algo = $true; Hallazgo 'Errores de disco' 'FALLA' "Se registraron $($bad.Count) sector(es) dañado(s)." -Accion 'Copia de seguridad inmediata; revisar el disco con chkdsk (módulo Reparar).' -Modulo 'Reparar' }
+    if ($bad.Count) { $algo = $true; Hallazgo 'Errores de disco' 'FALLA' "Se registraron $(Plural $bad.Count 'sector dañado' 'sectores dañados')." -Accion 'Copia de seguridad inmediata; revisar el disco con chkdsk (módulo Reparar).' -Modulo 'Reparar' }
     if ($io.Count -ge 5) { $algo = $true; Hallazgo 'Errores de disco' 'REVISAR' "$($io.Count) errores o reintentos de lectura/escritura. Puede ser el disco, el cable/conector o el driver." }
-    if ($fs.Count) { $algo = $true; Hallazgo 'Sistema de archivos' 'REVISAR' "$($fs.Count) aviso(s) de daño en el sistema de archivos." -Accion 'Revisar el disco con chkdsk (módulo Reparar).' -Modulo 'Reparar' }
+    if ($fs.Count) { $algo = $true; Hallazgo 'Sistema de archivos' 'REVISAR' "$(Plural $fs.Count 'aviso' 'avisos') de daño en el sistema de archivos." -Accion 'Revisar el disco con chkdsk (módulo Reparar).' -Modulo 'Reparar' }
     if (-not $algo) { Hallazgo 'Errores de disco' 'OK' 'Solo avisos menores, sin errores de disco relevantes.' }
 } else { Out-R 'Ninguno.'; Hallazgo 'Errores de disco' 'OK' 'Sin errores de disco en 90 días.' }
 
@@ -507,7 +507,8 @@ if (-not $bat.Count) {
             elseif ($salud -gt 105) { Hallazgo 'Batería' 'REVISAR' "Informa más capacidad que la de fábrica ($salud %). Típico de baterías genéricas o con el medidor descalibrado: sus datos pueden no ser reales." }
             elseif ($salud -ge 80) { Hallazgo 'Batería' 'OK' "Salud $salud % (buen estado)." }
             elseif ($salud -ge 60) { Hallazgo 'Batería' 'REVISAR' "Salud $salud %: desgaste moderado, dura bastante menos que nueva." }
-            elseif ($salud -ge 30) { Hallazgo 'Batería' 'REVISAR' "Salud $salud %: muy gastada." -Accion 'Conviene reemplazar la batería (original o de buena marca).' }
+            elseif ($salud -ge 50) { Hallazgo 'Batería' 'REVISAR' "Salud $salud %: muy gastada." -Accion 'Conviene reemplazar la batería (original o de buena marca).' }
+            elseif ($salud -ge 30) { Hallazgo 'Batería' 'FALLA' "Salud $salud %: dura menos de la mitad que nueva." -Accion 'Conviene reemplazar la batería (original o de buena marca).' }
             else { Hallazgo 'Batería' 'FALLA' "Salud $salud %: prácticamente agotada." -Accion 'Reemplazar la batería.' }
         }
         try {
@@ -596,8 +597,8 @@ if ($prob.Count) {
     $rotos  = @($prob | Where-Object { [int]$_.ConfigManagerErrorCode -in 3, 10, 12, 19, 21, 31, 32, 37, 39, 43, 48, 52 })
     $sinDrv = @($prob | Where-Object { [int]$_.ConfigManagerErrorCode -in 1, 14, 18, 24, 28 })
     $deshab = @($prob | Where-Object { [int]$_.ConfigManagerErrorCode -in 22, 29 })
-    if ($rotos.Count)  { Hallazgo 'Dispositivos con error' 'FALLA' ("{0} dispositivo(s) no funcionan: {1}" -f $rotos.Count, ((@($rotos) | ForEach-Object { $_.Name }) -join '; ')) -Accion 'Reinstalar o actualizar el driver; si sigue, puede ser una falla del componente.' -Modulo 'Drivers' -Cat 'Hardware' }
-    if ($sinDrv.Count) { Hallazgo 'Dispositivos sin driver' 'REVISAR' ("{0} dispositivo(s) sin driver o pendientes: {1}" -f $sinDrv.Count, ((@($sinDrv) | ForEach-Object { $_.Name }) -join '; ')) -Accion 'Instalar el driver desde Windows Update o la web del fabricante.' -Modulo 'Drivers' -Cat 'Hardware' }
+    if ($rotos.Count)  { Hallazgo 'Dispositivos con error' 'FALLA' ("{0}: {1}" -f $(if ($rotos.Count -eq 1) { '1 dispositivo no funciona' } else { "$($rotos.Count) dispositivos no funcionan" }), ((@($rotos) | ForEach-Object { $_.Name }) -join '; ')) -Accion 'Reinstalar o actualizar el driver; si sigue, puede ser una falla del componente.' -Modulo 'Drivers' -Cat 'Hardware' }
+    if ($sinDrv.Count) { Hallazgo 'Dispositivos sin driver' 'REVISAR' ("{0} sin driver o pendientes: {1}" -f (Plural $sinDrv.Count 'dispositivo' 'dispositivos'), ((@($sinDrv) | ForEach-Object { $_.Name }) -join '; ')) -Accion 'Instalar el driver desde Windows Update o la web del fabricante.' -Modulo 'Drivers' -Cat 'Hardware' }
     if ($deshab.Count) { Hallazgo 'Dispositivos deshabilitados' 'INFO' ((@($deshab) | ForEach-Object { $_.Name }) -join '; ') }
 } else { Out-R 'Ninguno.'; Hallazgo 'Administrador de dispositivos' 'OK' 'Ningún dispositivo con error.' }
 
@@ -644,7 +645,7 @@ elseif ($nSSID -eq 0 -and (($netTxt -join ' ') -match '(?i)location|ubicaci')) {
         Out-R ("Mejor señal              : {0} %" -f $ord[0])
         Out-R ("Promedio 5 mejores       : {0} %" -f [math]::Round(($ord | Select-Object -First 5 | Measure-Object -Average).Average))
         Out-R ("Con señal buena (>=60 %) : {0}" -f @($senales | Where-Object { $_ -ge 60 }).Count)
-        foreach ($g in ($bandas | Group-Object)) { Out-R ("Banda {0,-18}: {1} punto(s) de acceso" -f $g.Name, $g.Count) }
+        foreach ($g in ($bandas | Group-Object)) { Out-R ("Banda {0,-18}: {1}" -f $g.Name, (Plural $g.Count 'punto de acceso' 'puntos de acceso')) }
     }
     Out-R '(Por privacidad no se listan los nombres de las redes.)'
     if ($radioApagada) { }
@@ -708,14 +709,14 @@ Sub 'Drivers de fabricante con más de 6 años'
 $viejos = @($drv | Where-Object { $_.DriverDate -and $_.DriverDate -lt (Get-Date).AddYears(-6) -and $_.DriverProviderName -and $_.DriverProviderName -notmatch 'Microsoft' -and "$($_.DeviceClass)" -notmatch 'SOFTWARECOMPONENT|PRINTQUEUE' } | Sort-Object DriverDate)
 if ($viejos.Count) {
     Tabla ($viejos | Select-Object -First 30 | ForEach-Object { [pscustomobject]@{ Dispositivo = (Corto $_.DeviceName 55); Proveedor = (Corto $_.DriverProviderName 25); Versión = $_.DriverVersion; Fecha = (Fecha $_.DriverDate) } })
-    Hallazgo 'Drivers antiguos' 'INFO' "$($viejos.Count) driver(s) de más de 6 años. En equipos viejos puede ser normal (ya es la última versión)." -Accion 'Comparar con la web del fabricante.' -Modulo 'Drivers'
+    Hallazgo 'Drivers antiguos' 'INFO' "$(Plural $viejos.Count 'driver' 'drivers') de más de 6 años. En equipos viejos puede ser normal (ya es la última versión)." -Accion 'Comparar con la web del fabricante.' -Modulo 'Drivers'
 } else { Out-R 'Ninguno.' }
 
 Sub 'Drivers sin firma digital'
 $nofirm = @($drv | Where-Object { $_.IsSigned -eq $false })
 if ($nofirm.Count) {
     Tabla ($nofirm | ForEach-Object { [pscustomobject]@{ Dispositivo = (Corto $_.DeviceName 55); Proveedor = $_.DriverProviderName; Versión = $_.DriverVersion; Fecha = (Fecha $_.DriverDate) } })
-    Hallazgo 'Drivers sin firma' 'REVISAR' "$($nofirm.Count) driver(s) sin firma digital: pueden causar inestabilidad." -Accion 'Reemplazarlos por los oficiales del fabricante.' -Modulo 'Drivers'
+    Hallazgo 'Drivers sin firma' 'REVISAR' "$(Plural $nofirm.Count 'driver' 'drivers') sin firma digital: pueden causar inestabilidad." -Accion 'Reemplazarlos por los oficiales del fabricante.' -Modulo 'Drivers'
 } else { Out-R 'Ninguno.'; Hallazgo 'Firma de drivers' 'OK' 'Todos los drivers están firmados.' }
 
 # =====================================================================
@@ -730,7 +731,7 @@ else { Out-R 'Ninguno.' }
 $dumps = @(Get-ChildItem "$env:windir\Minidump" -Filter *.dmp -ErrorAction SilentlyContinue)
 if ($dumps.Count) { Out-R ("Archivos de volcado (minidump): {0}; el último del {1}" -f $dumps.Count, ($dumps | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime.ToString('yyyy-MM-dd')) }
 if ($bsod.Count -ge 3) { Hallazgo 'Pantallazos azules' 'FALLA' "$($bsod.Count) pantallazos azules en 90 días." -Accion 'El código de error del detalle indica la causa: casi siempre un driver, la RAM o el disco.' -Cat 'Hardware' }
-elseif ($bsod.Count) { Hallazgo 'Pantallazos azules' 'REVISAR' "$($bsod.Count) pantallazo(s) azul(es) en 90 días." -Accion 'Revisar el código de error en el detalle.' -Cat 'Hardware' }
+elseif ($bsod.Count) { Hallazgo 'Pantallazos azules' 'REVISAR' "$(Plural $bsod.Count 'pantallazo azul' 'pantallazos azules') en los últimos 3 meses." -Accion 'Revisar el código de error en el detalle.' -Cat 'Hardware' }
 else { Hallazgo 'Pantallazos azules' 'OK' 'Ninguno en 90 días.' -Cat 'Hardware' }
 
 Sub 'Apagados inesperados'
@@ -744,7 +745,7 @@ Out-R ("   de esos, apagados manteniendo el botón       : {0}" -f $forzados)
 Out-R ("Apagados inesperados registrados (6008)        : {0}" -f $ev6008.Count)
 if ($kp41.Count) { Out-R ("Fechas recientes: " + ((@($kp41) | Select-Object -First 10 | ForEach-Object { $_.TimeCreated.ToString('yyyy-MM-dd HH:mm') }) -join ', ')) }
 if ($sinCausa -ge 5) { Hallazgo 'Apagados inesperados' 'REVISAR' "Se apagó de golpe $sinCausa veces sin que se presionara el botón." -Accion 'Revisar cortes de luz, temperatura, la fuente o la batería.' -Cat 'Hardware' }
-elseif ($sinCausa -gt 0) { Hallazgo 'Apagados inesperados' 'INFO' "$sinCausa apagado(s) inesperado(s) en 90 días." -Cat 'Hardware' }
+elseif ($sinCausa -gt 0) { Hallazgo 'Apagados inesperados' 'INFO' "$(Plural $sinCausa 'apagado inesperado' 'apagados inesperados') en los últimos 3 meses." -Cat 'Hardware' }
 else { Hallazgo 'Apagados inesperados' 'OK' 'Ninguno sin explicación.' -Cat 'Hardware' }
 
 Sub 'Programas que se cerraron solos (más frecuentes)'
@@ -763,12 +764,13 @@ $svcErr = Eventos @{ LogName = 'System'; ProviderName = 'Service Control Manager
 if ($svcErr.Count) {
     Tabla (Agrupar $svcErr { $_.Properties[0].Value })
     $nivelSvc = if ($svcErr.Count -ge 50) { 'REVISAR' } else { 'INFO' }
-    Hallazgo 'Servicios con fallas' $nivelSvc "$($svcErr.Count) fallas de servicios en 90 días (ver cuáles en el detalle)."
+    $nSvc = @($svcErr | Group-Object { $_.Properties[0].Value }).Count
+    Hallazgo 'Servicios que fallaron' $nivelSvc ("{0} no arrancaron o se cortaron en los últimos 3 meses ({1} en total). Muchas veces no es grave; el informe dice cuáles." -f $(if ($nSvc -eq 1) { '1 servicio de Windows o de un programa' } else { "$nSvc servicios de Windows o de programas" }), (Plural $svcErr.Count 'vez' 'veces'))
 } else { Out-R 'Ninguno.' }
 
 Sub 'Actualizaciones que fallaron al instalarse'
 $wuErr = Eventos @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WindowsUpdateClient'; Id = 20; StartTime = $Desde90 } 200
-if ($wuErr.Count) { Tabla (Agrupar $wuErr { Corto $_.Message 140 }); Hallazgo 'Actualizaciones fallidas' 'INFO' "$($wuErr.Count) instalación(es) fallida(s) en 90 días (muchas veces se reintentan solas con éxito)." }
+if ($wuErr.Count) { Tabla (Agrupar $wuErr { Corto $_.Message 140 }); Hallazgo 'Actualizaciones fallidas' 'INFO' "$(Plural $wuErr.Count 'actualización no se pudo instalar' 'actualizaciones no se pudieron instalar') en los últimos 3 meses (muchas veces Windows las reintenta solo y salen bien)." }
 else { Out-R 'Ninguna.' }
 
 Sub 'Tiempos de arranque recientes'
@@ -858,9 +860,9 @@ else {
     Out-R ("Drivers más nuevos disponibles en Windows Update: {0}" -f $wd.Count)
     if ($wd.Count) { Tabla ($wd | ForEach-Object { [pscustomobject]@{ Driver = (Corto $_.Titulo 90); Clase = $_.Clase; Fecha = (Fecha $_.Fecha) } }) }
     if ($ws | Where-Object { $_.Titulo -match '(?i)security|seguridad|cumulative|acumulativa' }) { Hallazgo 'Windows Update' 'REVISAR' 'Hay actualizaciones de seguridad pendientes de instalar.' -Accion 'Instalarlas desde Configuración > Windows Update.' }
-    elseif ($ws.Count) { Hallazgo 'Windows Update' 'INFO' "$($ws.Count) actualización(es) pendiente(s)." }
+    elseif ($ws.Count) { Hallazgo 'Windows Update' 'INFO' "$(Plural $ws.Count 'actualización pendiente' 'actualizaciones pendientes')." }
     else { Hallazgo 'Windows Update' 'OK' 'Windows está al día.' }
-    if ($wd.Count) { Hallazgo 'Drivers en Windows Update' 'INFO' "$($wd.Count) driver(s) más nuevo(s) disponible(s) como actualización opcional." -Modulo 'Drivers' }
+    if ($wd.Count) { Hallazgo 'Drivers en Windows Update' 'INFO' "$(Plural $wd.Count 'driver más nuevo disponible' 'drivers más nuevos disponibles') como actualización opcional." -Modulo 'Drivers' }
 }
 
 # =====================================================================
@@ -900,7 +902,7 @@ if ($listaAv.Count) { Tabla ($listaAv | Select-Object Programa, Editor, Instalad
 Sub 'Programas instalados hace más de 5 años (verificar si se siguen usando)'
 $noTocar = 'Visual C\+\+|\.NET|Microsoft Edge|Windows SDK|Update for|Intel|Realtek|NVIDIA|AMD|Driver|Controlador|Chipset|Synaptics|ELAN|Bluetooth|Dell (Power|QuickSet|SupportAssist)'
 $viejosP = @($progsInfo | Where-Object { $_._Fecha -and $_._Fecha -lt (Get-Date).AddYears(-5) -and $_._Nombre -notmatch $noTocar } | Sort-Object _Fecha)
-if ($viejosP.Count) { Tabla ($viejosP | Select-Object -First 30 Programa, Versión, Editor, Instalado); Hallazgo 'Programas antiguos' 'MEJORA' "$($viejosP.Count) programa(s) instalados hace más de 5 años." -Accion 'Revisar si se siguen usando.' -Modulo 'Desinstalar' }
+if ($viejosP.Count) { Tabla ($viejosP | Select-Object -First 30 Programa, Versión, Editor, Instalado); Hallazgo 'Programas antiguos' 'MEJORA' "$(Plural $viejosP.Count 'programa instalado' 'programas instalados') hace más de 5 años." -Accion 'Revisar si se siguen usando.' -Modulo 'Desinstalar' }
 else { Out-R 'Ninguno.' }
 
 Sub 'Los 10 programas que más espacio ocupan'
@@ -908,7 +910,7 @@ Tabla ($progsInfo | Where-Object { $_.MB } | Sort-Object MB -Descending | Select
 
 Sub 'Restos: programas que figuran instalados pero su desinstalador ya no existe'
 $huerf = @($progsInfo | Where-Object { $_._Uninst -and $_._Uninst -notmatch '(?i)msiexec' } | Where-Object { $p = RutaExe $_._Uninst; (EsRutaCompleta $p) -and -not (Test-Path -LiteralPath $p) })
-if ($huerf.Count) { Tabla ($huerf | Select-Object Programa, Editor); Hallazgo 'Restos de programas' 'MEJORA' "$($huerf.Count) programa(s) ya borrados siguen en la lista de instalados." -Accion 'Quitar las entradas huérfanas (módulo Limpiar).' -Modulo 'Limpiar' }
+if ($huerf.Count) { Tabla ($huerf | Select-Object Programa, Editor); Hallazgo 'Restos de programas' 'MEJORA' "$(Plural $huerf.Count 'programa ya borrado sigue' 'programas ya borrados siguen') en la lista de instalados." -Accion 'Quitar las entradas huérfanas (módulo Limpiar).' -Modulo 'Limpiar' }
 else { Out-R 'Ninguno.' }
 
 Sub 'Apps de la Tienda preinstaladas prescindibles'
@@ -947,7 +949,7 @@ Tabla $filasIni
 $habilit = @($filasIni | Where-Object { $_.Habilitado -eq 'Sí' }).Count
 $rotosIni = @($filasIni | Where-Object { $_.Archivo -eq 'NO EXISTE' })
 if ($habilit -gt 10) { Hallazgo 'Inicio de Windows' 'MEJORA' "$habilit programas arrancan solos con Windows." -Accion 'Desactivar los que no hagan falta (módulo Optimizar).' -Modulo 'Optimizar' }
-else { Hallazgo 'Inicio de Windows' 'OK' "$habilit programa(s) arrancan con Windows." }
+else { Hallazgo 'Inicio de Windows' 'OK' "$(Plural $habilit 'programa arranca' 'programas arrancan') con Windows." }
 if ($rotosIni.Count) { Hallazgo 'Inicio de Windows (restos)' 'MEJORA' ("Entradas de inicio que apuntan a archivos que ya no existen: {0}." -f (($rotosIni | ForEach-Object { $_.Nombre }) -join '; ')) -Accion 'Quitar las entradas rotas (módulo Limpiar).' -Modulo 'Limpiar' }
 if ($sospechososIni.Count) { Hallazgo 'Inicio de Windows (sin firma)' 'REVISAR' ("Programas sin firma que arrancan desde carpetas de usuario: {0}." -f ($sospechososIni -join '; ')) -Accion 'Verificar que sean programas conocidos.' -Modulo 'Seguridad' -Cat 'Seguridad' }
 
@@ -968,7 +970,7 @@ $svcRotos = @(foreach ($s in $svcs) {
     $exe = RutaExe $s.PathName
     if ((EsRutaCompleta $exe) -and -not (Test-Path -LiteralPath $exe)) { [pscustomobject]@{ Servicio = $s.Name; Nombre = (Corto $s.DisplayName 45); Inicio = $s.StartMode; Archivo = (Corto $exe 80) } }
 })
-if ($svcRotos.Count) { Tabla $svcRotos; Hallazgo 'Servicios rotos' 'MEJORA' ("{0} servicio(s) de programas desinstalados quedaron registrados: {1}." -f $svcRotos.Count, (($svcRotos | ForEach-Object { $_.Nombre }) -join '; ')) -Accion 'Quitar los servicios huérfanos (módulo Limpiar).' -Modulo 'Limpiar' }
+if ($svcRotos.Count) { Tabla $svcRotos; Hallazgo 'Servicios rotos' 'MEJORA' ("{0} de programas desinstalados: {1}." -f $(if ($svcRotos.Count -eq 1) { 'Quedó registrado 1 servicio' } else { "Quedaron registrados $($svcRotos.Count) servicios" }), (($svcRotos | ForEach-Object { $_.Nombre }) -join '; ')) -Accion 'Quitar los servicios huérfanos (módulo Limpiar).' -Modulo 'Limpiar' }
 else { Out-R 'Ninguno.' }
 
 Sub 'Tareas programadas rotas (su archivo ya no existe)'
@@ -981,7 +983,7 @@ $tareasRotas = @(foreach ($t in ($tareas | Where-Object { $_.TaskPath -notlike '
         }
     }
 })
-if ($tareasRotas.Count) { Tabla $tareasRotas; Hallazgo 'Tareas programadas rotas' 'MEJORA' "$($tareasRotas.Count) tarea(s) programada(s) apuntan a programas que ya no existen." -Accion 'Quitar las tareas huérfanas (módulo Limpiar).' -Modulo 'Limpiar' }
+if ($tareasRotas.Count) { Tabla $tareasRotas; Hallazgo 'Tareas programadas rotas' 'MEJORA' "$(Plural $tareasRotas.Count 'tarea programada apunta' 'tareas programadas apuntan') a programas que ya no existen." -Accion 'Quitar las tareas huérfanas (módulo Limpiar).' -Modulo 'Limpiar' }
 else { Out-R 'Ninguna.' }
 
 Sub 'Tareas programadas de terceros'
@@ -1021,12 +1023,12 @@ if ($amenazas.Count) {
     Sub 'Amenazas detectadas por Defender'
     Tabla ($amenazas | Select-Object -First 20 @{ n = 'Amenaza'; e = { $_.ThreatName } }, @{ n = 'Activa'; e = { $_.IsActive } }, @{ n = 'Llegó a ejecutarse'; e = { $_.DidThreatExecute } })
     if ($amenazas | Where-Object { $_.IsActive }) { Hallazgo 'Amenazas' 'FALLA' 'Defender tiene amenazas activas sin resolver.' -Accion 'Hacer un análisis completo con Defender.' -Modulo 'Seguridad' }
-    else { Hallazgo 'Amenazas' 'INFO' "$($amenazas.Count) amenaza(s) detectada(s) en el pasado, ya resueltas." }
+    else { Hallazgo 'Amenazas' 'INFO' "$(Plural $amenazas.Count 'amenaza detectada' 'amenazas detectadas') en el pasado, ya resueltas." }
 }
 try {
     $pref = Get-MpPreference -ErrorAction Stop
     $exc = @($pref.ExclusionPath) + @($pref.ExclusionProcess) + @($pref.ExclusionExtension) | Where-Object { $_ -and "$_" -notmatch 'N/A' }
-    if ($exc.Count) { Sub 'Exclusiones del antivirus'; $exc | ForEach-Object { Out-R "  $_" }; Hallazgo 'Exclusiones del antivirus' 'REVISAR' "Hay $($exc.Count) carpeta(s) o programa(s) que Defender no revisa." -Accion 'Confirmar que los agregaste vos; si no, quitarlos (el malware a veces los agrega).' -Modulo 'Seguridad' }
+    if ($exc.Count) { Sub 'Exclusiones del antivirus'; $exc | ForEach-Object { Out-R "  $_" }; Hallazgo 'Exclusiones del antivirus' 'REVISAR' "Defender tiene $(Plural $exc.Count 'excepción' 'excepciones'): carpetas o programas que no revisa." -Accion 'Confirmar que los agregaste vos; si no, quitarlos (el malware a veces los agrega).' -Modulo 'Seguridad' }
 } catch {}
 
 Sub 'Firewall'
@@ -1074,14 +1076,14 @@ if ($EsAdmin) {
     if ($rp.Count) {
         $ultRp = $rp | Select-Object -Last 1
         $fechaRp = try { $ultRp.ConvertToDateTime($ultRp.CreationTime) } catch { $ultRp.CreationTime }
-        Out-R ("Hay {0} punto(s); el último del {1}." -f $rp.Count, (Fecha $fechaRp))
+        Out-R ("Hay {0}; el último del {1}." -f (Plural $rp.Count 'punto' 'puntos'), (Fecha $fechaRp))
     }
     else { Out-R 'No hay puntos de restauración.'; Hallazgo 'Puntos de restauración' 'MEJORA' 'No hay puntos de restauración para volver atrás ante un problema.' -Accion 'Activar la Protección del sistema en C: y crear un punto (el módulo Reparar lo hace).' -Modulo 'Reparar' }
 } else { Out-R 'Requiere permisos de administrador.' }
 
 Sub 'Archivo hosts y proxy (cambios que a veces deja un malware)'
 $hosts = @(Get-Content "$env:windir\System32\drivers\etc\hosts" | Where-Object { $_ -match '^\s*[^#\s]' -and $_ -notmatch '^\s*(127\.0\.0\.1|::1)\s+localhost\s*$' })
-if ($hosts.Count) { Out-R "Entradas en hosts: $($hosts.Count)"; $hosts | Select-Object -First 15 | ForEach-Object { Out-R "  $_" }; Hallazgo 'Archivo hosts' 'REVISAR' "Tiene $($hosts.Count) entrada(s) agregadas." -Accion 'Puede ser un programa legítimo o un malware: revisar.' -Modulo 'Seguridad' }
+if ($hosts.Count) { Out-R "Entradas en hosts: $($hosts.Count)"; $hosts | Select-Object -First 15 | ForEach-Object { Out-R "  $_" }; Hallazgo 'Archivo hosts' 'REVISAR' "Tiene $(Plural $hosts.Count 'entrada agregada' 'entradas agregadas')." -Accion 'Puede ser un programa legítimo o un malware: revisar.' -Modulo 'Seguridad' }
 else { Out-R 'Archivo hosts: sin modificaciones.' }
 $ie = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
 if ($ie.ProxyEnable -eq 1 -or $ie.AutoConfigURL) {

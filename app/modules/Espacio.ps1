@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Qué ocupa el disco
+    MCKAY SYSTEM - Módulo Qué ocupa el disco
     -------------------------------------
     Solo mira: no borra, no mueve y no cambia nada.
     Paso 1 (Analizar sin Ids): elegís qué discos revisar.

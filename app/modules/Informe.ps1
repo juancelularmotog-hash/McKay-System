@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Informe del diagnóstico
+    MCKAY SYSTEM - Informe del diagnóstico
     -----------------------------------
     Genera tres archivos por cada análisis:
       * HTML: el informe para leer (puntaje, qué hacer primero, evolución y detalle técnico).
@@ -15,9 +15,9 @@ function HE { param($t) [System.Net.WebUtility]::HtmlEncode("$t") }
 function F { param([string]$Formato) [string]::Format([IFormatProvider]$Inv, $Formato, [object[]]$args) }
 
 function ColorNivel { param($n)
-    switch ("$n") { 'FALLA' { '#c42b1c' } 'REVISAR' { '#9d5d00' } 'MEJORA' { '#005fb8' } 'OK' { '#0f7b0f' } default { '#6b6b6b' } }
+    switch ("$n") { 'FALLA' { '#c42b1c' } 'REVISAR' { '#9d5d00' } 'MEJORA' { '#41506a' } 'OK' { '#0f7b0f' } default { '#6b6b6b' } }
 }
-function ColorValor { param([int]$v) if ($v -ge 85) { '#0f7b0f' } elseif ($v -ge 60) { '#9d5d00' } else { '#c42b1c' } }
+function ColorValor { param([int]$v) if ($v -ge 70) { '#0f7b0f' } elseif ($v -ge 50) { '#9d5d00' } else { '#c42b1c' } }
 
 # Reemplaza datos personales (nombre del equipo, usuario, números de serie, MAC) por [OCULTO]
 function Ocultar { param([string]$Texto, [string[]]$Sensibles)
@@ -34,7 +34,7 @@ function New-InformeTxt { param($R)
     $p = $R.Puntaje
     $Lst = New-Object System.Collections.Generic.List[string]
     $Lst.Add('#' * 78)
-    $Lst.Add("  INFORME DE DIAGNÓSTICO DE PC  -  Taller PC $($R.Version)")
+    $Lst.Add("  INFORME DE DIAGNÓSTICO DE PC  -  McKay System $($R.Version)")
     $Lst.Add(('  Generado: {0:yyyy-MM-dd HH:mm}   Duración: {1} min   Modo: {2}' -f $R.Fecha, $R.DuracionMin, $(if ($R.Completo) { 'Completo' } else { 'Normal' })))
     $Lst.Add(('  Como administrador: {0}   Pruebas manuales: {1}   Datos personales ocultos: {2}' -f $(if ($R.Admin) { 'Sí' } else { 'No' }), $(if ($R.Manual) { 'Sí' } else { 'No' }), $(if ($R.Anonimizado) { 'Sí' } else { 'No' })))
     $Lst.Add('#' * 78)
@@ -105,6 +105,8 @@ h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif
 .top .in{max-width:1100px;margin:0 auto}
 .top h1{font-size:30px}
 .top p{margin:6px 0 0;color:#c9d8f5}
+.marca{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:600;font-size:15px;color:#e6eefc}
+.marca .logo{flex:none;border-radius:8px}
 .wrap{max-width:1100px;margin:0 auto;padding:22px max(4vw,16px) 48px;display:grid;gap:18px}
 .card{background:var(--srf);border:1px solid var(--line);border-radius:8px;padding:20px 22px}
 .card h2{font-size:20px;margin-bottom:14px}
@@ -167,13 +169,13 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     $Tx  = { param($s) HE (& $O $s) }   # texto ocultado si corresponde y escapado para HTML
 
     & $A '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    & $A ('<title>Diagnóstico {0:yyyy-MM-dd HH:mm} - Taller PC</title><style>' -f $R.Fecha)
+    & $A ('<title>Diagnóstico {0:yyyy-MM-dd HH:mm} - McKay System</title><style>' -f $R.Fecha)
     & $A $CssInforme
     & $A '</style></head><body>'
 
     # Encabezado
     $modo = if ($R.Completo) { 'completo' } else { 'normal' }
-    & $A '<header class="top"><div class="in"><h1>Informe de diagnóstico</h1>'
+    & $A ('<header class="top"><div class="in"><div class="marca">{0}McKay System</div><h1>Informe de diagnóstico</h1>' -f $McKayLogoSvg)
     & $A ('<p>{0} · {1:dd/MM/yyyy HH:mm} · análisis {2} de {3} min{4}</p></div></header>' -f (& $Tx $R.Equipo.Modelo), $R.Fecha, $modo, $R.DuracionMin, $(if (-not $R.Admin) { ' · sin permisos de administrador (datos parciales)' } else { '' }))
     & $A '<main class="wrap">'
 
@@ -257,7 +259,7 @@ function New-InformeHtml { param($R, [string]$Txt, $Historial, [scriptblock]$O)
     & $A '<section class="card"><h2>Límites de este informe</h2><ul class="lim">'
     foreach ($l in (Get-Limitaciones)) { & $A ('<li>{0}</li>' -f (HE $l)) }
     & $A '</ul></section>'
-    & $A ('<footer>Taller PC {0} · github.com/{1}</footer></main><script>' -f $R.Version, $TallerRepo)
+    & $A ('<footer>McKay System {0} · github.com/{1}</footer></main><script>' -f $R.Version, $TallerRepo)
     & $A $JsInforme
     & $A '</script></body></html>'
     return $sb.ToString()

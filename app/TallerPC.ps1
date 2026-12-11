@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - aplicación principal
+    MCKAY SYSTEM - aplicación principal
     --------------------------------
     Ventana clara con estilo Windows 11 que reúne todos los módulos.
     Se abre desde el menú Inicio o con el comando de instalación:
@@ -24,39 +24,73 @@ function Show-Splash {
     if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { return }
     try {
         $x = @"
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="Taller PC" Width="360" Height="188"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="McKay System" Width="460" Height="300"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="False" FontFamily="Segoe UI Variable Text, Segoe UI">
-  <Border Margin="18" CornerRadius="12" Background="#FFFFFF" BorderBrush="#E2E6EC" BorderThickness="1">
-    <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270" Opacity="0.16"/></Border.Effect>
-    <Grid Margin="24,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Width="52" Height="52" CornerRadius="13" VerticalAlignment="Center">
-        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#2F6EEA" Offset="0"/><GradientStop Color="#174CBE" Offset="1"/></LinearGradientBrush></Border.Background>
-        <TextBlock Text="&#xE90F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      </Border>
-      <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
-        <TextBlock Text="Taller PC" FontSize="21" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#13161B"/>
-        <TextBlock Text="Abriendo..." FontSize="12.5" Foreground="#5B6370" Margin="0,3,0,0"/>
-        <TextBlock Text="Versión $TallerVersion" FontSize="11" Foreground="#8B93A0" Margin="0,10,0,0"/>
+  <Border Margin="20" CornerRadius="16" Background="#FFFFFF" BorderBrush="#E2E6EC" BorderThickness="1">
+    <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Direction="270" Opacity="0.18"/></Border.Effect>
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,0">
+        <Image x:Name="imgSplash" Width="76" Height="76" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="McKay System" FontSize="25" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#13161B" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+        <TextBlock Text="Diagnóstico y mantenimiento de Windows" FontSize="12.5" Foreground="#5B6370" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+      </StackPanel>
+      <StackPanel Grid.Row="1" Margin="40,0,40,24">
+        <Grid Height="4">
+          <Border CornerRadius="2" Background="#E8EBF0"/>
+          <Border x:Name="bdSplashBar" CornerRadius="2" HorizontalAlignment="Left" Width="20">
+            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#245BE8" Offset="0"/><GradientStop Color="#4FE0FF" Offset="1"/></LinearGradientBrush></Border.Background>
+          </Border>
+        </Grid>
+        <Grid Margin="0,9,0,0">
+          <TextBlock x:Name="txtSplashPaso" Text="Abriendo..." FontSize="11.5" Foreground="#5B6370"/>
+          <TextBlock Text="Versión $TallerVersion" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right"/>
+        </Grid>
       </StackPanel>
     </Grid>
   </Border>
 </Window>
 "@
         $w = [Windows.Markup.XamlReader]::Parse($x)
-        try { $ic = Join-Path $AppDir 'TallerPC.ico'; if (Test-Path $ic) { $w.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ic)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) } } catch {}
+        try {
+            $ic = Join-Path $AppDir 'TallerPC.ico'
+            if (Test-Path $ic) { $w.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ic)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
+            $lg = Join-Path $AppDir 'logo.png'
+            if (Test-Path $lg) { $w.FindName('imgSplash').Source = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($lg)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
+        } catch {}
         $w.Show()
-        Update-Splash $w
         $script:Splash = $w
+        Set-Splash 'Abriendo...' 8
     } catch { $script:Splash = $null }
+}
+# Avanza la barra de la pantalla de carga y dice qué está haciendo
+function Set-Splash { param([string]$Texto, [double]$Pct)
+    $W = $script:Splash
+    if (-not $W) { return }
+    try {
+        if ($Texto) { $W.FindName('txtSplashPaso').Text = $Texto }
+        $bar = $W.FindName('bdSplashBar')
+        $total = 380.0
+        $a = New-Object System.Windows.Media.Animation.DoubleAnimation($bar.ActualWidth, [math]::Max(20, $total * [math]::Min(100, $Pct) / 100), (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(260))))
+        $bar.BeginAnimation([System.Windows.FrameworkElement]::WidthProperty, $a)
+    } catch {}
+    Update-Splash $W
 }
 # Deja que la pantalla de carga se dibuje (no hay un bucle de mensajes todavía)
 function Update-Splash { param($W)
     if ($W) { try { $W.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ContextIdle) } catch {} }
 }
 function Close-Splash {
-    if ($script:Splash) { try { $script:Splash.Close() } catch {}; $script:Splash = $null }
+    if ($script:Splash) {
+        $w = $script:Splash; $script:Splash = $null
+        try {
+            # Se desvanece en lugar de cortarse de golpe
+            $a = New-Object System.Windows.Media.Animation.DoubleAnimation(1, 0, (New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(180))))
+            $a.Add_Completed({ try { $w.Close() } catch {} }.GetNewClosure())
+            $w.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $a)
+        } catch { try { $w.Close() } catch {} }
+    }
 }
 # Avisa al proceso que pidió el permiso que ya puede cerrar su pantalla de carga
 function Send-VentanaLista {
@@ -73,6 +107,7 @@ if (-not (Test-Admin) -and -not $SinElevar) {
         $hijo = Start-Process powershell.exe -Verb RunAs -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$PSCommandPath`" -Lanzado"
         if ($script:Splash -and $evento) {
             # La pantalla de carga queda hasta que la ventana con permisos aparece (o 45 s como mucho)
+            Set-Splash 'Abriendo con permisos de administrador...' 30
             $hasta = (Get-Date).AddSeconds(45)
             while ((Get-Date) -lt $hasta) {
                 Update-Splash $script:Splash
@@ -81,7 +116,7 @@ if (-not (Test-Admin) -and -not $SinElevar) {
                 if ($termino) { break }
             }
         }
-        Close-Splash
+        if ($script:Splash) { try { $script:Splash.Close() } catch {}; $script:Splash = $null }
         exit
     } catch { $SinElevar = $true }   # dijo que no: seguimos con permisos limitados (la pantalla de carga sigue)
 }
@@ -92,8 +127,8 @@ if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
 
 Add-Type -AssemblyName System.Windows.Forms
 try { Add-Type -Namespace TallerPC -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attr, ref int val, int size); [DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);' } catch {}
-# Identidad propia en Windows: la barra de tareas la muestra como "Taller PC" (no como PowerShell),
-# con su ícono, separada de otras ventanas de PowerShell, y al anclarla se ancla Taller PC.
+# Identidad propia en Windows: la barra de tareas la muestra como "McKay System" (no como PowerShell),
+# con su ícono, separada de otras ventanas de PowerShell, y al anclarla se ancla McKay System.
 # Tiene que ir antes de mostrar cualquier ventana. Los accesos directos llevan el mismo Id (run.ps1).
 $TallerAppId = 'TallerPC.App'
 try { [void][TallerPC.Dwm]::SetCurrentProcessExplicitAppUserModelID($TallerAppId) } catch {}
@@ -102,7 +137,7 @@ if (-not $script:Splash -and -not $Lanzado) { Show-Splash }
 function Show-Error { param([string]$Texto)
     Close-Splash; Send-VentanaLista
     Write-TallerLog 'App' "ERROR: $Texto"
-    [System.Windows.MessageBox]::Show($Texto, 'Taller PC', 'OK', 'Error') | Out-Null
+    [System.Windows.MessageBox]::Show($Texto, 'McKay System', 'OK', 'Error') | Out-Null
 }
 
 # --- Colores (diseño claro) ------------------------------------------------
@@ -112,12 +147,17 @@ $Pal = @{
     ACC = '#1D5BD6'; ACCH = '#1A50BD'; ACCT = '#EBF2FE'; ACCB = '#C7D8F8'
     OK = '#0B7A55'; OKT = '#E3F4EC'; WARN = '#9A5700'; WARNT = '#FDF0DC'; BAD = '#B4291F'; BADT = '#FCE8E6'; GRAYT = '#EEF0F3'
 }
-# Colores por tipo de elemento (ícono y fondo del ícono)
+# Colores de los íconos de las listas. La regla de toda la app:
+#   verde = bien o hecho · ámbar = revisar · rojo = problema · pizarra/gris = información
+#   el azul queda solo para botones, links y lo seleccionado (nunca para decir si algo está bien o mal)
+# Azul y Violeta quedaron como nombres viejos: hoy son el tono "información" (pizarra), sin violeta.
 $Tonos = @{
-    Azul  = @('#2766D8', '#E8F0FC'); Verde = @('#0C8A6A', '#E1F3EE'); Violeta = @('#6E54CC', '#EEEAFB')
+    Azul  = @('#41506A', '#ECEFF4'); Verde = @('#0C8A6A', '#E1F3EE'); Violeta = @('#41506A', '#ECEFF4')
     Gris  = @('#5B6370', '#EEF0F3'); Rojo = @($Pal.BAD, $Pal.BADT); Ambar = @($Pal.WARN, $Pal.WARNT)
 }
-function ColorValorApp { param([int]$v) if ($v -ge 80) { $Pal.OK } elseif ($v -ge 60) { $Pal.ACC } elseif ($v -ge 40) { $Pal.WARN } else { $Pal.BAD } }
+# Puntaje: 70 o más bien (verde), 50 a 69 regular (ámbar), menos de 50 mal (rojo). Igual que el informe.
+function ColorValorApp { param([int]$v) if ($v -ge 70) { $Pal.OK } elseif ($v -ge 50) { $Pal.WARN } else { $Pal.BAD } }
+function FondoDeColor { param([string]$c) if ($c -eq $Pal.OK) { $Pal.OKT } elseif ($c -eq $Pal.WARN) { $Pal.WARNT } elseif ($c -eq $Pal.BAD) { $Pal.BADT } else { $Pal.GRAYT } }
 function Glifo { param([string]$Hex) [string][char][Convert]::ToInt32($Hex, 16) }   # glifo de Segoe Fluent Icons
 
 # --- Menú lateral ---------------------------------------------------------
@@ -134,7 +174,7 @@ $Menu = @(
     @{ G = 'Mantener' }
     @{ K = 'Actualizar';    I = 'E895'; T = 'Actualizar' }
     @{ K = 'Limpiar';       I = 'E74D'; T = 'Limpiar' }
-    @{ K = 'Optimizar';     I = 'E713'; T = 'Optimizar' }
+    @{ K = 'Optimizar';     I = 'E9E9'; T = 'Optimizar' }
     @{ K = 'Desinstalar';   I = 'E7B8'; T = 'Desinstalar a fondo' }
     @{ G = 'Reparar' }
     @{ K = 'Reparar';       I = 'E90F'; T = 'Reparar Windows' }
@@ -174,6 +214,22 @@ $ModSub = @{
     Optimizar = 'Arranque, segundo plano, publicidad y privacidad. Todo se puede deshacer.'
     Drivers = 'Dispositivos con problemas y drivers nuevos, con respaldo antes.'
     Espacio = 'Te muestra qué ocupa lugar en tus discos. Solo mira: no borra nada.'
+}
+# Descripción corta de la pantalla de inicio de cada módulo (el detalle va en los chips de "Qué revisa")
+$ModCorto = @{
+    Actualizar = 'Busca versiones nuevas de tus programas, los que tienen fallas de seguridad y los componentes que faltan. Si una actualización trae problemas, desde acá volvés a la anterior.'
+    Desinstalar = 'Elegís programas y ves qué se va a quitar antes de hacerlo: primero su propio desinstalador y después los restos que deja, que van a una carpeta de respaldo.'
+    Limpiar = 'Encuentra temporales, cachés y restos que Windows y los programas van acumulando. Tus archivos personales nunca se tocan.'
+    Reparar = 'Usa las herramientas oficiales de Windows (DISM, SFC y la revisión de disco) y marca solo las que hacen falta.'
+    Mantenimiento = 'Revisa todo junto en 3 a 5 minutos y deja marcado solo lo recomendado. Vos revisás la lista y aplicás.'
+    Asistente = 'Marcá lo que le pasa a la PC y se revisa solo eso, con arreglos de lo más simple a lo más profundo.'
+    Red = 'Mide la velocidad, la estabilidad y el Wi-Fi, y compara servidores DNS. Mientras mide, no uses internet.'
+    Ficha = 'Arma una página con todo el hardware de la PC, lista para imprimir o mandar. Sirve para vender o comprar una PC usada.'
+    Rendimiento = 'Mide la velocidad real del procesador, la memoria y el disco, y la compara con valores típicos y con tus mediciones anteriores.'
+    Seguridad = 'Revisa lo que Defender no te muestra: rastros de virus, acceso remoto, cuentas, red y protecciones apagadas. No es un antivirus.'
+    Optimizar = 'Encuentra lo que frena el arranque y lo que queda corriendo de fondo, más publicidad y privacidad. Cada cambio se puede deshacer.'
+    Espacio = 'Te muestra qué ocupa lugar en tus discos para que decidas vos. Solo mira: no borra nada.'
+    Drivers = 'Busca dispositivos con problemas y drivers nuevos en Windows Update. Antes de instalar, respalda los tuyos.'
 }
 # Nota de tranquilidad al pie del panel de detalle
 $ModNota = @{
@@ -241,7 +297,7 @@ namespace TallerPC {
 # --- Menú lateral en XAML ---------------------------------------------------
 $tplNav = '<RadioButton x:Name="nav@K" Tag="@K" Style="{StaticResource Nav}" GroupName="nav"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ico@K" Style="{StaticResource Ico}" Text="&#x@I;" FontSize="15" Foreground="{{MUTE}}"/><TextBlock Grid.Column="1" Text="@T" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/><Border x:Name="bdgB@K" Grid.Column="2" Background="#E4E8EE" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Visibility="Collapsed"><TextBlock x:Name="bdg@K" FontSize="11" FontWeight="SemiBold" Foreground="{{MUTE}}"/></Border></Grid></RadioButton>'
 $navXaml = foreach ($m in $Menu) {
-    if ($m.G) { '<TextBlock Text="' + $m.G + '" Foreground="{{MUTE}}" FontSize="11.5" FontWeight="SemiBold" Margin="10,8,0,3"/>'; continue }
+    if ($m.G) { '<TextBlock Text="' + $m.G + '" Foreground="{{MUTE}}" FontSize="11.5" FontWeight="SemiBold" Margin="10,7,0,2"/>'; continue }
     $tplNav.Replace('@K', $m.K).Replace('@I', $m.I).Replace('@T', $m.T)
 }
 
@@ -249,7 +305,7 @@ $navXaml = foreach ($m in $Menu) {
 $Xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Taller PC" Width="1240" Height="720" MinWidth="960" MinHeight="600"
+        Title="McKay System" Width="1240" Height="720" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen" Background="{{BG}}" Foreground="{{INK}}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5" UseLayoutRounding="True">
   <WindowChrome.WindowChrome>
@@ -403,12 +459,15 @@ $Xaml = @'
               <Border CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0">
                 <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="1" Direction="270" Opacity="0.08" Color="#101828"/></Border.Effect>
               </Border>
+              <Border x:Name="t_tlsh" CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0" Visibility="Hidden">
+                <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.13" Color="#101828"/></Border.Effect>
+              </Border>
               <Border x:Name="t_bd" CornerRadius="12" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="14,12">
                 <ContentPresenter HorizontalAlignment="Stretch"/>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_bd" Property="BorderBrush" Value="{{ACCB}}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_bd" Property="BorderBrush" Value="{{ACCB}}"/><Setter TargetName="t_tlsh" Property="Visibility" Value="Visible"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -466,7 +525,7 @@ $Xaml = @'
               <Border x:Name="t_sh" CornerRadius="7" Background="{{SRF}}" Visibility="Collapsed">
                 <Border.Effect><DropShadowEffect BlurRadius="6" ShadowDepth="1" Direction="270" Opacity="0.10" Color="#101828"/></Border.Effect>
               </Border>
-              <Border x:Name="t_bd" Background="Transparent" CornerRadius="7" Height="29" Padding="10,0">
+              <Border x:Name="t_bd" Background="Transparent" CornerRadius="7" Height="27" Padding="10,0">
                 <ContentPresenter VerticalAlignment="Center"/>
               </Border>
             </Grid>
@@ -668,16 +727,21 @@ $Xaml = @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="t_tb" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="16,14">
-              <Grid>
-                <ContentPresenter/>
-                <Border x:Name="t_tchk" Width="22" Height="22" CornerRadius="11" Background="{{ACC}}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
-                  <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" FontSize="11" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
-                </Border>
-              </Grid>
-            </Border>
+            <Grid>
+              <Border x:Name="t_tsh" CornerRadius="12" Background="{{SRF}}" Margin="1,2,1,0" Visibility="Hidden">
+                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270" Opacity="0.12" Color="#101828"/></Border.Effect>
+              </Border>
+              <Border x:Name="t_tb" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                <Grid>
+                  <ContentPresenter/>
+                  <Border x:Name="t_tchk" Width="22" Height="22" CornerRadius="11" Background="{{ACC}}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" FontSize="11" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_tb" Property="BorderBrush" Value="{{ACCB}}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t_tb" Property="BorderBrush" Value="{{ACCB}}"/><Setter TargetName="t_tsh" Property="Visibility" Value="Visible"/></Trigger>
               <Trigger Property="IsChecked" Value="True"><Setter TargetName="t_tb" Property="BorderBrush" Value="{{ACC}}"/><Setter TargetName="t_tb" Property="Background" Value="{{ACCT}}"/><Setter TargetName="t_tchk" Property="Visibility" Value="Visible"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -700,10 +764,8 @@ $Xaml = @'
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
-        <Border Width="18" Height="18" CornerRadius="5" Background="{{ACC}}">
-          <TextBlock Style="{StaticResource Ico}" Text="&#xE90F;" FontSize="11" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
-        </Border>
-        <TextBlock Text="Taller PC" FontSize="12.5" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
+        <Image x:Name="imgLogoBarra" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="McKay System" FontSize="12.5" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center"/>
       </StackPanel>
       <Border Grid.Column="1" Width="420" Height="30" HorizontalAlignment="Center" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="7" WindowChrome.IsHitTestVisibleInChrome="True">
         <Grid Margin="10,0,8,0">
@@ -736,8 +798,8 @@ $Xaml = @'
         </Border>
       </Popup>
       <StackPanel Grid.Column="2" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
-        <Button x:Name="btnAcerca" Style="{StaticResource Cap}" Width="40" ToolTip="Ajustes y Acerca de">
-          <TextBlock Style="{StaticResource Ico}" Text="&#xE713;" FontSize="14" Foreground="{{MUTE}}"/>
+        <Button x:Name="btnAcerca" Style="{StaticResource Cap}" Width="40" ToolTip="Acerca de McKay System">
+          <TextBlock Style="{StaticResource Ico}" Text="&#xE946;" FontSize="14" Foreground="{{MUTE}}"/>
         </Button>
         <Button x:Name="btnMin" Style="{StaticResource Cap}" ToolTip="Minimizar"><TextBlock Style="{StaticResource Ico}" Text="&#xE921;" FontSize="10"/></Button>
         <Button x:Name="btnMax" Style="{StaticResource Cap}" ToolTip="Maximizar"><TextBlock x:Name="txtMaxIco" Style="{StaticResource Ico}" Text="&#xE922;" FontSize="10"/></Button>
@@ -754,24 +816,22 @@ $Xaml = @'
       <!-- Menú lateral -->
       <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="10,0,10,10">
-          <Button x:Name="btnEquipo" Style="{StaticResource Plano}" Margin="2,2,2,8" ToolTip="Ver la ficha técnica">
+          <Button x:Name="btnEquipo" Style="{StaticResource Plano}" Margin="2,2,2,6" ToolTip="Ver la ficha técnica de esta PC">
             <Grid>
               <Border CornerRadius="10" Background="{{SRF}}" Margin="1,2,1,0">
                 <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="1" Direction="270" Opacity="0.08" Color="#101828"/></Border.Effect>
               </Border>
-              <Border CornerRadius="10" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="10,9">
+              <Border CornerRadius="10" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" Padding="10,8">
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Border Width="32" Height="32" CornerRadius="8" Background="{{ACCT}}" HorizontalAlignment="Left">
-                    <TextBlock Style="{StaticResource Ico}" Text="&#xE770;" FontSize="16" Foreground="{{ACC}}" HorizontalAlignment="Center"/>
+                  <Border Width="32" Height="32" CornerRadius="8" Background="#ECEFF4" HorizontalAlignment="Left">
+                    <TextBlock x:Name="txtPcIco" Style="{StaticResource Ico}" Text="&#xE770;" FontSize="16" Foreground="#41506A" HorizontalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="txtPcNombre" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="txtPcModelo" FontSize="12" Foreground="{{MUTE}}" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
-                  <Border x:Name="bdPcScore" Grid.Column="2" CornerRadius="9" Padding="8,2" VerticalAlignment="Center" Background="{{OKT}}" Visibility="Collapsed">
-                    <TextBlock x:Name="txtPcScore" FontSize="12" FontWeight="SemiBold" Foreground="{{OK}}"/>
-                  </Border>
+                  <TextBlock Grid.Column="2" Style="{StaticResource Ico}" Text="&#xE76C;" FontSize="10" Foreground="{{SOFT}}" VerticalAlignment="Center"/>
                 </Grid>
               </Border>
             </Grid>
@@ -797,12 +857,12 @@ $Xaml = @'
                 </Button>
               </Grid>
 
-              <Border x:Name="bxAdmin" Background="{{WARNT}}" CornerRadius="10" Padding="14,10" Margin="0,14,0,0" Visibility="Collapsed">
+              <Border x:Name="bxAdmin" Background="{{WARNT}}" CornerRadius="8" Padding="12,4,6,4" Margin="0,12,0,0" Visibility="Collapsed">
                 <Grid>
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <TextBlock Style="{StaticResource Ico}" Text="&#xE7BA;" FontSize="15" Foreground="{{WARN}}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Foreground="#5E3A00" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="Taller PC está abierto sin permisos de administrador: varias tareas no van a poder hacerse."/>
-                  <Button x:Name="btnReabrirAdmin" Grid.Column="2" Style="{StaticResource Btn}" Content="Abrir con permisos" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Ico}" Text="&#xE7BA;" FontSize="13" Foreground="{{WARN}}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Foreground="#5E3A00" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="Sin permisos de administrador: algunas tareas no se van a poder hacer."/>
+                  <Button x:Name="btnReabrirAdmin" Grid.Column="2" Style="{StaticResource BtnLink}" Content="Abrir con permisos" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
               </Border>
 
@@ -902,8 +962,16 @@ $Xaml = @'
                   </ContentControl>
                   <ContentControl Style="{StaticResource Card}" Padding="18,13,18,6" Margin="0,14,0,0">
                     <StackPanel>
-                      <TextBlock Text="Diagnósticos anteriores" Style="{StaticResource H2}" Margin="0,0,0,6"/>
-                      <TextBlock x:Name="txtHistVacio" Style="{StaticResource Mute}" Margin="0,0,0,8" Visibility="Collapsed" Text="Todavía hay uno solo."/>
+                      <Grid>
+                        <TextBlock Text="Cómo viene tu PC" Style="{StaticResource H2}"/>
+                        <TextBlock x:Name="txtEvoDelta" Style="{StaticResource Mute}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                      </Grid>
+                      <Canvas x:Name="cvEvo" Height="64" Margin="0,10,0,4" ClipToBounds="False" SnapsToDevicePixels="True"/>
+                      <Grid x:Name="gdEvoEje" Margin="0,0,0,6">
+                        <TextBlock x:Name="txtEvoDesde" FontSize="11" Foreground="{{SOFT}}"/>
+                        <TextBlock x:Name="txtEvoHasta" FontSize="11" Foreground="{{SOFT}}" HorizontalAlignment="Right"/>
+                      </Grid>
+                      <TextBlock x:Name="txtHistVacio" Style="{StaticResource Mute}" Margin="0,0,0,8" Visibility="Collapsed" TextWrapping="Wrap" Text="Con el próximo diagnóstico vas a ver acá cómo cambia el puntaje."/>
                       <ItemsControl x:Name="lstHist">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
@@ -915,7 +983,7 @@ $Xaml = @'
                                   <TextBlock Text="{Binding Titulo}" FontSize="13" FontWeight="Medium"/>
                                   <TextBlock Text="{Binding Fecha}" FontSize="12" Foreground="{{MUTE}}"/>
                                 </StackPanel>
-                                <Button Grid.Column="2" Style="{StaticResource BtnLink}" Content="Informe" Tag="{Binding Html}" VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" Style="{StaticResource BtnLink}" Content="Ver informe" Tag="{Binding Html}" VerticalAlignment="Center"/>
                               </Grid>
                             </Border>
                           </DataTemplate>
@@ -926,32 +994,6 @@ $Xaml = @'
                 </StackPanel>
               </Grid>
 
-              <UniformGrid Columns="3" Margin="0,16,0,0">
-                <Button x:Name="btnTileA" Style="{StaticResource Tile}" Tag="Asistente" Margin="0,0,7,0">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Border Width="34" Height="34" CornerRadius="9" Background="#EEEAFB" HorizontalAlignment="Left"><TextBlock Style="{StaticResource Ico}" Text="&#xE897;" Foreground="#6E54CC" HorizontalAlignment="Center"/></Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="¿Qué le pasa a mi PC?" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="Contale el problema" FontSize="12" Foreground="{{MUTE}}"/></StackPanel>
-                    <TextBlock Grid.Column="2" Style="{StaticResource Ico}" Text="&#xE76C;" FontSize="11" Foreground="{{SOFT}}"/>
-                  </Grid>
-                </Button>
-                <Button x:Name="btnTileB" Style="{StaticResource Tile}" Tag="Rendimiento" Margin="7,0,7,0">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Border Width="34" Height="34" CornerRadius="9" Background="{{ACCT}}" HorizontalAlignment="Left"><TextBlock Style="{StaticResource Ico}" Text="&#xEC4A;" Foreground="{{ACC}}" HorizontalAlignment="Center"/></Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Rendimiento" FontWeight="SemiBold"/><TextBlock Text="Medí la velocidad real" FontSize="12" Foreground="{{MUTE}}"/></StackPanel>
-                    <TextBlock Grid.Column="2" Style="{StaticResource Ico}" Text="&#xE76C;" FontSize="11" Foreground="{{SOFT}}"/>
-                  </Grid>
-                </Button>
-                <Button x:Name="btnTileC" Style="{StaticResource Tile}" Tag="Seguridad" Margin="7,0,0,0">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Border Width="34" Height="34" CornerRadius="9" Background="{{OKT}}" HorizontalAlignment="Left"><TextBlock Style="{StaticResource Ico}" Text="&#xEA18;" Foreground="{{OK}}" HorizontalAlignment="Center"/></Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Seguridad" FontWeight="SemiBold"/><TextBlock Text="Rastros de virus y acceso remoto" FontSize="12" Foreground="{{MUTE}}"/></StackPanel>
-                    <TextBlock Grid.Column="2" Style="{StaticResource Ico}" Text="&#xE76C;" FontSize="11" Foreground="{{SOFT}}"/>
-                  </Grid>
-                </Button>
-              </UniformGrid>
             </StackPanel>
           </ScrollViewer>
 
@@ -1393,12 +1435,21 @@ $Xaml = @'
           <!-- ============ ACERCA DE ============ -->
           <ScrollViewer x:Name="pgAcerca" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
             <StackPanel Margin="28,20,28,20" MaxWidth="760" HorizontalAlignment="Left">
-              <TextBlock Text="Acerca de Taller PC" Style="{StaticResource H1}"/>
-              <TextBlock x:Name="txtVersion" Style="{StaticResource Mute}" Margin="0,1,0,0"/>
-              <ContentControl Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,16">
+              <ContentControl Style="{StaticResource Card}" Padding="22,20">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <Image x:Name="imgLogoAcerca" Width="64" Height="64" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                  <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="McKay System" FontSize="24" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+                    <TextBlock Text="Diagnóstico y mantenimiento de Windows, sin instalar nada raro." Style="{StaticResource Mute}" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="txtVersion" Style="{StaticResource Mute}" FontSize="12" Margin="0,6,0,0"/>
+                  </StackPanel>
+                </Grid>
+              </ContentControl>
+              <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
                 <StackPanel>
                   <TextBlock Text="Actualizaciones" Style="{StaticResource H2}"/>
-                  <TextBlock x:Name="txtAct" Style="{StaticResource Mute}" Margin="0,3,0,12" Text="Taller PC se descarga siempre desde GitHub. Podés ver si hay una versión nueva."/>
+                  <TextBlock x:Name="txtAct" Style="{StaticResource Mute}" Margin="0,3,0,12" Text="McKay System se descarga siempre desde GitHub. Podés ver si hay una versión nueva."/>
                   <WrapPanel>
                     <Button x:Name="btnBuscarAct" Style="{StaticResource BtnAcc}" Content="Buscar actualizaciones" Margin="0,0,8,0"/>
                     <Button x:Name="btnInstalarAct" Style="{StaticResource Btn}" Content="Actualizar ahora" Visibility="Collapsed"/>
@@ -1421,7 +1472,18 @@ $Xaml = @'
                   <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,12" Text="Todo el código está en GitHub: cualquiera puede leer qué hace cada módulo."/>
                   <WrapPanel>
                     <Button x:Name="btnGitHub" Style="{StaticResource Btn}" Content="Ver en GitHub" Margin="0,0,8,0"/>
-                    <Button x:Name="btnWeb" Style="{StaticResource Btn}" Content="Página de Taller PC"/>
+                    <Button x:Name="btnWeb" Style="{StaticResource Btn}" Content="Página de McKay System"/>
+                  </WrapPanel>
+                </StackPanel>
+              </ContentControl>
+              <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
+                <StackPanel>
+                  <TextBlock Text="Créditos y licencias" Style="{StaticResource H2}"/>
+                  <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,0" Text="McKay System es software libre con licencia MIT, hecho por Juan."/>
+                  <TextBlock Style="{StaticResource Mute}" Margin="0,8,0,12" Text="La búsqueda de restos de Desinstalar a fondo está adaptada de Bulk Crap Uninstaller, de Marcin Szeniak (licencia Apache 2.0)."/>
+                  <WrapPanel>
+                    <Button x:Name="btnLicencias" Style="{StaticResource Btn}" Content="Ver licencias" Margin="0,0,8,0"/>
+                    <Button x:Name="btnBCU" Style="{StaticResource Btn}" Content="Bulk Crap Uninstaller"/>
                   </WrapPanel>
                 </StackPanel>
               </ContentControl>
@@ -1486,16 +1548,16 @@ try {
         $remota = "$(Invoke-RestMethod "https://raw.githubusercontent.com/$TallerRepo/main/app/version.txt?t=$([DateTime]::Now.Ticks)" -TimeoutSec 10 -UseBasicParsing)".Trim()
     } catch {}
     if ($remota -match '^\d+(\.\d+)+$' -and $remota -ne $TallerVersion) {
-        $r = [System.Windows.MessageBox]::Show("Taller PC no pudo abrirse, pero ya hay una versión nueva ($remota) que puede arreglarlo.`n`n¿Instalarla ahora? Tarda unos segundos y se abre sola.", 'Taller PC', 'YesNo', 'Warning')
+        $r = [System.Windows.MessageBox]::Show("McKay System no pudo abrirse, pero ya hay una versión nueva ($remota) que puede arreglarlo.`n`n¿Instalarla ahora? Tarda unos segundos y se abre sola.", 'McKay System', 'YesNo', 'Warning')
         if ($r -eq 'Yes') {
             Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/$TallerRepo/main/run.ps1 | iex`""
         }
     } else {
-        [System.Windows.MessageBox]::Show("No se pudo crear la ventana: $fallo", 'Taller PC', 'OK', 'Error') | Out-Null
+        [System.Windows.MessageBox]::Show("No se pudo crear la ventana: $fallo", 'McKay System', 'OK', 'Error') | Out-Null
     }
     exit 1
 }
-Update-Splash $script:Splash
+Set-Splash 'Preparando las secciones...' 45
 
 # Referencias a los controles con nombre (los de las plantillas quedan en $null: no se usan)
 $nombres = ([regex]::Matches($Xaml, 'x:Name="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }) | Select-Object -Unique
@@ -1549,7 +1611,7 @@ function Get-UltimaVez { param([string]$Clave)
         if (-not $fecha) { continue }
         $dias = ((Get-Date).Date - $fecha.Date).Days
         $cuando = if ($dias -eq 0) { "hoy a las $($fecha.ToString('HH:mm'))" } elseif ($dias -eq 1) { "ayer a las $($fecha.ToString('HH:mm'))" } elseif ($dias -lt 30) { "hace $dias días" } else { "el $($fecha.ToString('dd/MM/yyyy'))" }
-        $que = if ($l -match 'Análisis: (\d+) ítem') { " · encontró $($matches[1]) cosas" } else { '' }
+        $que = if ($l -match 'Análisis: (\d+) ítem') { " · encontró $(Plural ([int]$matches[1]) 'cosa' 'cosas')" } else { '' }
         return "Última vez: $cuando$que"
     }
     return 'Todavía no lo usaste en esta PC'
@@ -1626,13 +1688,13 @@ function New-Proporcion { param([double]$Pct)
 }
 
 function Format-Bytes { param([double]$Bytes)
-    if ($Bytes -ge 1GB) { '{0:N1} GB' -f ($Bytes / 1GB) } elseif ($Bytes -ge 1MB) { '{0:N0} MB' -f ($Bytes / 1MB) } elseif ($Bytes -gt 0) { '{0:N0} KB' -f [math]::Max(1, $Bytes / 1KB) } else { '0 MB' }
+    if ($Bytes -ge 1GB) { [string]::Format($TallerEs, '{0:N1} GB', $Bytes / 1GB) } elseif ($Bytes -ge 1MB) { [string]::Format($TallerEs, '{0:N0} MB', $Bytes / 1MB) } elseif ($Bytes -gt 0) { [string]::Format($TallerEs, '{0:N0} KB', [math]::Max(1, $Bytes / 1KB)) } else { '0 MB' }
 }
 # "1,2 GB" / "860 MB" (como los escribe Format-Tamano en esta misma PC) a bytes
 function ConvertTo-Bytes { param([string]$Texto)
     if ($Texto -notmatch '([\d\.,\s]+)\s*(KB|MB|GB|TB)\b') { return 0 }
     $num = ($matches[1] -replace '\s', ''); $uni = $matches[2].ToUpper(); $v = 0.0
-    if (-not [double]::TryParse($num, [Globalization.NumberStyles]::Number, [Globalization.CultureInfo]::CurrentCulture, [ref]$v)) { return 0 }
+    if (-not [double]::TryParse($num, [Globalization.NumberStyles]::Number, $TallerEs, [ref]$v)) { return 0 }
     switch ($uni) { 'KB' { $v * 1KB } 'MB' { $v * 1MB } 'GB' { $v * 1GB } 'TB' { $v * 1TB } }
 }
 
@@ -1646,7 +1708,7 @@ function Format-FechaCorta { param([string]$Texto)
 }
 
 function Get-TituloPuntaje { param([int]$v)
-    if ($v -ge 80) { 'Tu PC está bien' } elseif ($v -ge 60) { 'Tu PC está aceptable' } elseif ($v -ge 40) { 'Tu PC necesita atención' } else { 'Tu PC tiene problemas' }
+    if ($v -ge 85) { 'Tu PC está muy bien' } elseif ($v -ge 70) { 'Tu PC está bien' } elseif ($v -ge 50) { 'Tu PC necesita atención' } else { 'Tu PC tiene problemas' }
 }
 
 # Qué revisa cada módulo (chips de la pantalla de inicio del módulo) y cuánto tarda
@@ -1657,7 +1719,7 @@ $ModRevisa = @{
     Red           = @(@('EC4A', 'Velocidad'), @('E701', 'Estabilidad (ping)'), @('E701', 'Señal y canal del Wi-Fi'), @('E774', 'DNS más rápido'))
     Actualizar    = @(@('E895', 'Programas desactualizados'), @('EA18', 'Con fallas de seguridad'), @('E7BA', 'Sin soporte'), @('E7B8', 'Componentes que faltan'), @('EA18', 'Lista de virus de Defender'))
     Limpiar       = @(@('E74D', 'Temporales y cachés'), @('E774', 'Navegadores y apps'), @('EC7A', 'Drivers viejos'), @('E7B8', 'Restos de programas'), @('E770', 'Windows'))
-    Optimizar     = @(@('E7E8', 'Lo que demora el arranque'), @('E713', 'Programas y tareas que arrancan solos'), @('E7B8', 'Apps de fondo'), @('E72E', 'Publicidad y privacidad'), @('E734', 'IA de Windows'), @('E774', 'Edge'))
+    Optimizar     = @(@('E7E8', 'Lo que demora el arranque'), @('E9E9', 'Programas y tareas que arrancan solos'), @('E7B8', 'Apps de fondo'), @('E72E', 'Publicidad y privacidad'), @('E734', 'IA de Windows'), @('E774', 'Edge'))
     Desinstalar   = @(@('E7B8', 'Programas y apps de la Store'), @('E7FC', 'Juegos de Steam'), @('E8B7', 'Programas sin desinstalador'), @('E74D', 'Restos con puntaje de confianza'), @('E81C', 'Copia de respaldo'))
     Reparar       = @(@('E90F', 'Archivos de Windows (DISM y SFC)'), @('EDA2', 'Disco'), @('E895', 'Windows Update'), @('E701', 'Red'), @('E7B8', 'Microsoft Store'))
     Drivers       = @(@('E7BA', 'Dispositivos con problemas'), @('E895', 'Drivers de Windows Update'), @('E81C', 'Copia de respaldo'))
@@ -1682,7 +1744,7 @@ $Tableros = @{
 # Íconos de los síntomas de "¿Qué le pasa a mi PC?" (glifo de Segoe Fluent Icons y color)
 $IconosSintoma = @{
     lenta = @('EC4A', 'Azul'); internet = @('E701', 'Azul'); sonido = @('E767', 'Violeta'); calor = @('E706', 'Ambar')
-    cuelga = @('E783', 'Rojo'); pantallazo = @('E7BA', 'Rojo'); arranque = @('E7E8', 'Verde'); espacio = @('EDA2', 'Violeta'); bateria = @('E83F', 'Verde')
+    cuelga = @('E783', 'Rojo'); pantallazo = @('E7BA', 'Rojo'); arranque = @('E7E8', 'Azul'); espacio = @('EDA2', 'Azul'); bateria = @('E83F', 'Ambar')
 }
 
 # Ícono y colores de un grupo de la lista según de qué se trata
@@ -1696,7 +1758,7 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
         if ($g -match 'resumen') { return @((Glifo 'EDA2'), $Tonos.Azul) }
         if ($g -match 'tipo de archivo') { return @((Glifo 'E8F1'), $Tonos.Azul) }
         if ($g -match 'grabaciones|videos') { return @((Glifo 'E714'), $Tonos.Violeta) }
-        if ($g -match 'juegos') { return @((Glifo 'E7FC'), $Tonos.Verde) }
+        if ($g -match 'juegos') { return @((Glifo 'E7FC'), $Tonos.Azul) }
         if ($g -match 'instaladores') { return @((Glifo 'E896'), $Tonos.Azul) }
         if ($g -match 'copias|virtuales') { return @((Glifo 'E8F1'), $Tonos.Gris) }
         if ($g -match 'sin cambios') { return @((Glifo 'E823'), $Tonos.Ambar) }
@@ -1711,14 +1773,14 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     }
     if ($Clave -eq 'Seguridad') {
         if ($g -match 'amenaza|rastro|escondite') { return @((Glifo 'E7BA'), $Tonos.Rojo) }
-        if ($g -match 'remoto|cuentas') { return @((Glifo 'E77B'), $Tonos.Violeta) }
-        if ($g -match '^red') { return @((Glifo 'E701'), $Tonos.Azul) }
-        if ($g -match 'navegador|extensiones') { return @((Glifo 'E774'), $Tonos.Violeta) }
+        if ($g -match 'remoto|cuentas') { return @((Glifo 'E77B'), $Tonos.Ambar) }
+        if ($g -match '^red') { return @((Glifo 'E701'), $Tonos.Ambar) }
+        if ($g -match 'navegador|extensiones') { return @((Glifo 'E774'), $Tonos.Ambar) }
         if ($g -match 'exclusiones') { return @((Glifo 'E7BA'), $Tonos.Ambar) }
         return @((Glifo 'EA18'), $Tonos.Verde)
     }
     if ($g -match 'segur|falla|sin soporte|urgente|peligr') { return @((Glifo 'E7BA'), $Tonos.Rojo) }
-    if ($g -match 'driver|placa|dispositivo|bios') { return @((Glifo 'EC7A'), $Tonos.Verde) }
+    if ($g -match 'driver|placa|dispositivo|bios') { return @((Glifo 'EC7A'), $Tonos.Azul) }
     if ($g -match 'deshacer|anterior|volver|respaldo') { return @((Glifo 'E7A7'), $Tonos.Azul) }
     if ($g -match 'antes y desp|cómo funciona|como funciona|informaci') { return @((Glifo 'E946'), $Tonos.Gris) }
     if ($g -match 'privacidad|publicidad|sugerencias') { return @((Glifo 'EA18'), $Tonos.Violeta) }
@@ -1727,8 +1789,8 @@ function Get-EstiloGrupo { param([string]$Grupo, [string]$Clave)
     if ($g -match 'app|navegador|programa|componente|tienda') { return @((Glifo 'E71D'), $Tonos.Violeta) }
     if ($g -match 'windows|sistema|disco') { return @((Glifo 'E770'), $Tonos.Azul) }
     if ($g -match 'resto|revis|papelera') { return @((Glifo 'E74D'), $Tonos.Gris) }
-    $ico = if ($NavIcono.ContainsKey($Clave)) { Glifo $NavIcono[$Clave] } else { Glifo 'E713' }
-    return @($ico, @($Pal.ACC, $Pal.ACCT))
+    $ico = if ($NavIcono.ContainsKey($Clave)) { Glifo $NavIcono[$Clave] } else { Glifo 'E946' }
+    return @($ico, $Tonos.Azul)
 }
 
 # Fila de "qué hacer" a partir de un hallazgo del diagnóstico
@@ -1737,7 +1799,7 @@ function New-Hallazgo { param($P)
     $e = switch ($niv) {
         'FALLA'   { @('Urgente', (Glifo 'E7BA'), $Pal.BAD, $Pal.BADT) }
         'REVISAR' { @('Revisar', (Glifo 'E7BA'), $Pal.WARN, $Pal.WARNT) }
-        'MEJORA'  { @('Mejora', (Glifo 'E945'), $Pal.ACC, $Pal.ACCT) }
+        'MEJORA'  { @('Mejora', (Glifo 'E945'), $Tonos.Azul[0], $Tonos.Azul[1]) }
         default   { @('Info', (Glifo 'E946'), $Pal.MUTE, $Pal.GRAYT) }
     }
     $mod = "$($P.Modulo)"
@@ -1745,7 +1807,7 @@ function New-Hallazgo { param($P)
     $det = if ($P.Accion) { "$($P.Detalle) · $($P.Accion)" } else { "$($P.Detalle)" }
     [pscustomobject]@{
         Componente = "$($P.Componente)"; Detalle = $det; Etiqueta = $e[0]; Icono = $e[1]; Tinta = $e[2]; Fondo = $e[3]
-        Boton   = $(if ($mod -like 'ms-settings:*') { 'Abrir' } elseif ($NavTitulo.ContainsKey($mod)) { $NavTitulo[$mod] } else { 'Ver informe' })
+        Boton   = $(if ($mod -like 'ms-settings:*') { 'Abrir ajustes' } elseif ($NavTitulo.ContainsKey($mod)) { "Ir a $($NavTitulo[$mod])" } else { 'Ver informe' })
         Destino = $(if ($mod -like 'ms-settings:*' -or $NavTitulo.ContainsKey($mod)) { $mod } else { 'INFORME' })
     }
 }
@@ -1776,6 +1838,37 @@ function Set-NavActivo { param([string]$Clave)
     }
 }
 
+# Aparición suave de una sección (opacidad y un leve desplazamiento hacia arriba)
+function Show-Aparecer { param($El)
+    try {
+        $dur = New-Object System.Windows.Duration([TimeSpan]::FromMilliseconds(190))
+        $ease = New-Object System.Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseOut'
+        $a = New-Object System.Windows.Media.Animation.DoubleAnimation(0, 1, $dur); $a.EasingFunction = $ease
+        $El.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $a)
+        $tt = New-Object System.Windows.Media.TranslateTransform
+        $El.RenderTransform = $tt
+        $b = New-Object System.Windows.Media.Animation.DoubleAnimation(8, 0, $dur); $b.EasingFunction = $ease
+        $tt.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $b)
+    } catch {}
+}
+# El puntaje sube de 0 a su valor (número y arco) la primera vez que se muestra
+function Start-ContarPuntaje { param([int]$Hasta)
+    if ($script:TimerCuenta) { $script:TimerCuenta.Stop() }
+    $script:CuentaHasta = $Hasta; $script:CuentaIni = Get-Date
+    $t = New-Object System.Windows.Threading.DispatcherTimer
+    $t.Interval = [TimeSpan]::FromMilliseconds(16)
+    $t.Add_Tick({
+        $p = ((Get-Date) - $script:CuentaIni).TotalMilliseconds / 750
+        if ($p -ge 1) { $v = $script:CuentaHasta; $script:TimerCuenta.Stop() } else { $v = [int][math]::Round($script:CuentaHasta * (1 - [math]::Pow(1 - $p, 3))) }
+        $txtScore.Text = "$v"
+        Set-Arco $arcInicio ([math]::Max(1, $v)) 84 7
+        $arcInicio.Stroke = Pincel (ColorValorApp $script:CuentaHasta)
+    })
+    $script:TimerCuenta = $t
+    $txtScore.Text = '0'
+    $t.Start()
+}
+
 function Show-Pagina { param([string]$Clave)
     if ($script:TrabajoMod -and $ModInfo.ContainsKey($Clave) -and $Clave -ne $script:ModActual) {
         Show-Dialogo -Titulo "Esperá a que termine $($ModInfo[$script:ModActual].T)" -Texto 'Cuando termine, vas a poder abrir otra sección.' -Si 'Entendido' -No '' -Icono 'E916'
@@ -1784,14 +1877,14 @@ function Show-Pagina { param([string]$Clave)
     }
     foreach ($p in $pgInicio, $pgDiag, $pgAcerca, $pgModulo) { $p.Visibility = 'Collapsed' }
     Set-NavActivo $Clave
-    if ($ModInfo.ContainsKey($Clave)) { Show-Modulo $Clave; return }
+    if ($ModInfo.ContainsKey($Clave)) { Show-Modulo $Clave; Show-Aparecer $pgModulo; return }
     switch ($Clave) {
-        'Diag'   { $pgDiag.Visibility = 'Visible'; Update-Manual }
+        'Diag'   { $pgDiag.Visibility = 'Visible'; Update-Manual; Show-Aparecer $pgDiag }
         'Acerca' {
-            $pgAcerca.Visibility = 'Visible'
+            $pgAcerca.Visibility = 'Visible'; Show-Aparecer $pgAcerca
             foreach ($m in $Menu) { if ($m.K) { $r = $Win.FindName("nav$($m.K)"); if ($r.IsChecked) { $r.IsChecked = $false } } }
         }
-        default  { $pgInicio.Visibility = 'Visible'; Update-Disco }
+        default  { $pgInicio.Visibility = 'Visible'; Update-Disco; Show-Aparecer $pgInicio }
     }
 }
 
@@ -1803,7 +1896,7 @@ function Go-To { param([string]$Clave)
 
 function Update-Manual {
     $m = Get-PruebasManuales
-    $txtManual.Text = if ($m) { "Hechas el $($m.Fecha): el próximo diagnóstico las incluye." }
+    $txtManual.Text = if ($m) { "Hechas $(Format-Fecha "$($m.Fecha)"): el próximo diagnóstico las incluye." }
                       else { 'Parlantes, micrófono, cámara, pantalla, teclado, touchpad, cargador y USB. Se abren en una ventana aparte.' }
 }
 
@@ -1819,6 +1912,47 @@ function Update-Disco {
 }
 
 # Llena Inicio y Diagnóstico con el último diagnóstico guardado
+# Mini gráfico del puntaje en los últimos diagnósticos (tarjeta "Cómo viene tu PC")
+function Show-Evolucion { param($Hist)
+    $cvEvo.Children.Clear()
+    $h = @($Hist); [array]::Reverse($h)   # del más viejo al más nuevo
+    if ($h.Count -lt 2) {
+        $cvEvo.Visibility = 'Collapsed'; $gdEvoEje.Visibility = 'Collapsed'; $txtEvoDelta.Text = ''
+        return
+    }
+    $cvEvo.Visibility = 'Visible'; $gdEvoEje.Visibility = 'Visible'
+    $ancho = 248.0; $alto = 64.0; $m = 7.0
+    $y = { param([int]$v) $m + ($alto - 2 * $m) * (1 - [math]::Max(0, [math]::Min(100, $v)) / 100.0) }
+    $dx = ($ancho - 2 * $m) / ($h.Count - 1)
+    # Líneas guía en 50 y 70 (donde cambia el color)
+    foreach ($g in 50, 70) {
+        $ln = New-Object System.Windows.Shapes.Line
+        $ln.X1 = 0; $ln.X2 = $ancho; $ln.Y1 = & $y $g; $ln.Y2 = $ln.Y1
+        $ln.Stroke = Pincel '#E6E9EE'; $ln.StrokeThickness = 1; $ln.StrokeDashArray = [System.Windows.Media.DoubleCollection]::Parse('3 3')
+        [void]$cvEvo.Children.Add($ln)
+    }
+    $pl = New-Object System.Windows.Shapes.Polyline
+    $pl.Stroke = Pincel '#A3ACB9'; $pl.StrokeThickness = 2; $pl.StrokeLineJoin = 'Round'
+    for ($i = 0; $i -lt $h.Count; $i++) { [void]$pl.Points.Add((New-Object System.Windows.Point(($m + $i * $dx), (& $y ([int]$h[$i].Total))))) }
+    [void]$cvEvo.Children.Add($pl)
+    for ($i = 0; $i -lt $h.Count; $i++) {
+        $v = [int]$h[$i].Total
+        $ult = ($i -eq $h.Count - 1)
+        $d = if ($ult) { 10.0 } else { 7.0 }
+        $el = New-Object System.Windows.Shapes.Ellipse
+        $el.Width = $d; $el.Height = $d; $el.Fill = Pincel (ColorValorApp $v); $el.Stroke = Pincel '#FFFFFF'; $el.StrokeThickness = 1.5
+        $el.ToolTip = "$v de 100 · $(Format-FechaCorta "$($h[$i].Fecha)")"
+        [System.Windows.Controls.Canvas]::SetLeft($el, $m + $i * $dx - $d / 2)
+        [System.Windows.Controls.Canvas]::SetTop($el, (& $y $v) - $d / 2)
+        [void]$cvEvo.Children.Add($el)
+    }
+    $dif = [int]$h[-1].Total - [int]$h[-2].Total
+    $txtEvoDelta.Text = if ($dif -gt 0) { "+$dif desde el anterior" } elseif ($dif -lt 0) { "$dif desde el anterior" } else { 'Igual que el anterior' }
+    $txtEvoDelta.Foreground = Pincel $(if ($dif -gt 0) { $Pal.OK } elseif ($dif -lt 0) { $Pal.BAD } else { $Pal.MUTE })
+    $txtEvoDesde.Text = Format-FechaCorta "$($h[0].Fecha)"
+    $txtEvoHasta.Text = Format-FechaCorta "$($h[-1].Fecha)"
+}
+
 function Update-Inicio {
     $hist = @(Get-Historial -Max 10)
     $bxAdmin.Visibility = if (Test-Admin) { 'Collapsed' } else { 'Visible' }
@@ -1826,7 +1960,7 @@ function Update-Inicio {
     if (-not $hist.Count) {
         $bxVacio.Visibility = 'Visible'; $gdResumen.Visibility = 'Collapsed'
         $bxDiagVacio.Visibility = 'Visible'; $gdDiagRes.Visibility = 'Collapsed'
-        $bdPcScore.Visibility = 'Collapsed'; $btnDiagInforme.IsEnabled = $false
+        $btnDiagInforme.IsEnabled = $false
         return
     }
     $bxVacio.Visibility = 'Collapsed'; $gdResumen.Visibility = 'Visible'
@@ -1839,8 +1973,8 @@ function Update-Inicio {
     $cuando = Format-FechaCorta "$($u.Fecha)"
 
     # Inicio
-    $txtScore.Text = "$total"
     Set-Arco $arcInicio $total 84 7
+    if ($script:PuntajeMostrado -ne "$($u.Fecha)") { $script:PuntajeMostrado = "$($u.Fecha)"; Start-ContarPuntaje $total } else { $txtScore.Text = "$total" }
     $txtScoreTit.Text = Get-TituloPuntaje $total
     $txtScoreSub.Text = "$cosas. Diagnóstico de $cuando."
     $cats = @($u.Categorias | Where-Object { $_ } | ForEach-Object {
@@ -1855,13 +1989,8 @@ function Update-Inicio {
         [pscustomobject]@{ Titulo = "$($_.Total) de 100 · $($_.Estado)"; Fecha = (Format-FechaCorta "$($_.Fecha)"); Html = "$($_.Html)"; Color = (ColorValorApp ([int]$_.Total)) }
     })
     $txtHistVacio.Visibility = if ($hist.Count -gt 1) { 'Collapsed' } else { 'Visible' }
+    Show-Evolucion @($hist | Select-Object -First 8)
 
-    # Menú lateral
-    $txtPcScore.Text = "$total"
-    $col = ColorValorApp $total
-    $txtPcScore.Foreground = Pincel $col
-    $bdPcScore.Background = Pincel $(if ($col -eq $Pal.OK) { $Pal.OKT } elseif ($col -eq $Pal.ACC) { $Pal.ACCT } elseif ($col -eq $Pal.WARN) { $Pal.WARNT } else { $Pal.BADT })
-    $bdPcScore.Visibility = 'Visible'
 
     # Diagnóstico
     $txtDiagScore.Text = "$total"
@@ -1883,7 +2012,7 @@ function Update-Inicio {
         $barras.Add([pscustomobject]@{
             Puntos = "$t"
             Color = $col
-            Fondo = $(if ($i -eq $ultimo) { $(if ($col -eq $Pal.OK) { $Pal.OKT } elseif ($col -eq $Pal.ACC) { $Pal.ACCT } elseif ($col -eq $Pal.WARN) { $Pal.WARNT } else { $Pal.BADT }) } else { $Pal.GRAYT })
+            Fondo = $(if ($i -eq $ultimo) { FondoDeColor $col } else { $Pal.GRAYT })
             Etiqueta = $(if ($fe.Length -ge 16) { $fe.Substring(8, 2) + '/' + $fe.Substring(5, 2) + ' ' + $fe.Substring(11, 5) } elseif ($fe.Length -ge 10) { $fe.Substring(8, 2) + '/' + $fe.Substring(5, 2) } else { '' })
         })
         $i++
@@ -1892,7 +2021,7 @@ function Update-Inicio {
     $lstHistBar.Visibility = if ($barras.Count -ge 2) { 'Visible' } else { 'Collapsed' }
     $iconoCat = @{ Hardware = 'E770'; Windows = 'E713'; Seguridad = 'EA18'; Rendimiento = 'EC4A' }
     $lstDiagCats.ItemsSource = @($cats | ForEach-Object {
-        $tono = if ($_.Color -eq $Pal.OK) { $Pal.OKT } elseif ($_.Color -eq $Pal.ACC) { $Pal.ACCT } elseif ($_.Color -eq $Pal.WARN) { $Pal.WARNT } else { $Pal.BADT }
+        $tono = FondoDeColor $_.Color
         [pscustomobject]@{ Nombre = $_.Nombre; Valor = $_.Valor; Color = $_.Color; Lleno = $_.Lleno; Vacio = $_.Vacio; Tinta = $_.Color; Fondo = $tono; Icono = (Glifo $(if ($iconoCat.ContainsKey($_.Nombre)) { $iconoCat[$_.Nombre] } else { 'E946' })) }
     })
     $lstDiag.ItemsSource = @($prios | ForEach-Object { New-Hallazgo $_ })
@@ -1932,6 +2061,8 @@ function Start-Diagnostico {
     $ps.Runspace = $rs
     [void]$ps.AddScript({
         param($Ruta, $Completo, $Anon, $Sync)
+        # Los números que muestra el módulo, como se escriben acá (370,1 GB). Los datos guardados usan la invariante.
+        try { [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('es-AR') } catch {}
         try { & $Ruta -Completo:$Completo -Anonimizar:$Anon -Sync $Sync | Out-Null }
         catch { $Sync.Error = '{0} | {1} | {2}' -f $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' '), ($_.ScriptStackTrace -replace '\s+', ' ') }
         finally { $Sync.Terminado = $true }
@@ -1965,7 +2096,7 @@ function Complete-Diagnostico {
     } else {
         $bdFinIco.Background = Pincel $Pal.BADT; $txtFinIco.Foreground = Pincel $Pal.BAD; $txtFinIco.Text = Glifo 'E7BA'
         $txtFin.Text = 'El diagnóstico no pudo terminar'
-        $txtFinSub.Text = "Detalle: $($s.Error)`nEl registro completo está en Ajustes y Acerca de > Ver registro de acciones."
+        $txtFinSub.Text = "Detalle: $($s.Error)`nEl registro completo está en Acerca de (arriba a la derecha) > Ver registro de acciones."
         $wpFin.Visibility = 'Collapsed'
         Write-TallerLog 'App' "Diagnóstico con error: $($s.Error)"
     }
@@ -2002,6 +2133,8 @@ $TimerMod.Interval = [TimeSpan]::FromMilliseconds(250)
 function Set-ModEstado { param([string]$E)
     $script:ModEstado = $E
     $bxModInicio.Visibility = if ($E -eq 'inicio') { 'Visible' } else { 'Collapsed' }
+    # En la pantalla de inicio del módulo ya está "Analizar ahora": el botón de arriba aparece después
+    $btnModAnalizar.Visibility = if ($E -eq 'inicio') { 'Collapsed' } else { 'Visible' }
     $hay = @($script:ModItems).Count -gt 0
     $bxModResumen.Visibility = if ($E -eq 'lista' -and -not $script:ModTablero) { 'Visible' } else { 'Collapsed' }
     $lstTablero.Visibility = if ($E -eq 'lista' -and $script:ModTablero) { 'Visible' } else { 'Collapsed' }
@@ -2020,8 +2153,8 @@ function Show-Modulo { param([string]$Clave)
         $script:ModActual = $Clave
         $txtModTit.Text = $ModInfo[$Clave].T
         $txtModSub.Text = if ($ModSub.ContainsKey($Clave)) { $ModSub[$Clave] } else { '' }
-        $txtModDesc.Text = $ModInfo[$Clave].D
-        $txtModIniIco.Text = if ($NavIcono.ContainsKey($Clave)) { Glifo $NavIcono[$Clave] } else { Glifo 'E713' }
+        $txtModDesc.Text = if ($ModCorto.ContainsKey($Clave)) { $ModCorto[$Clave] } else { $ModInfo[$Clave].D }
+        $txtModIniIco.Text = if ($NavIcono.ContainsKey($Clave)) { Glifo $NavIcono[$Clave] } else { Glifo 'E946' }
         $txtDetNota.Text = if ($ModNota.ContainsKey($Clave)) { $ModNota[$Clave] } else { 'Nada se aplica hasta que toques el botón de abajo.' }
         $txtModAnalizar.Text = 'Analizar'
         $lstModRevisa.ItemsSource = @(if ($ModRevisa.ContainsKey($Clave)) { foreach ($r in $ModRevisa[$Clave]) { [pscustomobject]@{ Ico = (Glifo $r[0]); T = $r[1] } } })
@@ -2156,6 +2289,7 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     $ps.Runspace = $rs
     [void]$ps.AddScript({
         param($Ruta, $Modo, $Ids, $Desm, $Sync)
+        try { [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('es-AR') } catch {}
         try { & $Ruta -Modo $Modo -Ids $Ids -Desmarcados $Desm -Sync $Sync | Out-Null }
         catch { $Sync.Error = '{0} | {1}' -f $_.Exception.Message, ("$($_.InvocationInfo.PositionMessage)" -replace '\s+', ' ') }
         finally { $Sync.Terminado = $true }
@@ -2166,7 +2300,7 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     [void]$ps.AddArgument([string[]]@($Desmarcados))
     [void]$ps.AddArgument($script:SyncMod)
     $script:TrabajoMod = @{ PS = $ps; RS = $rs; H = $ps.BeginInvoke(); Inicio = Get-Date }
-    Write-TallerLog $script:ModActual ("{0} iniciado ({1} ítem(s))" -f $Modo, @($Ids).Count)
+    Write-TallerLog $script:ModActual ("{0} iniciado ({1})" -f $Modo, (Plural @($Ids).Count 'ítem' 'ítems'))
     $TimerMod.Start()
 }
 
@@ -2184,7 +2318,7 @@ function Complete-Modulo {
     }
     if ($s.Error) {
         if (-not (Test-Admin) -and "$($s.Error)" -match '(?i)requires elevation|requiere elevaci|access is denied|acceso denegado|administrator|administrador') {
-            Set-ModFin 'error' 'Esto necesita permisos de administrador' 'Taller PC está abierto sin permisos, y esta parte los necesita para funcionar. Andá a Inicio y tocá "Abrir con permisos" (Windows te va a preguntar si dejás que haga cambios: decí que sí).'
+            Set-ModFin 'error' 'Esto necesita permisos de administrador' 'McKay System está abierto sin permisos, y esta parte los necesita para funcionar. Andá a Inicio y tocá "Abrir con permisos" (Windows te va a preguntar si dejás que haga cambios: decí que sí).'
         } else {
             Set-ModFin 'error' 'Algo salió mal' "Detalle: $($s.Error)"
         }
@@ -2279,7 +2413,7 @@ function Complete-Modulo {
         $avisosFin = @(); if ($r -and $r.Avisos) { $avisosFin = @($r.Avisos) }
         if ($avisosFin.Count) {
             # Algo no se pudo: se dice en el título, con ícono amarillo, y se lista qué y por qué
-            $tit = "$tit, pero $($avisosFin.Count) cosa(s) no se pudieron hacer"
+            $tit = "$tit, pero $(if ($avisosFin.Count -eq 1) { '1 cosa no se pudo hacer' } else { "$($avisosFin.Count) cosas no se pudieron hacer" })"
             $txt = ("No se pudo:`n" + (($avisosFin | ForEach-Object { "  • $_" }) -join "`n") + "`n`n" + $txt).Trim()
             Set-ModFin 'aviso' $tit $txt ([bool]$r.Reinicio)
         } else {
@@ -2287,7 +2421,7 @@ function Complete-Modulo {
         }
         if ($script:ModActual -eq 'Limpiar') { Set-Badge 'Limpiar' '' }
         if ($script:ModActual -eq 'Actualizar') { Set-Badge 'Actualizar' '' }
-        if (-not $Win.IsActive -and $r) { Show-Aviso -Titulo "Taller PC: $tit" -Texto (($txt -split "`n")[0]) }
+        if (-not $Win.IsActive -and $r) { Show-Aviso -Titulo "McKay System: $tit" -Texto (($txt -split "`n")[0]) }
     }
 }
 
@@ -2396,7 +2530,7 @@ foreach ($m in $Menu) {
     $sub = if ($ModSub.ContainsKey($m.K)) { $ModSub[$m.K] } elseif ($m.K -eq 'Diag') { 'Puntaje de salud y qué hacer primero.' } else { 'Resumen de tu PC.' }
     $Busqueda.Add([pscustomobject]@{ Clave = $m.K; Titulo = $m.T; Sub = $sub; Icono = (Glifo $m.I); Texto = (Get-SinAcentos ($m.T + ' ' + $Claves[$m.K])) })
 }
-$Busqueda.Add([pscustomobject]@{ Clave = 'Acerca'; Titulo = 'Ajustes y Acerca de'; Sub = 'Actualizar Taller PC, tus datos y el registro.'; Icono = (Glifo 'E713'); Texto = 'ajustes acerca de version actualizar taller pc registro datos configuracion' })
+$Busqueda.Add([pscustomobject]@{ Clave = 'Acerca'; Titulo = 'Acerca de McKay System'; Sub = 'Versión, actualizaciones, tus datos, registro y licencias.'; Icono = (Glifo 'E946'); Texto = 'ajustes acerca de version actualizar mckay system taller pc registro datos configuracion licencias creditos' })
 
 function Update-Busqueda {
     $q = Get-SinAcentos $txtBuscar.Text.Trim()
@@ -2469,7 +2603,6 @@ $btnMantener.Add_Click({
     if ($script:ModActual -eq 'Mantenimiento' -and -not $script:TrabajoMod -and $script:ModEstado -eq 'inicio') { Start-Modulo 'Analizar' }
 })
 $btnDiscoLimpiar.Add_Click({ Go-To 'Limpiar' })
-foreach ($t in $btnTileA, $btnTileB, $btnTileC) { $t.Add_Click({ Go-To "$($this.Tag)" }) }
 
 $btnIniciar.Add_Click({ Start-Diagnostico })
 $btnDiagInforme.Add_Click({ Open-Archivo $script:UltimoHtml })
@@ -2511,6 +2644,8 @@ $btnDatos.Add_Click({ Start-Process explorer.exe $TallerDatos })
 $btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $TallerDatos 'logs') })
 $btnGitHub.Add_Click({ Start-Process "https://github.com/$TallerRepo" })
 $btnWeb.Add_Click({ Start-Process $TallerWeb })
+$btnLicencias.Add_Click({ $l = Join-Path $AppDir 'licencias'; if (Test-Path $l) { Start-Process explorer.exe $l } else { Start-Process "https://github.com/$TallerRepo/tree/main/app/licencias" } })
+$btnBCU.Add_Click({ Start-Process 'https://github.com/Klocman/Bulk-Crap-Uninstaller' })
 $btnBuscarAct.Add_Click({
     $txtAct.Text = 'Consultando GitHub...'
     try {
@@ -2566,7 +2701,7 @@ function Start-ChequeoVersion {
         $vNueva = $null; $vActual = $null
         if (-not [version]::TryParse($rem, [ref]$vNueva) -or -not [version]::TryParse($TallerVersion, [ref]$vActual)) { return }
         if ($vNueva -gt $vActual) {
-            $txtNuevaVer.Text = "Hay una versión nueva de Taller PC: la $rem (tenés la $TallerVersion). Se instala en menos de un minuto y no se pierde nada."
+            $txtNuevaVer.Text = "Hay una versión nueva de McKay System: la $rem (tenés la $TallerVersion). Se instala en menos de un minuto y no se pierde nada."
             $bxNuevaVer.Visibility = 'Visible'
             $txtAct.Text = "Hay una versión nueva: $rem (tenés la $TallerVersion)."
             $btnInstalarAct.Visibility = 'Visible'
@@ -2605,10 +2740,19 @@ $Win.Left = $area.Left + [math]::Max(0, ($area.Width - $Win.Width) / 2)
 $Win.Top  = $area.Top + [math]::Max(0, ($area.Height - $Win.Height) / 2)
 $script:AnchoOk = $Win.Width -ge 1100
 
-# Ícono de la ventana y de la barra de tareas
+# Ícono de la ventana y de la barra de tareas, y el logo de la barra de título y de Acerca
 try {
     $ico = Join-Path $AppDir 'TallerPC.ico'
     if (Test-Path $ico) { $Win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($ico)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad) }
+} catch {}
+try {
+    $lg = Join-Path $AppDir 'logo.png'
+    if (Test-Path $lg) {
+        $bmpLogo = New-Object System.Windows.Media.Imaging.BitmapImage
+        $bmpLogo.BeginInit(); $bmpLogo.UriSource = New-Object System.Uri($lg); $bmpLogo.CacheOption = [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad; $bmpLogo.EndInit(); $bmpLogo.Freeze()
+        $imgLogoBarra.Source = $bmpLogo
+        if ($imgLogoAcerca) { $imgLogoAcerca.Source = $bmpLogo }
+    }
 } catch {}
 
 $Win.Add_ContentRendered({ Close-Splash; Send-VentanaLista })
@@ -2621,9 +2765,16 @@ $Win.Add_SourceInitialized({
 # --- Arranque ----------------------------------------------------------------
 try {
     $cs = Get-CimInstance Win32_ComputerSystem
-    $txtPcNombre.Text = "$env:COMPUTERNAME"
-    $txtPcModelo.Text = (("{0} {1}" -f $cs.Manufacturer, $cs.Model).Trim() -replace '(?i)^(System manufacturer|To be filled by O\.E\.M\.)\s*', '' -replace '(?i)\s+(Inc\.?|Corporation|Co\.,? Ltd\.?)(?=\s)', '')
-} catch { $txtPcNombre.Text = "$env:COMPUTERNAME" }
+    # Tarjeta del equipo: el modelo (lo que la gente reconoce) y debajo Windows y la RAM
+    $pcModelo = (("{0} {1}" -f $cs.Manufacturer, $cs.Model).Trim() -replace '(?i)^(System manufacturer|To be filled by O\.E\.M\.)\s*', '' -replace '(?i)\s+(Inc\.?|Corporation|Co\.,? Ltd\.?)(?=\s)', '' -replace '(?i)^(System Product Name|To be filled by O\.E\.M\.)$', '').Trim()
+    $txtPcNombre.Text = if ($pcModelo) { $pcModelo } else { 'Esta PC' }
+    $pcOs = $null; try { $pcOs = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch {}
+    $pcWin = if ($pcOs) { ("$($pcOs.Caption)" -replace '(?i)^Microsoft\s+', '' -replace '(?i)\s+(Single Language|N)$', '').Trim() } else { 'Windows' }
+    $pcRam = [math]::Round([double]$cs.TotalPhysicalMemory / 1GB)
+    $txtPcModelo.Text = if ($pcRam -gt 0) { "$pcWin · $pcRam GB de RAM" } else { $pcWin }
+    $btnEquipo.ToolTip = "Nombre de la PC: $env:COMPUTERNAME. Tocá para ver la ficha técnica."
+    if (@(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).Count) { $txtPcIco.Text = Glifo 'E7F8' }
+} catch { $txtPcNombre.Text = 'Esta PC'; $txtPcModelo.Text = "$env:COMPUTERNAME" }
 $nombre = ''
 try {
     $cu = Get-CimInstance Win32_UserAccount -Filter "Name='$($env:USERNAME)' AND LocalAccount=True" -ErrorAction Stop | Select-Object -First 1
@@ -2637,11 +2788,12 @@ $fh = (Get-Date).ToString("dddd d 'de' MMMM", $Es)
 $txtFechaHoy.Text = $fh.Substring(0, 1).ToUpper() + $fh.Substring(1)
 
 if (-not $TallerPortatil) { Remove-TareaVieja }
-Update-Splash $script:Splash
+Set-Splash 'Leyendo tu último diagnóstico...' 75
 Update-Inicio
+Set-Splash 'Listo' 100
 Update-Manual
 $navInicio.IsChecked = $true
-Write-TallerLog 'App' "Taller PC $TallerVersion abierto (admin: $(Test-Admin))"
+Write-TallerLog 'App' "McKay System $TallerVersion abierto (admin: $(Test-Admin))"
 try { Start-ChequeoVersion } catch {}
 
 $app = New-Object System.Windows.Application

@@ -1,4 +1,4 @@
-﻿// TALLER PC - Escáner de espacio en disco (solo lee: no borra ni cambia nada)
+﻿// MCKAY SYSTEM - Escáner de espacio en disco (solo lee: no borra ni cambia nada)
 // Recorre una unidad o carpeta y junta: tamaño por carpeta (hasta cierta profundidad),
 // tamaño por tipo de archivo, los archivos más grandes y los grandes que no cambian
 // hace mucho. Lo usa modules\Espacio.ps1.

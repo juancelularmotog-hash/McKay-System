@@ -1,9 +1,9 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Desinstalar a fondo
+    MCKAY SYSTEM - Módulo Desinstalar a fondo
     --------------------------------------
     Basado en cómo lo hace Bulk Crap Uninstaller (BCU, github.com/Klocman/Bulk-Crap-Uninstaller,
-    licencia Apache 2.0), adaptado a Taller PC: nada se borra directo, todo va a un respaldo.
+    licencia Apache 2.0), adaptado a McKay System: nada se borra directo, todo va a un respaldo.
 
     Paso 1 (Analizar sin Ids): programas instalados, apps de la Microsoft Store, juegos de Steam y
             programas sin desinstalador (carpetas en Program Files que no figuran en la lista).
@@ -43,8 +43,8 @@ $Ocultar = '(?i)driver|controlador|chipset|redistributable|visual c\+\+|\.net (r
 $OcultarEditor = '(?i)^(intel|intel corporation|realtek|realtek semiconductor corp\.?|nvidia corporation|advanced micro devices, inc\.|synaptics|elan microelectronics|qualcomm.*|rivet networks|killer networking|conexant.*|waves audio.*|dolby laboratories.*|lunarg, inc\.)$'
 # Fabricantes de hardware: un ejecutable suyo en una carpeta "sin desinstalador" suele ser parte de un driver
 $EmpresaHardware = '(?i)\b(intel|realtek|nvidia|advanced micro devices|amd|qualcomm|synaptics|elan|dell|hewlett|hp inc|lenovo|asus|asustek|acer|micro-star|msi|conexant|waves|dolby|rivet|killer|broadcom|mediatek|alps|cirrus|tobii)\b'
-# Nunca se ofrece: Taller PC mismo
-$Nunca = '(?i)^taller pc'
+# Nunca se ofrece: McKay System mismo
+$Nunca = '(?i)^(mckay system|taller pc)'
 # Apps de la Store que nunca se ofrecen: la Store, el instalador de apps (lo usa Actualizar), Seguridad de
 # Windows y las bases que usan todas las demás apps
 $StoreNunca = '(?i)^(Microsoft\.(WindowsStore|StorePurchaseApp|DesktopAppInstaller|SecHealthUI|VCLibs|UI\.Xaml|NET\.|WindowsAppRuntime|Services\.Store|Winget|LanguageExperiencePack|OneDriveSync)|MicrosoftWindows\.|windows\.)'
@@ -408,7 +408,7 @@ function Format-Forma { param([string]$F)
         'store'       { 'Se quita sola, sin ventanas.' }
         'steam'       { 'Steam te pide confirmar en su ventana y borra el juego. Va primero, mientras estás.' }
         'manual'      { 'No tiene desinstalador: su carpeta se lleva al respaldo.' }
-        'msi-ventana' { 'Se abre el instalador de Windows y pide permiso (Taller PC está sin permisos de administrador). Va primero, mientras estás.' }
+        'msi-ventana' { 'Se abre el instalador de Windows y pide permiso (McKay System está sin permisos de administrador). Va primero, mientras estás.' }
         default       { 'Se abre su propio desinstalador: seguí sus pasos. Va primero, mientras estás.' }
     }
 }
@@ -450,7 +450,7 @@ if ($Modo -eq 'Analizar' -and -not $Ids.Count) {
         $img = if ($p.EsStore) { $p.Logo } else { "$($p.Icono)" }
         Add-Item -Id $id -Grupo $letra -Titulo $p.Nombre -Detalle ($partes -join ' · ') -Tamano $tam -Marcado $false -Imagen $img -Fecha $num -Oculto ([bool]$p.Oculto)
     }
-    Log ("   {0} programa(s), {1} app(s) de la Store, {2} juego(s) de Steam y {3} programa(s) sin desinstalador. {4} oculto(s)." -f @($lista | Where-Object { -not $_.Oculto }).Count, @($apps | Where-Object { -not $_.Oculto }).Count, $steam.Count, $sueltos.Count, @($todos | Where-Object { $_.Oculto }).Count)
+    Log ("   {0}, {1} de la Store, {2} de Steam y {3} sin desinstalador. Ocultos: {4}." -f (Plural @($lista | Where-Object { -not $_.Oculto }).Count 'programa' 'programas'), (Plural @($apps | Where-Object { -not $_.Oculto }).Count 'app' 'apps'), (Plural $steam.Count 'juego' 'juegos'), (Plural $sueltos.Count 'programa' 'programas'), @($todos | Where-Object { $_.Oculto }).Count)
     if ($Sync) { $Sync.Fase = 'Elegir' }
     Publish-Items
     return
@@ -468,7 +468,7 @@ if ($Modo -eq 'Analizar') {
     if (@($Ids | Where-Object { $_ -like 'steam:*' }).Count) { $steam = @(Get-JuegosSteam $todos) }
     $procs = Get-Procesos
     $elegidos = @($Ids | Where-Object { $_ -like 'prog:*' -or $_ -like 'app:*' -or $_ -like 'steam:*' -or $_ -like 'dir:*' })
-    Add-Item -Id 'info:como' -Grupo 'Cómo funciona' -Titulo 'Nada se borra directo' -Detalle 'Primero se desinstala con su propio desinstalador. Solo si quedó desinstalado, lo marcado se lleva a una carpeta de respaldo de Taller PC: si algo hacía falta, se puede devolver a su lugar.'
+    Add-Item -Id 'info:como' -Grupo 'Cómo funciona' -Titulo 'Nada se borra directo' -Detalle 'Primero se desinstala con su propio desinstalador. Solo si quedó desinstalado, lo marcado se lleva a una carpeta de respaldo de McKay System: si algo hacía falta, se puede devolver a su lugar.'
     $n = 0
     foreach ($e in $elegidos) {
         if ($e -like 'app:*') { $p = $apps | Where-Object { $_.Clave -eq $e } | Select-Object -First 1; $clave = $e }
@@ -494,7 +494,7 @@ if ($Modo -eq 'Analizar') {
             Add-Item -Id "manual:$clave" -Grupo $g -Titulo "Quitar $($p.Nombre) a mano" -Detalle ("{0}No tiene desinstalador (programa portable o instalación perdida): su carpeta se lleva al respaldo, con todo lo que tiene, y se puede devolver. {1}" -f $aviso, $p.Ubicacion) -Tamano (Format-Tamano (Get-TamanoCarpeta $p.Ubicacion)) -Marcado (-not $p.Desconocido -and -not $p.Hardware)
         } elseif ($rota) {
             $necesita = ($p.Clave -like 'HKEY_LOCAL_MACHINE*') -and -not $EsAdmin
-            Add-Item -Id "quitar:$clave" -Grupo $g -Titulo "Quitar $($p.Nombre) de la lista de programas" -Detalle ("Ya no está instalado: su desinstalador no existe. Se quita de la lista (queda copia .reg) y se limpian sus restos.{0}" -f $(if ($necesita) { ' Necesita abrir Taller PC con permisos de administrador.' } else { '' })) -Marcado (-not $necesita)
+            Add-Item -Id "quitar:$clave" -Grupo $g -Titulo "Quitar $($p.Nombre) de la lista de programas" -Detalle ("Ya no está instalado: su desinstalador no existe. Se quita de la lista (queda copia .reg) y se limpian sus restos.{0}" -f $(if ($necesita) { ' Necesita abrir McKay System con permisos de administrador.' } else { '' })) -Marcado (-not $necesita)
         } else {
             $det = Format-Forma (Get-FormaDesinstalar $p)
             if ($p.Oculto) { $det = "Es un componente oculto: lo puede necesitar Windows u otro programa. $det" }
@@ -555,7 +555,7 @@ if ($Modo -eq 'Analizar') {
         }
     }
     Publish-Items
-    Write-TallerLog 'Desinstalar' "Revisión de $n programa(s)"
+    Write-TallerLog 'Desinstalar' "Revisión de $(Plural $n 'programa' 'programas')"
     return
 }
 
@@ -609,7 +609,7 @@ function Get-Sub { param([string]$Prefijo, [string]$Clave)
 }
 
 Paso 'Creando punto de restauración' $total
-[void](New-PuntoRestauracion 'Taller PC - antes de desinstalar')
+[void](New-PuntoRestauracion 'McKay System - antes de desinstalar')
 
 foreach ($o in $objetivos) {
     if ($Sync -and $Sync.Cancelado) { break }
@@ -623,7 +623,7 @@ foreach ($o in $objetivos) {
             if (Save-Reg $nat "lista_$($p.Nombre)") { Remove-Item -Path "Registry::$($p.Clave)" -Recurse -Force -ErrorAction Stop }
             $ok = -not (Test-Path "Registry::$($p.Clave)")
         } elseif ($o.Accion -eq 'manual') {
-            if (-not (Test-RutaSegura $p.Ubicacion)) { throw "la carpeta $($p.Ubicacion) no se puede mover desde Taller PC." }
+            if (-not (Test-RutaSegura $p.Ubicacion)) { throw "la carpeta $($p.Ubicacion) no se puede mover desde McKay System." }
             Log "   Llevando la carpeta al respaldo: $($p.Ubicacion)"
             $movido += Move-AlRespaldo $p.Ubicacion $respaldo
             $ok = -not (Test-Path -LiteralPath $p.Ubicacion)
@@ -713,7 +713,7 @@ foreach ($o in $objetivos) {
         [void](Move-AlRespaldo $f $respaldo)
         if (-not (Test-Path -LiteralPath $f)) { $nRestos++ } else { Add-Aviso "no se pudo quitar el acceso directo $f." $p.Nombre }
     }
-    $res.Add(("{0}: {1}{2}." -f $p.Nombre, $(if ($o.Accion -eq 'quitar') { 'quitado de la lista' } else { 'desinstalado' }), $(if ($nRestos) { " y $nRestos resto(s) quitado(s)" } else { '' })))
+    $res.Add(("{0}: {1}{2}." -f $p.Nombre, $(if ($o.Accion -eq 'quitar') { 'quitado de la lista' } else { 'desinstalado' }), $(if ($nRestos) { " y $(Plural $nRestos 'resto quitado' 'restos quitados')" } else { '' })))
     Write-TallerLog 'Desinstalar' ("{0}: {1} ({2} restos)" -f $(if ($o.Accion -eq 'quitar') { 'Quitado de la lista' } else { 'Desinstalado' }), $p.Nombre, $nRestos)
 }
 

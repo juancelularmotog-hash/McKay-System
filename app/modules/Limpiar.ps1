@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Limpiar
+    MCKAY SYSTEM - Módulo Limpiar
     --------------------------
     Solo limpia cosas de Windows, de drivers y de programas: temporales, cachés,
     registros viejos, volcados de errores, drivers viejos que ya no se usan y
@@ -189,7 +189,7 @@ if ($Modo -eq 'Analizar') {
     try {
         $rb = (New-Object -ComObject Shell.Application).NameSpace(10)
         $tam = 0.0; foreach ($i in $rb.Items()) { $tam += [double]$i.ExtendedProperty('Size') }
-        if ($rb.Items().Count) { Add-Item -Id 'papelera' -Grupo 'Programas' -Titulo 'Papelera de reciclaje' -Detalle ("{0} elemento(s). Son archivos que borraste vos: revisala antes, porque una vez vaciada no se recuperan." -f $rb.Items().Count) -Tamano (Format-Tamano $tam) -Marcado $false }
+        if ($rb.Items().Count) { Add-Item -Id 'papelera' -Grupo 'Programas' -Titulo 'Papelera de reciclaje' -Detalle ("{0}. Son archivos que borraste vos: revisala antes, porque una vez vaciada no se recuperan." -f (Plural $rb.Items().Count 'elemento' 'elementos')) -Tamano (Format-Tamano $tam) -Marcado $false }
     } catch {}
 
     Paso 'Midiendo la caché de los navegadores' $pasos
@@ -217,7 +217,7 @@ if ($Modo -eq 'Analizar') {
     }
     $viejos = @(Get-RespaldosViejos)
     if ($viejos.Count) {
-        Add-Item -Id 'respaldos' -Grupo 'Apps' -Titulo 'Respaldos viejos de Taller PC' -Detalle ("{0} carpeta(s) con más de 30 días: drivers quitados y restos de programas desinstalados. Si en este tiempo no hizo falta nada, se pueden borrar." -f $viejos.Count) -Tamano (Format-Tamano (Get-TamanoCarpeta -Rutas $viejos)) -Marcado $true
+        Add-Item -Id 'respaldos' -Grupo 'Apps' -Titulo 'Respaldos viejos de McKay System' -Detalle ("{0} con más de 30 días: drivers quitados y restos de programas desinstalados. Si en este tiempo no hizo falta nada, se pueden borrar." -f (Plural $viejos.Count 'carpeta' 'carpetas')) -Tamano (Format-Tamano (Get-TamanoCarpeta -Rutas $viejos)) -Marcado $true
     }
 
     Paso 'Buscando drivers viejos que ya no se usan' $pasos
@@ -245,7 +245,7 @@ if ($Modo -eq 'Analizar') {
             $nViejos++
         }
     }
-    Log ("   {0} driver(s) viejo(s) que ya no se usan." -f $nViejos)
+    Log ("   {0} que ya no se usan." -f (Plural $nViejos 'driver viejo' 'drivers viejos'))
 
     Paso 'Revisando Windows' $pasos
     # El análisis de DISM puede tardar más de 5 minutos en algunas PC: acá no se corre.
@@ -324,7 +324,7 @@ if ($Modo -eq 'Analizar') {
             if (-not $p.DisplayName -or -not $p.UninstallString -or $p.SystemComponent -eq 1) { continue }
             if (-not (Test-EntradaRota ([pscustomobject]@{ Desinstalar = "$($p.UninstallString)" }))) { continue }
             $nec = ($k -like 'HKLM:*') -and -not $esAdmin
-            Add-Item -Id "uninst:$($e.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::', '')" -Grupo 'Restos de programas' -Titulo "En la lista de instalados pero ya borrado: $($p.DisplayName)" -Detalle ("Su desinstalador ya no existe. Solo se quita de la lista (queda copia .reg).{0}" -f $(if ($nec) { ' Necesita abrir Taller PC con permisos de administrador.' } else { '' })) -Marcado (-not $nec)
+            Add-Item -Id "uninst:$($e.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::', '')" -Grupo 'Restos de programas' -Titulo "En la lista de instalados pero ya borrado: $($p.DisplayName)" -Detalle ("Su desinstalador ya no existe. Solo se quita de la lista (queda copia .reg).{0}" -f $(if ($nec) { ' Necesita abrir McKay System con permisos de administrador.' } else { '' })) -Marcado (-not $nec)
         }
     }
 
@@ -335,14 +335,14 @@ if ($Modo -eq 'Analizar') {
             $uso = if ($r.Ultima -gt [datetime]'2000-01-01') { " · Último uso: {0:dd/MM/yyyy}" -f $r.Ultima } else { '' }
             $tit = if ($r.Tipo -eq 'instalador') { "$(Format-NombreResto $r.Nombre): instaladores que quedaron" } else { "Resto de «$(Format-NombreResto $r.Nombre)»" }
             $nLnk = @(Get-AccesosHacia $r.Ruta).Count
-            if ($nLnk) { $uso += " · también se van sus $nLnk acceso(s) directo(s) del menú Inicio" }
+            if ($nLnk) { $uso += " · también se $(if ($nLnk -eq 1) { 'va su acceso directo' } else { "van sus $nLnk accesos directos" }) del menú Inicio" }
             Add-Item -Id "resto:$($r.Ruta)" -Grupo 'Restos de programas que ya no tenés' -Titulo $tit -Detalle ("{0}{1} · {2} · Va a la papelera: si algo deja de andar, lo recuperás desde ahí." -f $r.Motivo, $uso, $r.Ruta) -Tamano (Format-Tamano $r.Bytes) -Marcado ($r.Tipo -eq 'instalador')
             Log ("   {0}: {1}" -f $r.Ruta, (Format-Tamano $r.Bytes))
         }
     } catch { Log "   No se pudieron revisar los restos de programas: $($_.Exception.Message)" 'Yellow' }
 
     Publish-Items
-    Write-TallerLog 'Limpiar' ("Análisis: {0} ítem(s)" -f $Items.Count)
+    Write-TallerLog 'Limpiar' ("Análisis: {0}" -f (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -414,7 +414,7 @@ foreach ($id in $Ids) {
                 else { $b = Clear-Carpeta -Rutas @(Get-CacheApp $a); Log ("   Liberado: {0}" -f (Format-Tamano $b)) 'Green' }
             }
             'respaldos' {
-                Paso 'Borrando respaldos viejos de Taller PC' $total
+                Paso 'Borrando respaldos viejos de McKay System' $total
                 foreach ($r in (Get-RespaldosViejos)) { Remove-Item -LiteralPath $r -Recurse -Force -ErrorAction SilentlyContinue }
                 Log '   Listo.' 'Green'
             }
@@ -484,7 +484,7 @@ foreach ($id in $Ids) {
                 $permitida = [bool]($raices | Where-Object { $dato.StartsWith($_.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) })
                 if (-not $permitida -and $dato -match ('^' + [regex]::Escape($env:USERPROFILE.TrimEnd('\')) + '\\\.[^\\]+$')) { $permitida = $true }
                 if (-not $permitida -and $dato -match ('^(?i)' + [regex]::Escape($env:SystemDrive) + '\\(autodesk|msocache|swsetup|drivers|intel|onedrivetemp|pertemp|(dell|hp|lenovo|asus|acer)\\.*retaildemo.*)$')) { $permitida = $true }
-                if (-not $permitida -or (Test-RutaProtegida $dato)) { throw 'No es un lugar donde Taller PC borre carpetas.' }
+                if (-not $permitida -or (Test-RutaProtegida $dato)) { throw 'No es un lugar donde McKay System borre carpetas.' }
                 if (-not (Test-Path -LiteralPath $dato)) { Log '   Ya no estaba.'; break }
                 Add-Type -AssemblyName Microsoft.VisualBasic
                 [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($dato, [Microsoft.VisualBasic.FileIO.UIOption]::OnlyErrorDialogs, [Microsoft.VisualBasic.FileIO.RecycleOption]::SendToRecycleBin)
@@ -524,6 +524,6 @@ $libreDespues = Get-EspacioLibre
 $ganado = [math]::Max([double]0, [double]$libreDespues - [double]$libreAntes)
 $txt = "Liberaste {0} en {1}. Ahora hay {2} libres." -f (Format-Tamano $ganado), $env:SystemDrive, (Format-Tamano $libreDespues)
 if (Test-Path $respaldo) { $txt += " Copia de respaldo de lo quitado: $respaldo" }
-if ($script:aPapelera) { $txt += " $($script:aPapelera) carpeta(s) de programas desinstalados fueron a la papelera: ese espacio se libera cuando la vacíes (si algo deja de andar, las recuperás desde ahí)." }
+if ($script:aPapelera) { $txt += $(if ($script:aPapelera -eq 1) { ' 1 carpeta de un programa desinstalado fue a la papelera: ese espacio se libera cuando la vacíes (si algo deja de andar, la recuperás desde ahí).' } else { " $($script:aPapelera) carpetas de programas desinstalados fueron a la papelera: ese espacio se libera cuando la vacíes (si algo deja de andar, las recuperás desde ahí)." }) }
 Write-TallerLog 'Limpiar' $txt
 Set-Resumen -Titulo 'Limpieza terminada' -Texto $txt

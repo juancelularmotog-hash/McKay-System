@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Asistente "¿Qué le pasa a mi PC?"
+    MCKAY SYSTEM - Asistente "¿Qué le pasa a mi PC?"
     ---------------------------------------------
     1. Elegís el síntoma (sin Ids): la app muestra la lista de síntomas.
     2. Analizar con los síntomas elegidos: hace solo los chequeos de ese problema,
@@ -202,7 +202,7 @@ if ($Modo -eq 'Analizar') {
                 foreach ($grp in ($ev | Group-Object { $_.Properties[0].Value } | Sort-Object Count -Descending | Select-Object -First 5)) { Nota $g "$($grp.Name) falló o se colgó $($grp.Count) vez/veces en 30 días" 'Actualizalo (módulo Actualizar) o reinstalalo. Si son muchos programas distintos, el problema es de Windows o de hardware.' "$($grp.Count)" }
                 if (-not $ev.Count) { Nota $g 'Windows no registró programas que se cerraran o colgaran en 30 días' 'Si se te cuelga la PC entera (no un programa), revisá también la opción de pantallazo azul.' }
                 $whea = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $desde } -MaxEvents 100 -ErrorAction SilentlyContinue).Count
-                if ($whea) { Nota $g "$whea error(es) de hardware en 30 días" 'Pueden venir de la RAM, el procesador o la temperatura.' }
+                if ($whea) { Nota $g "$(Plural $whea 'error' 'errores') de hardware en el último mes" 'Pueden venir de la RAM, el procesador o la temperatura.' }
                 Traer 'Reparar' 'dism' $g; Traer 'Reparar' 'sfc' $g
                 Arreglo 'asis:memtest' $g 'Probar la memoria RAM' 'Abre el Diagnóstico de memoria de Windows: elegís reiniciar ahora o la próxima vez. Tarda unos 15 minutos.' ($whea -gt 0)
                 Traer 'Drivers' 'wu:*' "$g · drivers nuevos"
@@ -258,7 +258,7 @@ if ($Modo -eq 'Analizar') {
     }
     if ($Sync) { $Sync.Fase = 'Arreglos' }
     Publish-Items
-    Write-TallerLog 'Asistente' ("Síntomas: {0}; {1} ítem(s)" -f ($elegidos -join ', '), $Items.Count)
+    Write-TallerLog 'Asistente' ("Síntomas: {0}; {1}" -f ($elegidos -join ', '), (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 

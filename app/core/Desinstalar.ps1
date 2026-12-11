@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Desinstalador
+    MCKAY SYSTEM - Desinstalador
     -------------------------
     Lo abre Windows desde Configuración > Aplicaciones > Aplicaciones instaladas.
     Borra la app, los accesos directos (menú Inicio y Escritorio) y su entrada en
@@ -17,7 +17,9 @@ $base    = Join-Path $env:LOCALAPPDATA 'TallerPC'
 $appDir  = Join-Path $base 'app'
 $clave   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TallerPC'
 $accesos = @(
-    (Join-Path ([Environment]::GetFolderPath('Programs')) 'Taller PC.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Programs')) 'McKay System.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'McKay System.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Programs')) 'Taller PC.lnk'),      # nombre anterior
     (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Taller PC.lnk')
 )
 
@@ -27,16 +29,16 @@ $duenio.TopMost = $true; $duenio.ShowInTaskbar = $false; $duenio.Opacity = 0
 $duenio.StartPosition = 'CenterScreen'; $duenio.Size = New-Object System.Drawing.Size(1, 1)
 $duenio.Show()
 function Preguntar { param([string]$Texto, [string]$Botones = 'YesNo', [string]$Icono = 'Question')
-    [System.Windows.Forms.MessageBox]::Show($duenio, $Texto, 'Desinstalar Taller PC', [System.Windows.Forms.MessageBoxButtons]$Botones, [System.Windows.Forms.MessageBoxIcon]$Icono)
+    [System.Windows.Forms.MessageBox]::Show($duenio, $Texto, 'Desinstalar McKay System', [System.Windows.Forms.MessageBoxButtons]$Botones, [System.Windows.Forms.MessageBoxIcon]$Icono)
 }
-function Test-Abierta { [bool](Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'Taller PC' }) }
+function Test-Abierta { [bool](Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -in 'McKay System', 'Taller PC' }) }
 
-$r = Preguntar ("¿Desinstalar Taller PC?`n`nSe borran la app y sus accesos directos del menú Inicio y del Escritorio.`n`n" +
+$r = Preguntar ("¿Desinstalar McKay System?`n`nSe borran la app y sus accesos directos del menú Inicio y del Escritorio.`n`n" +
     "Lo que ya hiciste en la PC (limpieza, optimización, etc.) queda como está. Si querés volver atrás algo de Optimizar, cancelá y usá ""Deshacer"" en Optimizar antes de desinstalar.")
 if ($r -ne 'Yes') { $duenio.Close(); exit }
 
 while (Test-Abierta) {
-    $r = Preguntar 'Taller PC está abierto. Cerralo y tocá Reintentar.' 'RetryCancel' 'Warning'
+    $r = Preguntar 'McKay System está abierto. Cerralo y tocá Reintentar.' 'RetryCancel' 'Warning'
     if ($r -ne 'Retry') { $duenio.Close(); exit }
 }
 
@@ -52,7 +54,7 @@ if (Test-Path -LiteralPath $appDir) {
     Preguntar "No se pudo borrar todo: algún archivo está en uso. Reiniciá la PC y volvé a desinstalar desde Aplicaciones instaladas.`n`nCarpeta: $appDir" 'OK' 'Warning' | Out-Null
 } else {
     Remove-Item -Path $clave -Recurse -Force -ErrorAction SilentlyContinue
-    $fin = if ($borrarDatos) { 'Taller PC se desinstaló.' } else { "Taller PC se desinstaló. Tus informes y copias de respaldo quedaron en $base." }
+    $fin = if ($borrarDatos) { 'McKay System se desinstaló.' } else { "McKay System se desinstaló. Tus informes y copias de respaldo quedaron en $base." }
     Preguntar $fin 'OK' 'Information' | Out-Null
 }
 $duenio.Close()

@@ -1,9 +1,9 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - avisos de Windows (notificaciones al terminar una tarea larga)
+    MCKAY SYSTEM - avisos de Windows (notificaciones al terminar una tarea larga)
 #>
 
-$NombreTareaAuto = 'Taller PC - mantenimiento semanal'
+$NombreTareaAuto = 'Taller PC - mantenimiento semanal'   # tarea de versiones viejas (con el nombre de entonces): solo se borra
 
 # Muestra una notificación de Windows. $Abrir: archivo o dirección que se abre al tocarla.
 function Show-Aviso { param([string]$Titulo, [string]$Texto, [string]$Abrir = '')

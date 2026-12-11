@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Mantenimiento completo (en un clic)
+    MCKAY SYSTEM - Mantenimiento completo (en un clic)
     -----------------------------------------------
     Junta el análisis de Seguridad, Limpiar, Actualizar, Drivers, Reparar y
     Optimizar en una sola lista, con lo recomendado ya marcado, y lo aplica en
@@ -69,7 +69,7 @@ if ($Modo -eq 'Analizar') {
         }
     }
     if ($Sync) { $Sync.Items = $todos.ToArray(); $Sync.Paso = 1; $Sync.Total = 1 }
-    Write-TallerLog 'Mantenimiento' ("Análisis: {0} ítem(s), {1} recomendados" -f $todos.Count, @($todos | Where-Object { $_.Marcado }).Count)
+    Write-TallerLog 'Mantenimiento' ("Análisis: {0}, {1} recomendados" -f (Plural $todos.Count 'ítem' 'ítems'), @($todos | Where-Object { $_.Marcado }).Count)
     return
 }
 

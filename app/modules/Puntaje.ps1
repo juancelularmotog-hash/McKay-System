@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Puntaje de salud
+    MCKAY SYSTEM - Puntaje de salud
     ----------------------------
     Convierte los hallazgos del diagnóstico en un puntaje de 0 a 100.
 

@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Internet y red
+    MCKAY SYSTEM - Módulo Internet y red
     ---------------------------------
     Analizar (1 a 2 minutos):
       * Conexión: placa activa, velocidad de enlace, señal, banda y canal del Wi-Fi.

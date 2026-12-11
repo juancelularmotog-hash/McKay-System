@@ -1,4 +1,6 @@
-# Taller PC
+<img src="logo.png" width="88" alt="">
+
+# McKay System
 
 Kit de diagnóstico y mantenimiento para Windows 10 y 11, con ventana estilo Windows 11.
 Analiza la PC, le pone un **puntaje de salud de 0 a 100** y te dice qué hacer primero, sin necesidad de subir nada a una IA.
@@ -13,7 +15,7 @@ Pegá esto en PowerShell (clic derecho en Inicio > Terminal):
 irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
 ```
 
-Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "Taller PC" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
+Descarga la última versión en `%LOCALAPPDATA%\TallerPC\app`, crea el acceso "McKay System" (con su ícono) en el menú Inicio y en el Escritorio, la registra en Configuración > Aplicaciones (desde ahí se desinstala) y abre la app.
 
 Sin comando: descargá el ZIP del repositorio, descomprimilo y abrí `app\Iniciar TallerPC.bat`.
 
@@ -59,6 +61,8 @@ index.html                  página (GitHub Pages)
 app/
   TallerPC.ps1              la app (WPF)
   TallerPC.ico              ícono de la app y de los accesos directos
+  logo.png                  logo (pantalla de carga, barra de título y Acerca de)
+  licencias\                licencia MIT y avisos de terceros (Apache 2.0)
   Iniciar TallerPC.bat      abrir la app desde el ZIP
   Diagnostico en consola.bat
   core/Common.ps1           rutas, historial, registro
@@ -74,7 +78,7 @@ app/
   core/Tareas.ps1           motor común de los módulos (analizar / aplicar)
   core/Escaner.cs           recorre el disco rápido para Qué ocupa el disco
   core/BuscaRestos.cs       busca restos de un programa con puntaje de confianza (adaptado de Bulk Crap Uninstaller, Apache 2.0)
-  core/Desinstalar.ps1      desinstalador (Configuración > Aplicaciones > Taller PC)
+  core/Desinstalar.ps1      desinstalador (Configuración > Aplicaciones > McKay System)
   core/Restos.ps1           detecta carpetas de programas que ya desinstalaste (Limpiar y Qué ocupa el disco)
 ```
 
@@ -86,4 +90,9 @@ Datos (solo en tu PC): `%LOCALAPPDATA%\TallerPC\` → `informes`, `historial`, `
 - Todo el código está a la vista en este repositorio.
 - Verificá un archivo con `Get-FileHash .\archivo.ps1 -Algorithm SHA256`.
 
-Licencia MIT.
+## Créditos y licencias
+
+McKay System es software libre con licencia MIT (ver `LICENSE`).
+La búsqueda de restos de **Desinstalar a fondo** (`app/core/BuscaRestos.cs`) está adaptada de
+[Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller), de Marcin Szeniak, con licencia Apache 2.0.
+Los avisos y el texto de esa licencia están en `app/licencias/`.

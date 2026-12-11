@@ -1,13 +1,13 @@
 <#
-    TALLER PC - instalador y lanzador de una linea
+    MCKAY SYSTEM - instalador y lanzador de una linea
     ----------------------------------------------
     Pega esto en PowerShell o en la Terminal:
         irm https://raw.githubusercontent.com/juancelularmotog-hash/taller-pc/main/run.ps1 | iex
 
     Que hace:
-      1. Descarga la ultima version de Taller PC desde GitHub.
+      1. Descarga la ultima version de McKay System desde GitHub.
       2. La guarda en %LOCALAPPDATA%\TallerPC\app (tus informes e historial no se tocan).
-      3. Crea el acceso directo "Taller PC" en el menu Inicio y en el Escritorio,
+      3. Crea el acceso directo "McKay System" en el menu Inicio y en el Escritorio,
          y la registra en Configuracion > Aplicaciones (con su desinstalador).
       4. Abre la app (pide permiso de administrador).
 #>
@@ -23,7 +23,7 @@
     $tmp     = Join-Path $env:TEMP ('tallerpc_{0}' -f (Get-Random))
 
     Write-Host ''
-    Write-Host '  TALLER PC' -ForegroundColor Cyan
+    Write-Host '  MCKAY SYSTEM' -ForegroundColor Cyan
     Write-Host '  Descargando la ultima version desde GitHub...'
     try {
         Invoke-WebRequest "https://github.com/$repo/archive/refs/heads/main.zip" -OutFile $zip -UseBasicParsing
@@ -46,7 +46,7 @@
     $args0 = "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app`""
 
     # Id de app de Windows (el mismo que usa la ventana): asi la barra de tareas la muestra
-    # como Taller PC y no como PowerShell, y anclarla ancla Taller PC
+    # como McKay System y no como PowerShell, y anclarla ancla McKay System
     $codigoAppId = @'
 using System;
 using System.Runtime.InteropServices;
@@ -98,7 +98,7 @@ namespace TallerPCInstalador {
         $appId = 'TallerPC.App'
     } catch {}
 
-    # Accesos directos con el icono de Taller PC: menu Inicio y Escritorio
+    # Accesos directos con el icono de McKay System: menu Inicio y Escritorio
     $icono = Join-Path $destino 'TallerPC.ico'
     if (-not (Test-Path $icono)) { $icono = "$env:SystemRoot\System32\shell32.dll,316" }
     $lugares = @(
@@ -108,17 +108,20 @@ namespace TallerPCInstalador {
     foreach ($l in $lugares) {
         try {
             if (-not $l.Carpeta) { continue }
-            $lnk = Join-Path $l.Carpeta 'Taller PC.lnk'
+            # El nombre anterior de la app era "Taller PC": se quita su acceso directo
+            $viejo = Join-Path $l.Carpeta 'Taller PC.lnk'
+            if (Test-Path $viejo) { Remove-Item $viejo -Force -ErrorAction SilentlyContinue }
+            $lnk = Join-Path $l.Carpeta 'McKay System.lnk'
             $sc  = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
             $sc.TargetPath       = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
             $sc.Arguments        = $args0
             $sc.WorkingDirectory = $destino
             $sc.IconLocation     = $icono
             $sc.WindowStyle      = 7
-            $sc.Description      = 'Taller PC: diagnostico y mantenimiento de Windows'
+            $sc.Description      = 'McKay System: diagnostico y mantenimiento de Windows'
             $sc.Save()
             if ($appId) { try { [TallerPCInstalador.Acceso]::PonerAppId($lnk, $appId) } catch {} }
-            Write-Host "  Acceso directo en el $($l.Nombre): ""Taller PC""."
+            Write-Host "  Acceso directo en el $($l.Nombre): ""McKay System""."
         } catch {}
     }
 
@@ -131,9 +134,9 @@ namespace TallerPCInstalador {
         $des = Join-Path $destino 'core\Desinstalar.ps1'
         $ps  = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
         $txt = [ordered]@{
-            DisplayName     = 'Taller PC'
+            DisplayName     = 'McKay System'
             DisplayVersion  = $ver
-            Publisher       = 'Taller PC'
+            Publisher       = 'McKay System'
             DisplayIcon     = (Join-Path $destino 'TallerPC.ico')
             InstallLocation = $base
             UninstallString = "`"$ps`" -NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$des`""
@@ -148,6 +151,6 @@ namespace TallerPCInstalador {
         Write-Host '  Registrada en Configuracion > Aplicaciones (desde ahi se desinstala).'
     } catch {}
 
-    Write-Host '  Abriendo Taller PC...' -ForegroundColor Green
+    Write-Host '  Abriendo McKay System...' -ForegroundColor Green
     Start-Process powershell.exe -ArgumentList $args0
 }

@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Reparar Windows
+    MCKAY SYSTEM - Módulo Reparar Windows
     ----------------------------------
     Escalera de reparación con las herramientas oficiales de Windows:
       punto de restauración → DISM → SFC → chkdsk → Windows Update → red → Tienda
@@ -26,7 +26,7 @@ $Orden = @('restauracion', 'dism', 'sfc', 'chkdsk', 'wu_reset', 'red', 'store')
 if ($Modo -eq 'Analizar') {
     Paso 'Revisando el estado de Windows' 3
     $hayPuntos = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue).Count
-    Add-Item -Id 'restauracion' -Grupo 'Antes de empezar' -Titulo 'Crear un punto de restauración' -Detalle $(if ($hayPuntos) { "Hay $hayPuntos punto(s); se crea uno nuevo por las dudas." } else { 'No hay ninguno: si está desactivada, se activa la Protección del sistema en C:.' }) -Marcado $true
+    Add-Item -Id 'restauracion' -Grupo 'Antes de empezar' -Titulo 'Crear un punto de restauración' -Detalle $(if ($hayPuntos) { "Hay $(Plural $hayPuntos 'punto' 'puntos'); se crea uno nuevo por las dudas." } else { 'No hay ninguno: si está desactivada, se activa la Protección del sistema en C:.' }) -Marcado $true
 
     [void](Invoke-Externo 'dism.exe' '/Online /Cleanup-Image /CheckHealth /English' -Silencioso)
     $dism = $script:SalidaExterna -join ' '
@@ -43,7 +43,7 @@ if ($Modo -eq 'Analizar') {
     [void](Invoke-Externo 'fsutil.exe' "dirty query $env:SystemDrive" -Silencioso)
     $sucio = ($script:SalidaExterna -join ' ') -match '(?i)\bis dirty|est. desfasad|est. marcad|sucio'
     $evNtfs = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Ntfs', 'Microsoft-Windows-Ntfs'; Id = 55, 98, 137, 140; StartTime = (Get-Date).AddDays(-30) } -MaxEvents 20 -ErrorAction SilentlyContinue).Count
-    Add-Item -Id 'chkdsk' -Grupo 'Disco' -Titulo "Revisar el disco $env:SystemDrive (chkdsk /scan)" -Detalle $(if ($sucio -or $evNtfs) { "Windows registró $evNtfs aviso(s) del sistema de archivos en 30 días." } else { 'Sin avisos recientes del sistema de archivos. Revisión en línea, sin reiniciar.' }) -Tamano '2-10 min' -Marcado ([bool]($sucio -or $evNtfs))
+    Add-Item -Id 'chkdsk' -Grupo 'Disco' -Titulo "Revisar el disco $env:SystemDrive (chkdsk /scan)" -Detalle $(if ($sucio -or $evNtfs) { "Windows registró $(Plural $evNtfs 'aviso' 'avisos') del sistema de archivos en el último mes." } else { 'Sin avisos recientes del sistema de archivos. Revisión en línea, sin reiniciar.' }) -Tamano '2-10 min' -Marcado ([bool]($sucio -or $evNtfs))
 
     Paso 'Revisando Windows Update, la red y la Tienda' 3
     $wuErr = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WindowsUpdateClient'; Id = 20; StartTime = (Get-Date).AddDays(-30) } -MaxEvents 50 -ErrorAction SilentlyContinue).Count
@@ -67,7 +67,7 @@ foreach ($paso in $elegidos) {
         switch ($paso) {
             'restauracion' {
                 Paso 'Creando punto de restauración' $total
-                if (New-PuntoRestauracion 'Taller PC - antes de reparar') { $res.Add('Punto de restauración: listo.') } else { $res.Add('Punto de restauración: no se pudo crear.') }
+                if (New-PuntoRestauracion 'McKay System - antes de reparar') { $res.Add('Punto de restauración: listo.') } else { $res.Add('Punto de restauración: no se pudo crear.') }
             }
             'dism' {
                 Paso 'DISM: verificando y reparando componentes (10 a 20 minutos)' $total

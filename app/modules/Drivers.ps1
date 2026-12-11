@@ -1,6 +1,6 @@
 ﻿#requires -version 5.1
 <#
-    TALLER PC - Módulo Drivers
+    MCKAY SYSTEM - Módulo Drivers
     --------------------------
     Analizar: dispositivos con problemas, drivers nuevos en Windows Update,
               BIOS instalado y links directos a la web de soporte del fabricante
@@ -72,7 +72,7 @@ if ($Modo -eq 'Analizar') {
         Add-Item -Id "info:dev" -Grupo 'Dispositivos con problemas' -Titulo "$($d.Name)" -Detalle ("Código de error {0}. ID de hardware: {1}" -f $d.ConfigManagerErrorCode, (@($d.HardwareID) | Select-Object -First 1)) -Marcado $false
     }
     if ($prob.Count) { Add-Item -Id 'rescan' -Grupo 'Dispositivos con problemas' -Titulo 'Volver a buscar dispositivos y drivers' -Detalle 'Windows revisa de nuevo el hardware e intenta instalar lo que falta.' -Marcado $true }
-    Log ("   {0} dispositivo(s) con problemas." -f $prob.Count)
+    Log ("   {0} con problemas." -f (Plural $prob.Count 'dispositivo' 'dispositivos'))
 
     Paso 'Buscando drivers nuevos en Windows Update' 3
     try {
@@ -81,12 +81,12 @@ if ($Modo -eq 'Analizar') {
             $f = if ($u.DriverVerDate) { ([datetime]$u.DriverVerDate).ToString('dd/MM/yyyy') } else { '' }
             Add-Item -Id "wu:$($u.Identity.UpdateID)" -Grupo 'Drivers en Windows Update' -Titulo $u.Title -Detalle $(if ($f) { "Versión del $f · $($u.DriverClass)" } else { "$($u.DriverClass)" }) -Tamano (Format-Tamano ([double]$u.MaxDownloadSize)) -Marcado $true
         }
-        Log ("   {0} driver(s) nuevo(s) en Windows Update." -f $wd.Count)
+        Log ("   {0} en Windows Update." -f (Plural $wd.Count 'driver nuevo' 'drivers nuevos'))
     } catch { Log "   No se pudo consultar Windows Update: $($_.Exception.Message)" 'Yellow' }
 
-    Add-Item -Id 'respaldo' -Grupo 'Respaldo' -Titulo 'Respaldar todos los drivers instalados' -Detalle 'Copia los drivers actuales a la carpeta de Taller PC, para reinstalarlos si algo sale mal o después de formatear. Se hace siempre antes de instalar drivers.' -Tamano '1-3 min' -Marcado $true
+    Add-Item -Id 'respaldo' -Grupo 'Respaldo' -Titulo 'Respaldar todos los drivers instalados' -Detalle 'Copia los drivers actuales a la carpeta de McKay System, para reinstalarlos si algo sale mal o después de formatear. Se hace siempre antes de instalar drivers.' -Tamano '1-3 min' -Marcado $true
     Publish-Items
-    Write-TallerLog 'Drivers' ("Análisis: {0} con problemas, {1} ítem(s)" -f $prob.Count, $Items.Count)
+    Write-TallerLog 'Drivers' ("Análisis: {0} con problemas, {1}" -f $prob.Count, (Plural $Items.Count 'ítem' 'ítems'))
     return
 }
 
@@ -103,19 +103,19 @@ if ($hacerRespaldo) {
     try {
         New-Item -ItemType Directory -Path $dest -Force | Out-Null
         $n = @(Export-WindowsDriver -Online -Destination $dest -ErrorAction Stop).Count
-        $res.Add("Respaldo: $n driver(s) guardados en $dest")
-        Log "   $n driver(s) respaldados." 'Green'
+        $res.Add("Respaldo: $(Plural $n 'driver guardado' 'drivers guardados') en $dest")
+        Log "   $(Plural $n 'driver respaldado' 'drivers respaldados')." 'Green'
         Write-TallerLog 'Drivers' "Respaldo de $n drivers en $dest"
     } catch { Add-Aviso $_.Exception.Message 'Copia de respaldo de los drivers'; Log "   Error: $($_.Exception.Message)" 'Red' }
 }
 
 if ($wuIds.Count) {
     Paso 'Creando punto de restauración' $total
-    [void](New-PuntoRestauracion 'Taller PC - antes de instalar drivers')
+    [void](New-PuntoRestauracion 'McKay System - antes de instalar drivers')
     Paso 'Instalando drivers de Windows Update' $total
     try {
         $r = Install-WUActualizaciones $wuIds
-        $res.Add(("Drivers: {0} instalado(s), {1} con error." -f $r.Ok, $r.Error))
+        $res.Add(("Drivers: {0}, {1} con error." -f (Plural $r.Ok 'instalado' 'instalados'), $r.Error))
         if ($r.Reinicio) { $reinicio = $true }
         Write-TallerLog 'Drivers' ("Windows Update: {0} bien, {1} con error" -f $r.Ok, $r.Error)
     } catch { Add-Aviso $_.Exception.Message 'Drivers desde Windows Update'; Log "   Error: $($_.Exception.Message)" 'Red' }
@@ -126,7 +126,7 @@ if ('rescan' -in $Ids) {
     [void](Invoke-Externo 'pnputil.exe' '/scan-devices')
     Start-Sleep -Seconds 5
     $quedan = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' | Where-Object { $_.ConfigManagerErrorCode -notin 22, 45 }).Count
-    $res.Add($(if ($quedan) { "Quedan $quedan dispositivo(s) con problemas: buscá su driver en la web del fabricante." } else { 'Todos los dispositivos funcionan.' }))
+    $res.Add($(if ($quedan) { "$(if ($quedan -eq 1) { 'Queda 1 dispositivo' } else { "Quedan $quedan dispositivos" }) con problemas: buscá su driver en la web del fabricante." } else { 'Todos los dispositivos funcionan.' }))
 }
 
 Set-Resumen -Titulo 'Drivers: terminado' -Texto ($res -join "`n") -Reinicio $reinicio
