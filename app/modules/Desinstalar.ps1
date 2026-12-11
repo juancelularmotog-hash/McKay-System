@@ -127,7 +127,8 @@ if ($Modo -eq 'Analizar' -and -not $Ids.Count) {
         $tam = if ($p.TamanoKB -gt 0) { Format-Tamano ($p.TamanoKB * 1KB) } else { '' }
         $letra = $p.Nombre.Substring(0, 1).ToUpper()
         if ($letra -notmatch '[A-ZÁÉÍÓÚÑ]') { $letra = '#' }
-        Add-Item -Id "prog:$($p.Clave)" -Grupo $letra -Titulo $p.Nombre -Detalle ($partes -join ' · ') -Tamano $tam -Marcado $false
+        $num = 0L; if ($p.Fecha -is [datetime]) { $num = [long]$p.Fecha.ToString('yyyyMMdd') }
+        Add-Item -Id "prog:$($p.Clave)" -Grupo $letra -Titulo $p.Nombre -Detalle ($partes -join ' · ') -Tamano $tam -Marcado $false -Imagen "$($p.Icono)" -Fecha $num
     }
     Log ("   {0} programa(s). Las apps de la Tienda que vienen con Windows se quitan desde Optimizar." -f $lista.Count)
     if ($Sync) { $Sync.Fase = 'Elegir' }

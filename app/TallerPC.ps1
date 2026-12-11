@@ -222,6 +222,9 @@ namespace TallerPC {
         public string Icono { get; set; }
         public string Tinta { get; set; }
         public string Fondo { get; set; }
+        public object Imagen { get; set; }
+        public double OrdenTam { get; set; }
+        public long OrdenFecha { get; set; }
         private bool marcado;
         public bool Marcado {
             get { return marcado; }
@@ -657,6 +660,28 @@ $Xaml = @'
         </Grid>
       </Border>
     </DataTemplate>
+    <Style x:Key="Tile" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="b" Background="{{SRF}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+              <Grid>
+                <ContentPresenter/>
+                <Border x:Name="chk" Width="22" Height="22" CornerRadius="11" Background="{{ACC}}" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
+                  <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" FontSize="11" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                </Border>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{{ACCB}}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{{ACC}}"/><Setter TargetName="b" Property="Background" Value="{{ACCT}}"/><Setter TargetName="chk" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
 
   <Grid x:Name="raiz">
@@ -1016,8 +1041,10 @@ $Xaml = @'
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                              <StackPanel Width="28" Margin="0,0,5,0" VerticalAlignment="Bottom">
-                                <Border Height="{Binding Alto}" Background="{Binding Color}" CornerRadius="3,3,1,1"/>
+                              <StackPanel Margin="0,0,6,0" VerticalAlignment="Bottom">
+                                <Border Background="{Binding Fondo}" CornerRadius="6" Padding="7,3" MinWidth="34">
+                                  <TextBlock Text="{Binding Puntos}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding Color}" HorizontalAlignment="Center"/>
+                                </Border>
                                 <TextBlock Text="{Binding Etiqueta}" FontSize="10.5" Foreground="{{MUTE}}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
                               </StackPanel>
                             </DataTemplate>
@@ -1122,6 +1149,30 @@ $Xaml = @'
                     <StackPanel Grid.Column="1">
                       <TextBlock Text="Primero, un análisis" FontSize="17" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
                       <TextBlock x:Name="txtModDesc" Style="{StaticResource Mute}" FontSize="13" Margin="0,4,0,0" LineHeight="19"/>
+                      <TextBlock x:Name="txtModRevisaEtq" Text="Qué revisa" Style="{StaticResource Etq}" Margin="0,14,0,6"/>
+                      <ItemsControl x:Name="lstModRevisa">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="15" Padding="10,5" Margin="0,0,8,8">
+                              <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Ico}" Style="{StaticResource Ico}" FontSize="13" Foreground="{{ACC}}" Margin="0,0,7,0"/>
+                                <TextBlock Text="{Binding T}" FontSize="12.5"/>
+                              </StackPanel>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <WrapPanel Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                          <TextBlock Style="{StaticResource Ico}" Text="&#xE916;" FontSize="12" Foreground="{{MUTE}}" Margin="0,0,6,0"/>
+                          <TextBlock x:Name="txtModDura" Style="{StaticResource Mute}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                          <TextBlock Style="{StaticResource Ico}" Text="&#xE81C;" FontSize="12" Foreground="{{MUTE}}" Margin="0,0,6,0"/>
+                          <TextBlock x:Name="txtModUltima" Style="{StaticResource Mute}"/>
+                        </StackPanel>
+                      </WrapPanel>
                       <TextBlock Style="{StaticResource Mute}" Margin="0,8,0,14" Text="El análisis solo mira: no cambia nada hasta que vos elijas y apliques."/>
                       <Button x:Name="btnModEmpezar" Style="{StaticResource BtnAcc}" HorizontalAlignment="Left" Content="Analizar ahora"/>
                     </StackPanel>
@@ -1137,6 +1188,24 @@ $Xaml = @'
                     <TextBlock x:Name="txtModResSub" Style="{StaticResource Mute}" HorizontalAlignment="Right" VerticalAlignment="Bottom" TextAlignment="Right" MaxWidth="330" Margin="0,0,0,4"/>
                   </Grid>
                 </ContentControl>
+
+                <ItemsControl x:Name="lstTablero" Margin="0,14,-10,0" Visibility="Collapsed">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <ContentControl Style="{StaticResource Card}" Padding="16,12" Margin="0,0,10,0" ToolTip="{Binding Det}" ToolTipService.ShowDuration="30000">
+                        <StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Ico}" Style="{StaticResource Ico}" FontSize="13" Foreground="{{ACC}}" Margin="0,0,7,0"/>
+                            <TextBlock Text="{Binding Etiqueta}" FontSize="12" Foreground="{{MUTE}}" TextTrimming="CharacterEllipsis"/>
+                          </StackPanel>
+                          <TextBlock Text="{Binding Valor}" FontSize="24" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{Binding Color}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                      </ContentControl>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <ContentControl x:Name="bxModProg" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,18" Visibility="Collapsed">
                   <StackPanel>
@@ -1187,8 +1256,44 @@ $Xaml = @'
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
               </StackPanel>
 
+              <ScrollViewer x:Name="bxModTiles" Grid.Row="2" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <ItemsControl x:Name="lstTiles">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <ToggleButton IsChecked="{Binding Marcado, Mode=TwoWay}" Style="{StaticResource Tile}" Margin="0,0,10,10">
+                        <StackPanel>
+                          <Border Width="38" Height="38" CornerRadius="10" Background="{Binding Fondo}" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="18" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
+                          </Border>
+                          <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" Margin="0,10,24,0"/>
+                          <TextBlock Text="{Binding Detalle}" Foreground="{{MUTE}}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                        </StackPanel>
+                      </ToggleButton>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+
               <ContentControl x:Name="bxModLista" Grid.Row="2" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0,4" Visibility="Collapsed">
-                <ListBox x:Name="lstMod" Style="{StaticResource Lista}">
+                <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid x:Name="bxModFiltro" Margin="14,8,14,6" Visibility="Collapsed">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Grid MaxWidth="320" HorizontalAlignment="Left" Width="320">
+                    <TextBox x:Name="txtModFiltro" Height="32" Padding="30,6,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
+                    <TextBlock Style="{StaticResource Ico}" Text="&#xE721;" FontSize="13" Foreground="{{MUTE}}" Margin="10,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="txtModFiltroPh" Text="Buscar un programa" Foreground="{{SOFT}}" FontSize="13" Margin="31,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  </Grid>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Ordenar:" Style="{StaticResource Mute}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <Button x:Name="btnOrdAz" Style="{StaticResource BtnLink}" Content="A-Z" Tag="az"/>
+                    <Button x:Name="btnOrdTam" Style="{StaticResource BtnLink}" Content="Más pesados" Tag="tam"/>
+                    <Button x:Name="btnOrdNuevo" Style="{StaticResource BtnLink}" Content="Más nuevos" Tag="nuevo"/>
+                    <Button x:Name="btnOrdViejo" Style="{StaticResource BtnLink}" Content="Más viejos" Tag="viejo"/>
+                  </StackPanel>
+                </Grid>
+                <ListBox x:Name="lstMod" Grid.Row="1" Style="{StaticResource Lista}">
                   <ListBox.GroupStyle>
                     <GroupStyle>
                       <GroupStyle.HeaderTemplate>
@@ -1204,7 +1309,10 @@ $Xaml = @'
                         <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <CheckBox IsChecked="{Binding Marcado, Mode=TwoWay}" Visibility="{Binding VerCheck}" VerticalAlignment="Center"/>
                         <Border Grid.Column="1" Width="30" Height="30" CornerRadius="8" Background="{Binding Fondo}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="15" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
+                          <Grid>
+                            <TextBlock Text="{Binding Icono}" Style="{StaticResource Ico}" FontSize="15" Foreground="{Binding Tinta}" HorizontalAlignment="Center"/>
+                            <Image Source="{Binding Imagen}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"/>
+                          </Grid>
                         </Border>
                         <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
                           <TextBlock Text="{Binding Titulo}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
@@ -1216,6 +1324,7 @@ $Xaml = @'
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
+                </Grid>
               </ContentControl>
 
               <Grid x:Name="bxModPie" Grid.Row="3" Height="58" Visibility="Collapsed">
@@ -1239,7 +1348,7 @@ $Xaml = @'
                     <TextBlock Style="{StaticResource Ico}" Text="&#xE946;" FontSize="18" Foreground="{{MUTE}}" HorizontalAlignment="Center"/>
                   </Border>
                   <TextBlock Text="Detalle" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,0"/>
-                  <TextBlock Style="{StaticResource Mute}" FontSize="13" Margin="0,4,0,0" Text="Tocá un elemento de la lista para ver qué es y qué pasa si lo aplicás."/>
+                  <TextBlock x:Name="txtDetVacioSub" Style="{StaticResource Mute}" FontSize="13" Margin="0,4,0,0" LineHeight="19" Text="Tocá un elemento de la lista para ver qué es y qué pasa si lo aplicás."/>
                 </StackPanel>
                 <ScrollViewer x:Name="spDet" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                   <StackPanel>
@@ -1312,6 +1421,41 @@ $Xaml = @'
         </Grid>
       </Border>
     </Grid>
+
+    <!-- Cuadro de confirmación propio (en lugar de los carteles grises de Windows) -->
+    <Grid x:Name="ovDlg" Grid.RowSpan="2" Visibility="Collapsed" Background="#5913161B">
+      <Border Width="470" Background="{{SRF}}" CornerRadius="12" Padding="24,22" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="{{LINE}}" BorderThickness="1">
+        <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="6" Direction="270" Opacity="0.22"/></Border.Effect>
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border x:Name="bdDlgIco" Width="40" Height="40" CornerRadius="11" Background="{{ACCT}}" HorizontalAlignment="Left" VerticalAlignment="Top">
+              <TextBlock x:Name="txtDlgIco" Style="{StaticResource Ico}" FontSize="18" Foreground="{{ACC}}" HorizontalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1">
+              <TextBlock x:Name="txtDlgTit" FontSize="17" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" TextWrapping="Wrap"/>
+              <TextBlock x:Name="txtDlgTxt" Style="{StaticResource Mute}" FontSize="13" Margin="0,6,0,0" LineHeight="19"/>
+            </StackPanel>
+          </Grid>
+          <ItemsControl x:Name="lstDlg" Margin="54,12,0,0" MaxHeight="230">
+            <ItemsControl.Template><ControlTemplate><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></ControlTemplate></ItemsControl.Template>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,2">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Ico}" Text="&#xE73E;" FontSize="11" Foreground="{{OK}}" VerticalAlignment="Top" Margin="0,3,0,0"/>
+                  <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" TextWrapping="Wrap"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+            <Button x:Name="btnDlgNo" Style="{StaticResource Btn}" Content="Cancelar" Margin="0,0,8,0" MinWidth="100"/>
+            <Button x:Name="btnDlgSi" Style="{StaticResource BtnAcc}" Content="Aceptar" MinWidth="100"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
   </Grid>
 </Window>
 '@
@@ -1343,6 +1487,89 @@ function Set-Arco { param($Trazo, [int]$Valor, [double]$Tam, [double]$Grosor)
     $d  = [string]::Format($Inv, 'M {0:0.##},{1:0.##} A {2:0.##},{2:0.##} 0 {3} 1 {4:0.##},{5:0.##}', $c, ($c - $r), $r, $gr, $x1, $y1)
     $Trazo.Data   = [System.Windows.Media.Geometry]::Parse($d)
     $Trazo.Stroke = Pincel (ColorValorApp $Valor)
+}
+
+# Cuadro de confirmación propio. $AlAceptar se ejecuta si tocan el botón principal.
+# Los datos que necesite se dejan en $script:DlgDatos (los scriptblocks no guardan variables locales).
+$script:DlgAccion = $null; $script:DlgDatos = $null
+function Show-Dialogo { param([string]$Titulo, [string]$Texto = '', [string[]]$Lista = @(), [string]$Si = 'Aceptar', [string]$No = 'Cancelar', [string]$Icono = 'E946', [string]$Tono = 'Azul', [scriptblock]$AlAceptar = $null)
+    $txtDlgTit.Text = $Titulo
+    $txtDlgTxt.Text = $Texto; $txtDlgTxt.Visibility = if ($Texto) { 'Visible' } else { 'Collapsed' }
+    $lstDlg.ItemsSource = @($Lista); $lstDlg.Visibility = if (@($Lista).Count) { 'Visible' } else { 'Collapsed' }
+    $btnDlgSi.Content = $Si
+    $btnDlgNo.Content = $No; $btnDlgNo.Visibility = if ($No) { 'Visible' } else { 'Collapsed' }
+    $txtDlgIco.Text = Glifo $Icono
+    $txtDlgIco.Foreground = Pincel $Tonos[$Tono][0]; $bdDlgIco.Background = Pincel $Tonos[$Tono][1]
+    $script:DlgAccion = $AlAceptar
+    $ovDlg.Visibility = 'Visible'
+    [void]$btnDlgSi.Focus()
+}
+function Close-Dialogo { $ovDlg.Visibility = 'Collapsed' }
+
+# Cuándo se usó un módulo por última vez (según el registro de acciones)
+$NombreLog = @{ Ficha = 'Ficha técnica' }
+function Get-UltimaVez { param([string]$Clave)
+    $nom = if ($NombreLog.ContainsKey($Clave)) { $NombreLog[$Clave] } else { $Clave }
+    $archivos = @(Get-ChildItem (Join-Path $TallerDatos 'logs') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 2)
+    foreach ($a in $archivos) {
+        $lineas = @(Get-Content $a.FullName -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_.Contains("[$nom]") -and $_ -notmatch 'Cancelado|ERROR|iniciado \(' })
+        if (-not $lineas.Count) { continue }
+        $l = $lineas[-1]
+        $fecha = $null; try { $fecha = [datetime]::ParseExact($l.Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', $Inv) } catch {}
+        if (-not $fecha) { continue }
+        $dias = ((Get-Date).Date - $fecha.Date).Days
+        $cuando = if ($dias -eq 0) { "hoy a las $($fecha.ToString('HH:mm'))" } elseif ($dias -eq 1) { "ayer a las $($fecha.ToString('HH:mm'))" } elseif ($dias -lt 30) { "hace $dias días" } else { "el $($fecha.ToString('dd/MM/yyyy'))" }
+        $que = if ($l -match 'Análisis: (\d+) ítem') { " · encontró $($matches[1]) cosas" } else { '' }
+        return "Última vez: $cuando$que"
+    }
+    return 'Todavía no lo usaste en esta PC'
+}
+
+# Ícono real de un programa (del .exe o .ico que dice su instalador). Se guarda en memoria.
+Add-Type -AssemblyName System.Drawing
+$script:CacheIconos = @{}
+function Get-IconoPrograma { param([string]$Ruta)
+    if (-not $Ruta) { return $null }
+    $r = [Environment]::ExpandEnvironmentVariables($Ruta.Trim())
+    if ($r -match '^"?([^",]+)"?\s*(,\s*-?\d+)?$') { $r = $matches[1].Trim() }
+    if ($script:CacheIconos.ContainsKey($r)) { return $script:CacheIconos[$r] }
+    $img = $null
+    try {
+        if ($r -match '^[A-Za-z]:\\' -and (Test-Path -LiteralPath $r -PathType Leaf)) {
+            if ($r -match '(?i)\.ico$') {
+                $img = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object System.Uri($r)), [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+            } elseif ($r -match '(?i)\.(exe|dll)$') {
+                $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($r)
+                if ($ic) {
+                    $img = [System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ic.Handle, [System.Windows.Int32Rect]::Empty, [System.Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
+                    $img.Freeze(); $ic.Dispose()
+                }
+            }
+        }
+    } catch { $img = $null }
+    $script:CacheIconos[$r] = $img
+    return $img
+}
+
+# Buscador y orden de la lista (por ahora en Desinstalar a fondo)
+$script:Orden = 'az'; $script:FiltroQ = ''
+$script:ModTablero = $false; $script:ModTiles = $false
+function Update-FiltroOrden {
+    $v = $lstMod.Items
+    $q = "$($txtModFiltro.Text)".Trim()
+    $txtModFiltroPh.Visibility = if ($q) { 'Collapsed' } else { 'Visible' }
+    if ($q) {
+        $script:FiltroQ = (Get-SinAcentos $q).ToLower()
+        $v.Filter = [Predicate[object]]{ param($o) (Get-SinAcentos "$($o.Titulo) $($o.Detalle)").ToLower().Contains($script:FiltroQ) }
+    } else { $v.Filter = $null }
+    $v.SortDescriptions.Clear(); $v.GroupDescriptions.Clear()
+    switch ($script:Orden) {
+        'tam'   { $v.SortDescriptions.Add((New-Object System.ComponentModel.SortDescription('OrdenTam', [System.ComponentModel.ListSortDirection]::Descending))) }
+        'nuevo' { $v.SortDescriptions.Add((New-Object System.ComponentModel.SortDescription('OrdenFecha', [System.ComponentModel.ListSortDirection]::Descending))) }
+        'viejo' { $v.SortDescriptions.Add((New-Object System.ComponentModel.SortDescription('OrdenFecha', [System.ComponentModel.ListSortDirection]::Ascending))) }
+        default { $v.GroupDescriptions.Add((New-Object System.Windows.Data.PropertyGroupDescription 'Grupo')) }
+    }
+    foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.FontWeight = if ("$($b.Tag)" -eq $script:Orden) { 'Bold' } else { 'Normal' } }
 }
 
 # Barra de progreso hecha con dos columnas proporcionales (lleno / vacío)
@@ -1378,6 +1605,36 @@ function Format-FechaCorta { param([string]$Texto)
 
 function Get-TituloPuntaje { param([int]$v)
     if ($v -ge 80) { 'Tu PC está bien' } elseif ($v -ge 60) { 'Tu PC está aceptable' } elseif ($v -ge 40) { 'Tu PC necesita atención' } else { 'Tu PC tiene problemas' }
+}
+
+# Qué revisa cada módulo (chips de la pantalla de inicio del módulo) y cuánto tarda
+$ModRevisa = @{
+    Mantenimiento = @(@('EA18', 'Seguridad'), @('E74D', 'Limpieza'), @('E895', 'Actualizaciones'), @('EC7A', 'Drivers'), @('E90F', 'Reparar Windows'), @('E713', 'Ajustes de Optimizar'))
+    Rendimiento   = @(@('E770', 'Procesador'), @('E770', 'Memoria RAM'), @('EDA2', 'Disco'), @('E7E8', 'Plan de energía'), @('E946', 'Qué conviene mejorar'))
+    Seguridad     = @(@('E7BA', 'Rastros de virus'), @('E77B', 'Acceso remoto y cuentas'), @('E701', 'Red y carpetas compartidas'), @('E72E', 'Escondites de virus'), @('E774', 'Navegador y Office'), @('EA18', 'Protecciones de Windows'))
+    Red           = @(@('EC4A', 'Velocidad'), @('E701', 'Estabilidad (ping)'), @('E701', 'Señal y canal del Wi-Fi'), @('E774', 'DNS más rápido'))
+    Actualizar    = @(@('E895', 'Programas desactualizados'), @('EA18', 'Con fallas de seguridad'), @('E7BA', 'Sin soporte'), @('E7B8', 'Componentes que faltan'), @('EA18', 'Lista de virus de Defender'))
+    Limpiar       = @(@('E74D', 'Temporales y cachés'), @('E774', 'Navegadores y apps'), @('EC7A', 'Drivers viejos'), @('E7B8', 'Restos de programas'), @('E770', 'Windows'))
+    Optimizar     = @(@('E7E8', 'Lo que demora el arranque'), @('E713', 'Programas y tareas que arrancan solos'), @('E7B8', 'Apps de fondo'), @('E72E', 'Publicidad y privacidad'), @('E734', 'IA de Windows'), @('E774', 'Edge'))
+    Desinstalar   = @(@('E7B8', 'Todos tus programas'), @('E74D', 'Su propio desinstalador'), @('E8B7', 'Los restos que deja'), @('E81C', 'Copia de respaldo'))
+    Reparar       = @(@('E90F', 'Archivos de Windows (DISM y SFC)'), @('EDA2', 'Disco'), @('E895', 'Windows Update'), @('E701', 'Red'), @('E7B8', 'Microsoft Store'))
+    Drivers       = @(@('E7BA', 'Dispositivos con problemas'), @('E895', 'Drivers de Windows Update'), @('E81C', 'Copia de respaldo'))
+    Ficha         = @(@('E770', 'Procesador y placa'), @('E770', 'Cada memoria RAM'), @('EDA2', 'Discos'), @('E7F4', 'Video y pantalla'), @('E701', 'Red y sonido'), @('E83F', 'Batería'))
+}
+$ModDura = @{
+    Mantenimiento = 'Tarda de 3 a 5 minutos'; Rendimiento = 'Tarda alrededor de 1 minuto'; Seguridad = 'Tarda menos de 1 minuto'; Red = 'Tarda de 1 a 2 minutos'
+    Actualizar = 'Tarda de 1 a 2 minutos'; Limpiar = 'Tarda menos de 1 minuto'; Optimizar = 'Tarda menos de 1 minuto'; Desinstalar = 'Tarda unos segundos'
+    Reparar = 'Tarda 1 o 2 minutos'; Drivers = 'Tarda de 1 a 3 minutos'; Ficha = 'Tarda unos segundos'
+}
+# Texto del botón de aplicar y del resumen, según el módulo
+$ModVerbo = @{ Limpiar = 'Limpiar'; Actualizar = 'Actualizar'; Ficha = 'Generar ficha'; Desinstalar = 'Desinstalar'; Optimizar = 'Optimizar'; Seguridad = 'Arreglar'; Reparar = 'Reparar'; Drivers = 'Instalar'; Red = 'Aplicar'; Rendimiento = 'Aplicar'; Mantenimiento = 'Hacer el mantenimiento' }
+$ModResumen = @{ Ficha = 'Secciones incluidas'; Desinstalar = 'Se va a hacer'; Optimizar = 'Cambios marcados'; Seguridad = 'Arreglos marcados'; Reparar = 'Reparaciones marcadas'; Drivers = 'Drivers marcados'; Mantenimiento = 'Tareas marcadas' }
+# Módulos que no necesitan confirmación (no cambian nada en la PC)
+$ModSinConfirmar = @('Ficha')
+# Mediciones que se muestran como tablero (número grande) en lugar de en la lista
+$Tableros = @{
+    Red = [ordered]@{ 'info:bajada' = @('E896', 'Bajada'); 'info:subida' = @('E898', 'Subida'); 'info:internet' = @('E701', 'Ping a internet'); 'info:router' = @('E701', 'Ping al router') }
+    Rendimiento = [ordered]@{ 'info:cpu1' = @('E770', 'Procesador (1 núcleo)'); 'info:cpuN' = @('E770', 'Procesador (todos)'); 'info:mem' = @('E770', 'Memoria RAM'); 'info:disco' = @('EDA2', 'Disco'); 'info:temp' = @('E706', 'Temperatura') }
 }
 
 # Íconos de los síntomas de "¿Qué le pasa a mi PC?" (glifo de Segoe Fluent Icons y color)
@@ -1473,7 +1730,7 @@ function Set-NavActivo { param([string]$Clave)
 
 function Show-Pagina { param([string]$Clave)
     if ($script:TrabajoMod -and $ModInfo.ContainsKey($Clave) -and $Clave -ne $script:ModActual) {
-        [System.Windows.MessageBox]::Show("Esperá a que termine $($ModInfo[$script:ModActual].T) antes de abrir otro módulo.", 'Taller PC') | Out-Null
+        Show-Dialogo -Titulo "Esperá a que termine $($ModInfo[$script:ModActual].T)" -Texto 'Cuando termine, vas a poder abrir otra sección.' -Si 'Entendido' -No '' -Icono 'E916'
         $Win.FindName("nav$($script:ModActual)").IsChecked = $true
         return
     }
@@ -1574,14 +1831,17 @@ function Update-Inicio {
     foreach ($h in $hb) {
         $t = [int]$h.Total
         $fe = "$($h.Fecha)"
+        $col = ColorValorApp $t
         $barras.Add([pscustomobject]@{
-            Alto = [math]::Max(4, [math]::Min(30, ($t - 40) * 0.5))
-            Color = $(if ($i -eq $ultimo) { $Pal.OK } else { '#BFE3D3' })
-            Etiqueta = $(if ($fe.Length -ge 10) { $fe.Substring(8, 2) + '/' + $fe.Substring(5, 2) } else { '' })
+            Puntos = "$t"
+            Color = $col
+            Fondo = $(if ($i -eq $ultimo) { $(if ($col -eq $Pal.OK) { $Pal.OKT } elseif ($col -eq $Pal.ACC) { $Pal.ACCT } elseif ($col -eq $Pal.WARN) { $Pal.WARNT } else { $Pal.BADT }) } else { $Pal.GRAYT })
+            Etiqueta = $(if ($fe.Length -ge 16) { $fe.Substring(8, 2) + '/' + $fe.Substring(5, 2) + ' ' + $fe.Substring(11, 5) } elseif ($fe.Length -ge 10) { $fe.Substring(8, 2) + '/' + $fe.Substring(5, 2) } else { '' })
         })
         $i++
     }
     $lstHistBar.ItemsSource = $barras.ToArray()
+    $lstHistBar.Visibility = if ($barras.Count -ge 2) { 'Visible' } else { 'Collapsed' }
     $iconoCat = @{ Hardware = 'E770'; Windows = 'E713'; Seguridad = 'EA18'; Rendimiento = 'EC4A' }
     $lstDiagCats.ItemsSource = @($cats | ForEach-Object {
         $tono = if ($_.Color -eq $Pal.OK) { $Pal.OKT } elseif ($_.Color -eq $Pal.ACC) { $Pal.ACCT } elseif ($_.Color -eq $Pal.WARN) { $Pal.WARNT } else { $Pal.BADT }
@@ -1603,7 +1863,7 @@ $Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Timer.Interval = [TimeSpan]::FromMilliseconds(250)
 
 function Start-Diagnostico {
-    if ($script:TrabajoMod) { [System.Windows.MessageBox]::Show('Esperá a que termine el módulo que está trabajando.', 'Taller PC') | Out-Null; return }
+    if ($script:TrabajoMod) { Show-Dialogo -Titulo 'Esperá a que termine' -Texto 'Hay una sección trabajando. Cuando termine, vas a poder empezar el diagnóstico.' -Si 'Entendido' -No '' -Icono 'E916'; return }
     if ($script:Trabajo) { return }
     $btnIniciar.IsEnabled = $false; $txtIniciar.Text = 'Diagnosticando...'
     $rbNormal.IsEnabled = $false; $rbCompleto.IsEnabled = $false; $chkAnon.IsEnabled = $false
@@ -1695,8 +1955,10 @@ function Set-ModEstado { param([string]$E)
     $script:ModEstado = $E
     $bxModInicio.Visibility = if ($E -eq 'inicio') { 'Visible' } else { 'Collapsed' }
     $hay = @($script:ModItems).Count -gt 0
-    $bxModResumen.Visibility = if ($E -eq 'lista') { 'Visible' } else { 'Collapsed' }
-    $bxModLista.Visibility = if ($E -eq 'lista' -and $hay) { 'Visible' } else { 'Collapsed' }
+    $bxModResumen.Visibility = if ($E -eq 'lista' -and -not $script:ModTablero) { 'Visible' } else { 'Collapsed' }
+    $lstTablero.Visibility = if ($E -eq 'lista' -and $script:ModTablero) { 'Visible' } else { 'Collapsed' }
+    $bxModTiles.Visibility = if ($E -eq 'lista' -and $script:ModTiles) { 'Visible' } else { 'Collapsed' }
+    $bxModLista.Visibility = if ($E -eq 'lista' -and $hay -and -not $script:ModTiles) { 'Visible' } else { 'Collapsed' }
     $bxModProg.Visibility = if ($E -eq 'trabajando') { 'Visible' } else { 'Collapsed' }
     $bxModFin.Visibility = if ($E -eq 'fin') { 'Visible' } else { 'Collapsed' }
     $btnModLog.Visibility = if ($E -eq 'trabajando' -or $E -eq 'fin') { 'Visible' } else { 'Collapsed' }
@@ -1714,12 +1976,19 @@ function Show-Modulo { param([string]$Clave)
         $txtModIniIco.Text = if ($NavIcono.ContainsKey($Clave)) { Glifo $NavIcono[$Clave] } else { Glifo 'E713' }
         $txtDetNota.Text = if ($ModNota.ContainsKey($Clave)) { $ModNota[$Clave] } else { 'Nada se aplica hasta que toques el botón de abajo.' }
         $txtModAnalizar.Text = 'Analizar'
+        $lstModRevisa.ItemsSource = @(if ($ModRevisa.ContainsKey($Clave)) { foreach ($r in $ModRevisa[$Clave]) { [pscustomobject]@{ Ico = (Glifo $r[0]); T = $r[1] } } })
+        $txtModDura.Text = if ($ModDura.ContainsKey($Clave)) { $ModDura[$Clave] } else { '' }
+        $txtModRevisaEtq.Visibility = if ($ModRevisa.ContainsKey($Clave)) { 'Visible' } else { 'Collapsed' }
+        $btnModTodos.Visibility = if ($Clave -in 'Desinstalar', 'Asistente') { 'Collapsed' } else { 'Visible' }
         $lstMod.ItemsSource = $null
         $script:ModItems = @()
         $script:ModFase = ''
+        $script:ModTablero = $false; $script:ModTiles = $false
+        $bxModFiltro.Visibility = 'Collapsed'
         Set-ModEstado 'inicio'
     }
     $pgModulo.Visibility = 'Visible'
+    if ($script:ModEstado -eq 'inicio') { $txtModUltima.Text = Get-UltimaVez $Clave }
     if (($Clave -eq 'Asistente' -or $Clave -eq 'Espacio') -and -not $script:TrabajoMod -and $script:ModEstado -eq 'inicio') { Start-Modulo 'Analizar' }
 }
 
@@ -1764,20 +2033,30 @@ function Update-Seleccion {
         $txtModResSub.Text = if ($seg) { "$seg con fallas de seguridad o sin soporte" } else { "de $($eleg.Count) encontrados" }
         $txtModAplicar.Text = if ($n -eq 1) { 'Actualizar 1' } else { "Actualizar $n" }
     } else {
-        $txtModResLbl.Text = 'Marcados para aplicar'; $txtModResNum.Text = "$n"
+        $txtModResLbl.Text = if ($ModResumen.ContainsKey($script:ModActual)) { $ModResumen[$script:ModActual] } else { 'Marcados para aplicar' }
+        $txtModResNum.Text = "$n"
         $txtModResSub.Text = if ($bytes -gt 0) { "de $($eleg.Count) · $(Format-Bytes $bytes)" } else { "de $($eleg.Count) que se pueden aplicar" }
-        $txtModAplicar.Text = "Aplicar ($n)"
+        $verbo = if ($ModVerbo.ContainsKey($script:ModActual)) { $ModVerbo[$script:ModActual] } else { 'Aplicar' }
+        $txtModAplicar.Text = if ($script:ModActual -in $ModSinConfirmar) { $verbo } else { "$verbo ($n)" }
     }
     Update-Detalle
 }
 
 # Panel derecho con el elemento elegido de la lista
 function Update-Detalle {
-    $ver = ($script:ModEstado -eq 'lista') -and (@($script:ModItems).Count -gt 0) -and $script:AnchoOk
+    $ver = ($script:ModEstado -eq 'lista') -and (@($script:ModItems).Count -gt 0) -and $script:AnchoOk -and -not $script:ModTiles
     $bxModDet.Visibility = if ($ver) { 'Visible' } else { 'Collapsed' }
     if (-not $ver) { return }
     $it = $lstMod.SelectedItem
-    if (-not $it) { $spDetVacio.Visibility = 'Visible'; $spDet.Visibility = 'Collapsed'; return }
+    if (-not $it) {
+        $spDetVacio.Visibility = 'Visible'; $spDet.Visibility = 'Collapsed'
+        $nAp = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' }).Count
+        $nMa = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and $_.Marcado }).Count
+        $nLe = @($script:ModItems).Count - $nAp
+        $partes = @(); if ($nAp) { $partes += "$nMa de $nAp marcados para aplicar" }; if ($nLe) { $partes += "$nLe para leer" }
+        $txtDetVacioSub.Text = "Tocá un elemento de la lista para ver qué es y qué pasa si lo aplicás.`n`nEn esta lista: $($partes -join ' y ')."
+        return
+    }
     $spDetVacio.Visibility = 'Collapsed'; $spDet.Visibility = 'Visible'
     $txtDetIco.Text = $it.Icono
     $txtDetIco.Foreground = Pincel $it.Tinta
@@ -1806,7 +2085,7 @@ function Set-ModFin { param([string]$Tipo, [string]$Titulo, [string]$Texto, [boo
 }
 
 function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$Desmarcados = @())
-    if ($script:Trabajo) { [System.Windows.MessageBox]::Show('Esperá a que termine el diagnóstico.', 'Taller PC') | Out-Null; return }
+    if ($script:Trabajo) { Show-Dialogo -Titulo 'Esperá a que termine el diagnóstico' -Texto 'Cuando termine, vas a poder seguir.' -Si 'Entendido' -No '' -Icono 'E916'; return }
     if ($script:TrabajoMod) { return }
     $btnModAnalizar.IsEnabled = $false; $btnModAplicar.IsEnabled = $false
     $txtModProgTit.Text = if ($Modo -eq 'Ejecutar') { 'Aplicando lo marcado' } elseif (@($Ids).Count) { 'Preparando la revisión' } else { 'Analizando' }
@@ -1886,12 +2165,45 @@ function Complete-Modulo {
                 $is = $IconosSintoma[$it.Id.Substring(8)]
                 $it.Icono = Glifo $is[0]; $it.Tinta = $Tonos[$is[1]][0]; $it.Fondo = $Tonos[$is[1]][1]
             }
+            # Ícono real del programa y claves para ordenar
+            if ($i.Imagen) { $img = Get-IconoPrograma "$($i.Imagen)"; if ($img) { $it.Imagen = $img; $it.Icono = ''; $it.Fondo = 'Transparent' } }
+            $it.OrdenTam = ConvertTo-Bytes $it.Tamano
+            $it.OrdenFecha = if ($i.Fecha) { [long]$i.Fecha } else { 0 }
             $lista.Add($it)
+        }
+        # Mediciones como tablero (Internet y red, Rendimiento)
+        $script:ModTablero = $false
+        $lstTablero.ItemsSource = $null
+        if ($Tableros.ContainsKey($script:ModActual)) {
+            $tab = $Tableros[$script:ModActual]
+            $tarjetas = New-Object System.Collections.Generic.List[object]
+            foreach ($k in $tab.Keys) {
+                $m = $lista | Where-Object { $_.Id -eq $k } | Select-Object -First 1
+                if (-not $m -or -not $m.Tamano) { continue }
+                $sub = ''; $col = $Pal.MUTE
+                if ($m.Detalle -match '(\d+\s*%\s*(mejor|peor)[^.]*anterior)') { $sub = $matches[1]; $col = if ($matches[2] -eq 'mejor') { $Pal.OK } else { $Pal.BAD } }
+                elseif ($m.Detalle -match '(?i)(igual que la vez anterior)') { $sub = $matches[1] }
+                elseif ($m.Titulo -match '([\d.,]+) % perdidos') { if ($matches[1] -match '^0([.,]0+)?$') { $sub = 'Sin paquetes perdidos'; $col = $Pal.OK } else { $sub = "$($matches[1]) % de paquetes perdidos"; $col = $Pal.WARN } }
+                elseif ($k -in 'info:cpu1', 'info:disco') { $sub = (($m.Detalle -split '(?<=\.)\s')[0]).TrimEnd('.'); if ($sub.Length -gt 60) { $sub = $sub.Substring(0, 57) + '...' } }
+                else { $sub = 'Primera medición: la próxima se compara' }
+                $tarjetas.Add([pscustomobject]@{ Ico = (Glifo $tab[$k][0]); Etiqueta = $tab[$k][1]; Valor = $m.Tamano; Sub = $sub; Color = $col; Det = "$($m.Titulo). $($m.Detalle)" })
+                [void]$lista.Remove($m)
+            }
+            if ($tarjetas.Count) { $lstTablero.ItemsSource = $tarjetas.ToArray(); $script:ModTablero = $true }
         }
         $script:ModItems = $lista.ToArray()
         $lstMod.ItemsSource = $script:ModItems
+        $lstMod.Items.Filter = $null
+        $lstMod.Items.SortDescriptions.Clear()
         $lstMod.Items.GroupDescriptions.Clear()
         $lstMod.Items.GroupDescriptions.Add((New-Object System.Windows.Data.PropertyGroupDescription 'Grupo'))
+        # Asistente: los síntomas se eligen con tarjetas grandes
+        $script:ModTiles = ($script:ModActual -eq 'Asistente' -and "$($s.Fase)" -eq 'Elegir' -and @($script:ModItems | Where-Object { $_.Id -like 'sintoma:*' }).Count)
+        $lstTiles.ItemsSource = if ($script:ModTiles) { @($script:ModItems | Where-Object { $_.Id -like 'sintoma:*' }) } else { $null }
+        # Buscador y orden para listas de programas
+        $conFiltro = ($script:ModActual -eq 'Desinstalar' -and "$($s.Fase)" -eq 'Elegir')
+        $bxModFiltro.Visibility = if ($conFiltro) { 'Visible' } else { 'Collapsed' }
+        if ($conFiltro) { $script:Orden = 'az'; $txtModFiltro.Text = ''; Update-FiltroOrden }
         $script:ModFase = "$($s.Fase)"
         $txtModAnalizar.Text = if ($s.Fase -eq 'Elegir') { 'Empezar de nuevo' } else { 'Analizar de nuevo' }
         $txtModAplicar.Text = 'Aplicar lo marcado'
@@ -1934,15 +2246,17 @@ $TimerMod.Add_Tick({
 
 $btnModCancelar.Add_Click({
     if (-not $script:TrabajoMod) { return }
-    $r = [System.Windows.MessageBox]::Show('¿Cancelar? Lo que ya se hizo queda hecho; el paso que está corriendo se corta.', 'Taller PC', 'YesNo', 'Question')
-    if ($r -ne 'Yes') { return }
+    Show-Dialogo -Titulo '¿Cancelar?' -Texto 'Lo que ya se hizo queda hecho; el paso que está corriendo se corta.' -Si 'Sí, cancelar' -No 'Seguir' -Icono 'E711' -Tono 'Ambar' -AlAceptar { Stop-ModuloActual }
+})
+function Stop-ModuloActual {
+    if (-not $script:TrabajoMod) { return }
     $btnModCancelar.IsEnabled = $false
     $txtModPaso.Text = 'Cancelando...'
     $script:SyncMod.Cancelado = $true
     $idExt = [int]$script:SyncMod.PidExterno
     if ($idExt) { Stop-Process -Id $idExt -Force -ErrorAction SilentlyContinue }
     try { [void]$script:TrabajoMod.PS.BeginStop($null, $null) } catch {}
-})
+}
 $btnModAnalizar.Add_Click({ Start-Modulo 'Analizar' })
 $btnModEmpezar.Add_Click({ Start-Modulo 'Analizar' })
 $btnModOtra.Add_Click({ Start-Modulo 'Analizar' })
@@ -1963,16 +2277,15 @@ $btnModAplicar.Add_Click({
     $sel = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and $_.Marcado })
     $des = @($script:ModItems | Where-Object { $_.VerCheck -eq 'Visible' -and -not $_.Marcado })
     if (-not $sel.Count) { return }
-    $lista = ($sel | Select-Object -First 10 | ForEach-Object { "  • $($_.Titulo)" }) -join "`n"
-    if ($sel.Count -gt 10) { $lista += "`n  • y $($sel.Count - 10) más" }
-    $msg = "$($ModInfo[$script:ModActual].T): se va a aplicar esto ($($sel.Count)):`n`n$lista`n`nTodo queda en el registro de acciones. ¿Seguir?"
-    $r = [System.Windows.MessageBox]::Show($msg, 'Taller PC', 'YesNo', 'Question')
-    if ($r -ne 'Yes') { return }
-    Start-Modulo 'Ejecutar' @($sel | ForEach-Object { $_.Id }) @($des | ForEach-Object { $_.Id })
+    $script:DlgDatos = @(@($sel | ForEach-Object { $_.Id }), @($des | ForEach-Object { $_.Id }))
+    if ($script:ModActual -in $ModSinConfirmar) { Start-Modulo 'Ejecutar' $script:DlgDatos[0] $script:DlgDatos[1]; return }
+    $lista = @($sel | Select-Object -First 12 | ForEach-Object { $_.Titulo })
+    if ($sel.Count -gt 12) { $lista += "y $($sel.Count - 12) más" }
+    $verbo = if ($ModVerbo.ContainsKey($script:ModActual)) { $ModVerbo[$script:ModActual] } else { 'Aplicar' }
+    Show-Dialogo -Titulo "¿$verbo esto? ($($sel.Count))" -Texto 'Todo queda anotado en el registro de acciones.' -Lista $lista -Si $verbo -No 'Cancelar' -Icono 'E73E' -Tono 'Verde' -AlAceptar { Start-Modulo 'Ejecutar' $script:DlgDatos[0] $script:DlgDatos[1] }
 })
 $btnModReiniciar.Add_Click({
-    $r = [System.Windows.MessageBox]::Show('Guardá lo que tengas abierto. ¿Reiniciar la PC ahora?', 'Taller PC', 'YesNo', 'Warning')
-    if ($r -eq 'Yes') { Write-TallerLog 'App' 'Reinicio pedido por el usuario'; Restart-Computer -Force }
+    Show-Dialogo -Titulo '¿Reiniciar la PC ahora?' -Texto 'Guardá lo que tengas abierto antes: se cierra todo.' -Si 'Reiniciar' -No 'Ahora no' -Icono 'E7E8' -Tono 'Ambar' -AlAceptar { Write-TallerLog 'App' 'Reinicio pedido por el usuario'; Restart-Computer -Force }
 })
 $lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
     param($s, $e)
@@ -1982,6 +2295,20 @@ $lstMod.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, 
 })
 $lstMod.Add_SelectionChanged({ Update-Detalle })
 $btnDetAbrir.Add_Click({ Open-Destino "$($btnDetAbrir.Tag)" })
+$btnDlgSi.Add_Click({ Close-Dialogo; $a = $script:DlgAccion; $script:DlgAccion = $null; if ($a) { & $a } })
+$btnDlgNo.Add_Click({ Close-Dialogo; $script:DlgAccion = $null })
+$Win.Add_PreviewKeyDown({
+    param($s, $e)
+    if ($ovDlg.Visibility -ne 'Visible') { return }
+    if ($e.Key -eq 'Escape') { $e.Handled = $true; if ($btnDlgNo.Visibility -eq 'Visible') { $btnDlgNo.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } else { Close-Dialogo } }
+})
+# Buscador y orden
+$txtModFiltro.Add_TextChanged({ Update-FiltroOrden })
+foreach ($b in $btnOrdAz, $btnOrdTam, $btnOrdNuevo, $btnOrdViejo) { $b.Add_Click({ param($s) $script:Orden = "$($s.Tag)"; Update-FiltroOrden }) }
+# Tarjetas del asistente: al tocar una, se actualiza el resumen
+$cambioTarjeta = [System.Windows.RoutedEventHandler]{ Update-Seleccion }
+$lstTiles.AddHandler([System.Windows.Controls.Primitives.ToggleButton]::CheckedEvent, $cambioTarjeta)
+$lstTiles.AddHandler([System.Windows.Controls.Primitives.ToggleButton]::UncheckedEvent, $cambioTarjeta)
 
 # --- Buscador de la barra de arriba ---------------------------------------------
 function Get-SinAcentos { param([string]$T)
@@ -2175,17 +2502,19 @@ function Start-ChequeoVersion {
 }
 
 $Win.Add_Activated({ if ($pgDiag.Visibility -eq 'Visible') { Update-Manual } })
+$script:CerrarYa = $false
 $Win.Add_Closing({
     param($s, $e)
-    if ($script:TrabajoMod) {
-        $r = [System.Windows.MessageBox]::Show("$($ModInfo[$script:ModActual].T) todavía está trabajando. Cerrar a la mitad puede dejar algo sin terminar. ¿Cerrar igual?", 'Taller PC', 'YesNo', 'Warning')
-        if ($r -ne 'Yes') { $e.Cancel = $true; return }
-        try { $script:TrabajoMod.PS.Stop() } catch {}
-    }
-    if ($script:Trabajo) {
-        $r = [System.Windows.MessageBox]::Show('El diagnóstico todavía está corriendo. ¿Cerrar igual?', 'Taller PC', 'YesNo', 'Question')
-        if ($r -ne 'Yes') { $e.Cancel = $true; return }
-        try { $script:Trabajo.PS.Stop() } catch {}
+    if ($script:CerrarYa) { return }
+    if ($script:TrabajoMod -or $script:Trabajo) {
+        $e.Cancel = $true
+        $que = if ($script:TrabajoMod) { "$($ModInfo[$script:ModActual].T) todavía está trabajando" } else { 'El diagnóstico todavía está corriendo' }
+        Show-Dialogo -Titulo "¿Cerrar igual?" -Texto "$que. Cerrar a la mitad puede dejar algo sin terminar." -Si 'Cerrar igual' -No 'Esperar' -Icono 'E7BA' -Tono 'Ambar' -AlAceptar {
+            $script:CerrarYa = $true
+            try { if ($script:TrabajoMod) { [void]$script:TrabajoMod.PS.BeginStop($null, $null) } } catch {}
+            try { if ($script:Trabajo) { [void]$script:Trabajo.PS.BeginStop($null, $null) } } catch {}
+            $Win.Close()
+        }
     }
 })
 

@@ -35,8 +35,9 @@ function Paso { param([string]$Titulo, [int]$Total = 0)
 
 # Agrega un ítem a la lista que ve el usuario
 #   Marcado: si viene tildado por defecto | Url: en vez de casilla muestra un botón "Abrir"
-function Add-Item { param([string]$Id, [string]$Grupo, [string]$Titulo, [string]$Detalle = '', [string]$Tamano = '', [bool]$Marcado = $true, [string]$Url = '')
-    $Items.Add([pscustomobject]@{ Id = $Id; Grupo = $Grupo; Titulo = $Titulo; Detalle = $Detalle; Tamano = $Tamano; Marcado = $Marcado; Url = $Url })
+#   Imagen: ruta de un .exe/.ico para mostrar su ícono real | Fecha: número aaaammdd para ordenar
+function Add-Item { param([string]$Id, [string]$Grupo, [string]$Titulo, [string]$Detalle = '', [string]$Tamano = '', [bool]$Marcado = $true, [string]$Url = '', [string]$Imagen = '', [long]$Fecha = 0)
+    $Items.Add([pscustomobject]@{ Id = $Id; Grupo = $Grupo; Titulo = $Titulo; Detalle = $Detalle; Tamano = $Tamano; Marcado = $Marcado; Url = $Url; Imagen = $Imagen; Fecha = $Fecha })
 }
 
 function Format-Tamano { param([double]$Bytes)

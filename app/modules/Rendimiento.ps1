@@ -69,8 +69,10 @@ function Test-Memoria {
 function Test-Disco {
     $letra = $env:SystemDrive.TrimEnd(':')
     $res = [pscustomobject]@{ Lectura = 0; Escritura = 0 }
+    # winsat solo corre con permisos de administrador
+    if (-not (Test-Admin)) { Log '   Sin permisos de administrador no se puede medir el disco: se saltea.' 'Yellow'; return $res }
     foreach ($tipo in 'read', 'write') {
-        [void](Invoke-Externo 'winsat.exe' "disk -seq -$tipo -drive $letra" -Silencioso)
+        try { [void](Invoke-Externo 'winsat.exe' "disk -seq -$tipo -drive $letra" -Silencioso) } catch { continue }
         $txt = $script:SalidaExterna -join "`n"
         if ($txt -match '([\d\.,]+)\s*MB/s') {
             $v = [math]::Round([double]($matches[1] -replace ',', '.'))
@@ -116,7 +118,7 @@ if ($Modo -eq 'Analizar') {
         Log ("   Lectura: {0} MB/s · Escritura: {1} MB/s" -f $disco.Lectura, $disco.Escritura)
         Add-Item -Id 'info:disco' -Grupo 'Prueba de velocidad' -Titulo "Disco $env:SystemDrive ($tipoDisco)" -Detalle ("Lectura {0} MB/s, escritura {1} MB/s. Referencia: {2}.{3}" -f $disco.Lectura, $disco.Escritura, $ref, (Comparar $disco.Lectura $prev.DiscoLectura)) -Tamano "$($disco.Lectura) MB/s" -Marcado $false
         if ($fisico.MediaType -eq 'HDD') { Add-Item -Id 'info:hdd' -Grupo 'Qué conviene mejorar' -Titulo 'Windows está en un disco rígido (HDD)' -Detalle 'Es lo que más frena una PC hoy. Pasar a un SSD la hace varias veces más rápida al arrancar y abrir programas.' -Marcado $false }
-    } else { Log '   No se pudo medir el disco (winsat no respondió).' 'Yellow' }
+    } elseif (Test-Admin) { Log '   No se pudo medir el disco (winsat no respondió).' 'Yellow' }
 
     Paso 'Revisando lo que puede frenar la PC' $pasos
     $plan = ((& powercfg.exe /getactivescheme) -join ' ')
