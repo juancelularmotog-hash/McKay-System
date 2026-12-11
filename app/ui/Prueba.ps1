@@ -64,7 +64,7 @@ if ($env:MCKAY_CAPTURA -and $TemaActual -eq 'Dedalo') {
 }
 # Captura de Inicio con los colores del tema (la usan las versiones publicadas como vista previa)
 if ($env:MCKAY_CAPTURA) {
-    foreach ($pag in @(@('Inicio', ''), @('Acerca', '-ajustes'), @('Limpiar', '-seccion'), @('Asistente', '-asistente'), @('Diag', '-diagnostico'), @('Rendimiento', '-rendimiento'))) {
+    foreach ($pag in @(@('Inicio', ''), @('Diag', '-diagnostico'), @('Acerca', '-ajustes'), @('Limpiar', '-seccion'))) {
     $script:PagCaptura = $pag
     Probar "Captura $($pag[0])" {
         Show-Pagina $script:PagCaptura[0]; if ($script:PagCaptura[0] -eq 'Inicio') { Update-Vivo }

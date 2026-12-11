@@ -15,6 +15,12 @@ jobs:
       - name: Capturas
         shell: powershell
         run: |
+          # Un diagnóstico real de esta PC de pruebas, para que Inicio y Diagnóstico tengan datos
+          $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PWD\app\modules\Diagnostico.ps1`"" -NoNewWindow -PassThru
+          $null = $p.Handle; [void]$p.WaitForExit(600000)
+          $datos = Join-Path $env:LOCALAPPDATA 'McKaySystem'
+          New-Item -ItemType Directory $datos -Force | Out-Null
+          [IO.File]::WriteAllText((Join-Path $datos 'ajustes.json'), '{"Nombre":"Juan","UltimaVersionVista":"99"}')
           $env:MCKAY_CAPTURA = Join-Path $PWD 'dist'
           foreach ($tema in 'Dedalo', 'Oscuro', 'Claro') {
             $env:MCKAY_TEMA = $tema
