@@ -884,6 +884,98 @@ $Xaml = @'
                 </Grid>
               </Border>
 
+              <Border x:Name="bxSugerencia" CornerRadius="12" Background="{{SRF}}" BorderBrush="{{OK}}" BorderThickness="2" Padding="16,12" Margin="0,14,0,0" Visibility="Collapsed">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Border x:Name="bdSugIco" Width="38" Height="38" CornerRadius="10" Background="{{OKT}}" VerticalAlignment="Center">
+                    <TextBlock x:Name="txtSugIco" Style="{StaticResource Ico}" FontSize="17" Foreground="{{OK}}" HorizontalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="txtSugTit" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="txtSugSub" Style="{StaticResource Mute}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <Button x:Name="btnSugerencia" Grid.Column="2" Style="{StaticResource BtnAcc}" VerticalAlignment="Center"/>
+                </Grid>
+              </Border>
+
+              <StackPanel x:Name="bxVivo" Margin="0,16,0,0">
+                <Grid>
+                  <TextBlock Text="Ahora mismo" FontSize="14" FontWeight="SemiBold"/>
+                  <TextBlock Text="Se actualiza cada 2 segundos" FontSize="12" Foreground="{{SOFT}}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+                <UniformGrid Rows="1" Margin="0,8,-10,0">
+                  <ContentControl x:Name="ccVivoCpu" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Ico}" Text="&#xE9D9;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                        <TextBlock Text="Procesador" FontSize="12" Foreground="{{MUTE}}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="txtVivoCpu" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        <Grid Height="5" Margin="0,7,0,0">
+                          <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                          <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoCpuA" Width="0*"/><ColumnDefinition x:Name="cVivoCpuB" Width="100*"/></Grid.ColumnDefinitions>
+                            <Border x:Name="bdVivoCpu" Background="{{OK}}" CornerRadius="2.5"/>
+                          </Grid>
+                        </Grid>
+                    </StackPanel>
+                  </ContentControl>
+                  <ContentControl x:Name="ccVivoRam" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Ico}" Text="&#xE964;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                        <TextBlock Text="Memoria RAM" FontSize="12" Foreground="{{MUTE}}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="txtVivoRam" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        <Grid Height="5" Margin="0,7,0,0">
+                          <Border Background="#E9EDF2" CornerRadius="2.5"/>
+                          <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition x:Name="cVivoRamA" Width="0*"/><ColumnDefinition x:Name="cVivoRamB" Width="100*"/></Grid.ColumnDefinitions>
+                            <Border x:Name="bdVivoRam" Background="{{OK}}" CornerRadius="2.5"/>
+                          </Grid>
+                        </Grid>
+                    </StackPanel>
+                  </ContentControl>
+                  <ContentControl x:Name="ccVivoRed" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Ico}" Text="&#xE701;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                        <TextBlock Text="Internet" FontSize="12" Foreground="{{MUTE}}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="txtVivoRed" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="txtVivoRedSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </ContentControl>
+                  <ContentControl x:Name="ccVivoUp" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Ico}" Text="&#xE7E8;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                        <TextBlock Text="Encendida hace" FontSize="12" Foreground="{{MUTE}}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="txtVivoUp" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="txtVivoUpSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </ContentControl>
+                  <ContentControl x:Name="ccVivoBat" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,10,0">
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Ico}" Text="&#xE83F;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,6,0"/>
+                        <TextBlock Text="Batería" FontSize="12" Foreground="{{MUTE}}"/>
+                      </StackPanel>
+                      <TextBlock x:Name="txtVivoBat" Text="…" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="txtVivoBatSub" FontSize="11.5" Foreground="{{MUTE}}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </ContentControl>
+                </UniformGrid>
+                <Border Background="{{SUR}}" BorderBrush="{{LINE}}" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,8,0,0">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource Ico}" Text="&#xE9D2;" FontSize="12" Foreground="{{MUTE}}" Margin="0,1,8,0"/>
+                    <TextBlock x:Name="txtTopProc" Grid.Column="1" FontSize="12.5" Foreground="{{MUTE}}" TextTrimming="CharacterEllipsis" Text="Viendo qué programas consumen más..."/>
+                  </Grid>
+                </Border>
+              </StackPanel>
+
               <ContentControl x:Name="bxVacio" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="24">
                 <StackPanel>
                   <TextBlock Text="Todavía no analizaste esta PC" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
@@ -961,9 +1053,51 @@ $Xaml = @'
                           <Border Background="#BCC4CF" CornerRadius="3.5"/>
                         </Grid>
                       </Grid>
-                      <Button x:Name="btnDiscoLimpiar" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Margin="-6,10,0,0">
+                      <TextBlock x:Name="txtDiscoSalud" FontSize="12" Foreground="{{MUTE}}" Margin="0,9,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                      <Button x:Name="btnDiscoLimpiar" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Margin="-6,8,0,0">
                         <StackPanel Orientation="Horizontal"><TextBlock x:Name="txtDiscoLink" Text="Ver qué se puede limpiar"/><TextBlock Style="{StaticResource Ico}" Text="&#xE76C;" FontSize="11" Margin="6,1,0,0"/></StackPanel>
                       </Button>
+                    </StackPanel>
+                  </ContentControl>
+                  <ContentControl Style="{StaticResource Card}" Padding="18,13,18,10" Margin="0,14,0,0">
+                    <StackPanel>
+                      <TextBlock Text="Protección" Style="{StaticResource H2}"/>
+                      <ItemsControl x:Name="lstProteccion" Margin="0,5,0,0">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid Margin="0,4">
+                              <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                              <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Texto}" FontSize="12.5" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12" Foreground="{Binding ColorValor}" Margin="8,0,0,0" VerticalAlignment="Top"/>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <Button x:Name="btnProteccion" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Margin="-6,4,0,0" Content="Ir a Seguridad" Visibility="Collapsed"/>
+                    </StackPanel>
+                  </ContentControl>
+                  <ContentControl Style="{StaticResource Card}" Padding="18,13,18,10" Margin="0,14,0,0">
+                    <StackPanel>
+                      <TextBlock Text="Tu último mantenimiento" Style="{StaticResource H2}"/>
+                      <ItemsControl x:Name="lstUltimos" Margin="0,5,0,0">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid Margin="0,4">
+                              <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                              <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Texto}" FontSize="12.5" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12" Foreground="{Binding ColorValor}" Margin="8,0,0,0" VerticalAlignment="Top"/>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
                     </StackPanel>
                   </ContentControl>
                   <ContentControl Style="{StaticResource Card}" Padding="18,13,18,6" Margin="0,14,0,0">
@@ -978,6 +1112,22 @@ $Xaml = @'
                         <TextBlock x:Name="txtEvoHasta" FontSize="11" Foreground="{{SOFT}}" HorizontalAlignment="Right"/>
                       </Grid>
                       <TextBlock x:Name="txtHistVacio" Style="{StaticResource Mute}" Margin="0,0,0,8" Visibility="Collapsed" TextWrapping="Wrap" Text="Con el próximo diagnóstico vas a ver acá cómo cambia el puntaje."/>
+                      <TextBlock x:Name="txtCambiosTit" Text="Qué cambió" FontSize="12" FontWeight="SemiBold" Foreground="{{MUTE}}" Margin="0,4,0,0" Visibility="Collapsed"/>
+                      <ItemsControl x:Name="lstCambios" Margin="0,2,0,6">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid Margin="0,4">
+                              <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                              <Ellipse Width="7" Height="7" Fill="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                              <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Texto}" FontSize="12.5" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Sub}" FontSize="11.5" Foreground="{{MUTE}}" TextWrapping="Wrap"/>
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" FontSize="12" Foreground="{Binding ColorValor}" Margin="8,0,0,0" VerticalAlignment="Top"/>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
                       <ItemsControl x:Name="lstHist">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
@@ -2038,10 +2188,281 @@ function Show-Evolucion { param($Hist)
     $txtEvoHasta.Text = Format-FechaCorta "$($h[-1].Fecha)"
 }
 
+# =====================================================================
+#  INICIO EN VIVO: procesador, RAM, internet, encendida, batería, lo que
+#  más consume, protección y salud del disco. Lo mide un runspace aparte
+#  (para no trabar la ventana) y un temporizador de 2 s lo muestra.
+# =====================================================================
+$script:Vivo = [hashtable]::Synchronized(@{ Activo = $true; Fin = $false; Cpu = -1; RamUsada = 0.0; RamTotal = 0.0; Baja = -1.0; Sube = -1.0; Arranque = $null; Top = @(); Prot = $null; ProtVer = 0; Disco = $null })
+$script:VivoScript = {
+    param($V)
+    $ErrorActionPreference = 'SilentlyContinue'
+    $nucleos = [math]::Max(1, [Environment]::ProcessorCount)
+    $prevNet = $null; $prevT = $null; $prevCpu = @{}; $prevCpuT = $null; $vuelta = 0; $desc = @{}
+    while (-not $V.Fin) {
+        if (-not $V.Activo) { Start-Sleep -Milliseconds 700; continue }
+        try { $V.Cpu = [int](Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction Stop).PercentProcessorTime } catch {}
+        try {
+            $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            $V.RamTotal = [double]$os.TotalVisibleMemorySize * 1024; $V.RamUsada = $V.RamTotal - [double]$os.FreePhysicalMemory * 1024
+            if (-not $V.Arranque) { $V.Arranque = $os.LastBootUpTime }
+        } catch {}
+        try {
+            $rx = 0.0; $tx = 0.0
+            foreach ($n in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+                if ("$($n.OperationalStatus)" -ne 'Up' -or "$($n.NetworkInterfaceType)" -match 'Loopback|Tunnel') { continue }
+                $st = $n.GetIPv4Statistics(); $rx += [double]$st.BytesReceived; $tx += [double]$st.BytesSent
+            }
+            $ahora = [DateTime]::UtcNow
+            if ($prevNet) { $dt = ($ahora - $prevT).TotalSeconds; if ($dt -gt 0) { $V.Baja = [math]::Max([double]0, ($rx - $prevNet[0]) * 8 / $dt); $V.Sube = [math]::Max([double]0, ($tx - $prevNet[1]) * 8 / $dt) } }
+            $prevNet = @($rx, $tx); $prevT = $ahora
+        } catch {}
+        # Lo que más consume (cada 4 s): RAM sumada por programa y % de procesador entre dos mediciones
+        if ($vuelta % 2 -eq 0) {
+            try {
+                $ahora = [DateTime]::UtcNow
+                $g = @{}
+                foreach ($pr in [System.Diagnostics.Process]::GetProcesses()) {
+                    if ($pr.Id -eq $PID -or $pr.Id -le 4 -or $pr.ProcessName -in 'Idle', 'System', 'Registry', 'Memory Compression', 'svchost', 'csrss', 'dwm', 'lsass', 'services', 'wininit', 'smss', 'fontdrvhost') { continue }
+                    $k = $pr.ProcessName
+                    if (-not $g.ContainsKey($k)) { $g[$k] = @{ Ram = 0.0; Cpu = 0.0; Ruta = '' } }
+                    $g[$k].Ram += [double]$pr.WorkingSet64
+                    try { $g[$k].Cpu += $pr.TotalProcessorTime.TotalSeconds } catch {}
+                    if (-not $g[$k].Ruta -and -not $desc.ContainsKey($k)) { try { $g[$k].Ruta = $pr.MainModule.FileName } catch {} }
+                }
+                $dt = if ($prevCpuT) { ($ahora - $prevCpuT).TotalSeconds } else { 0 }
+                $lista = foreach ($k in $g.Keys) {
+                    $pc = if ($dt -gt 0 -and $prevCpu.ContainsKey($k)) { [math]::Max([double]0, ($g[$k].Cpu - $prevCpu[$k]) / $dt / $nucleos * 100) } else { 0.0 }
+                    if (-not $desc.ContainsKey($k)) {
+                        $d = ''
+                        if ($g[$k].Ruta) { try { $d = "$([Diagnostics.FileVersionInfo]::GetVersionInfo($g[$k].Ruta).FileDescription)".Trim() } catch {} }
+                        $desc[$k] = if ($d -and $d.Length -le 40) { $d } else { $k }
+                    }
+                    [pscustomobject]@{ Nombre = $desc[$k]; Ram = $g[$k].Ram; Cpu = $pc }
+                }
+                $prevCpu = @{}; foreach ($k in $g.Keys) { $prevCpu[$k] = $g[$k].Cpu }; $prevCpuT = $ahora
+                $top = @($lista | Sort-Object Ram -Descending | Select-Object -First 3)
+                $cpuMax = $lista | Sort-Object Cpu -Descending | Select-Object -First 1
+                if ($cpuMax -and $cpuMax.Cpu -ge 20 -and -not ($top | Where-Object { $_.Nombre -eq $cpuMax.Nombre })) { $top = @($cpuMax) + @($top | Select-Object -First 2) }
+                $V.Top = $top
+            } catch {}
+        }
+        # Protección y salud del disco: al empezar y cada 5 minutos
+        if ($vuelta % 150 -eq 0) {
+            try {
+                $p = @{ Rt = $null; Edad = $null; OtroAV = ''; Firewall = $null; Reinicio = $false }
+                try { $mp = Get-MpComputerStatus -ErrorAction Stop; if ("$($mp.AMRunningMode)" -match 'Normal|^$') { $p.Rt = [bool]$mp.RealTimeProtectionEnabled; $p.Edad = [int]$mp.AntivirusSignatureAge } } catch {}
+                try { $p.OtroAV = (@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | Where-Object { "$($_.displayName)" -notmatch 'Defender' } | ForEach-Object { "$($_.displayName)" }) -join ', ') } catch {}
+                try { $perf = @(Get-NetFirewallProfile -ErrorAction Stop); $p.Firewall = (@($perf | Where-Object { "$($_.Enabled)" -eq 'True' }).Count -eq $perf.Count) } catch {}
+                $p.Reinicio = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')
+                $V.Prot = [pscustomobject]$p
+            } catch {}
+            try {
+                $part = Get-Partition -DriveLetter ($env:SystemDrive.TrimEnd(':')) -ErrorAction Stop
+                $pd = Get-PhysicalDisk -ErrorAction Stop | Where-Object { "$($_.DeviceId)" -eq "$($part.DiskNumber)" } | Select-Object -First 1
+                $rc = $null; try { $rc = $pd | Get-StorageReliabilityCounter -ErrorAction Stop } catch {}
+                $V.Disco = [pscustomobject]@{ Salud = "$($pd.HealthStatus)"; Tipo = "$($pd.MediaType)"; Bus = "$($pd.BusType)"; Desgaste = $(if ($rc) { $rc.Wear } else { $null }); Temp = $(if ($rc) { $rc.Temperature } else { $null }) }
+            } catch {}
+            $V.ProtVer++
+        }
+        $vuelta++
+        Start-Sleep -Milliseconds 2000
+    }
+}
+function Start-Vivo {
+    try {
+        $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'MTA'; $rs.Open()
+        $ps = [powershell]::Create(); $ps.Runspace = $rs
+        [void]$ps.AddScript($script:VivoScript).AddArgument($script:Vivo)
+        $script:VivoPS = $ps; [void]$ps.BeginInvoke()
+    } catch {}
+    $t = New-Object System.Windows.Threading.DispatcherTimer
+    $t.Interval = [TimeSpan]::FromSeconds(2)
+    $t.Add_Tick({ Update-Vivo })
+    $script:VivoTimer = $t; $t.Start()
+}
+function Format-Velocidad { param([double]$Bits)
+    if ($Bits -lt 0) { return '…' }
+    if ($Bits -ge 1e6) { [string]::Format($TallerEs, '{0:N1} Mb/s', $Bits / 1e6) } else { [string]::Format($TallerEs, '{0:N0} kb/s', $Bits / 1e3) }
+}
+function Set-BarraVivo { param($A, $B, $Borde, [double]$Pct)
+    $p = [math]::Max([double]0, [math]::Min([double]100, $Pct))
+    $A.Width = New-Object System.Windows.GridLength($p, [System.Windows.GridUnitType]::Star)
+    $B.Width = New-Object System.Windows.GridLength((100 - $p), [System.Windows.GridUnitType]::Star)
+    $Borde.Background = Pincel $(if ($p -ge 90) { $Pal.BAD } elseif ($p -ge 75) { $Pal.WARN } else { $Pal.OK })
+}
+function Update-Vivo {
+    $V = $script:Vivo
+    $V.Activo = ($pgInicio.Visibility -eq 'Visible' -and $Win.WindowState -ne 'Minimized')
+    if (-not $V.Activo) { return }
+    if ($V.Cpu -ge 0) { $txtVivoCpu.Text = "$($V.Cpu) %"; Set-BarraVivo $cVivoCpuA $cVivoCpuB $bdVivoCpu $V.Cpu }
+    if ($V.RamTotal -gt 0) {
+        $txtVivoRam.Text = [string]::Format($TallerEs, '{0:N1} de {1:N0} GB', $V.RamUsada / 1GB, $V.RamTotal / 1GB)
+        Set-BarraVivo $cVivoRamA $cVivoRamB $bdVivoRam (100 * $V.RamUsada / $V.RamTotal)
+    }
+    $txtVivoRed.Text = "↓ $(Format-Velocidad $V.Baja)"; $txtVivoRedSub.Text = "↑ $(Format-Velocidad $V.Sube)"
+    if ($V.Arranque) {
+        $up = (Get-Date) - [datetime]$V.Arranque
+        $txtVivoUp.Text = if ($up.TotalDays -ge 1) { Plural ([math]::Floor($up.TotalDays)) 'día' 'días' } elseif ($up.TotalHours -ge 1) { Plural ([math]::Floor($up.TotalHours)) 'hora' 'horas' } else { "$([math]::Max(1, [math]::Floor($up.TotalMinutes))) min" }
+        $txtVivoUpSub.Text = if ($up.TotalDays -ge 7) { 'conviene reiniciar' } else { 'desde el último reinicio' }
+        $txtVivoUpSub.Foreground = Pincel $(if ($up.TotalDays -ge 7) { $Pal.WARN } else { $Pal.MUTE })
+        $script:DiasEncendida = $up.TotalDays
+    }
+    try {
+        $pw = [System.Windows.Forms.SystemInformation]::PowerStatus
+        if ([int]($pw.BatteryChargeStatus -band [System.Windows.Forms.BatteryChargeStatus]::NoSystemBattery) -ne 0 -or "$($pw.BatteryChargeStatus)" -eq 'Unknown') { $ccVivoBat.Visibility = 'Collapsed' }
+        else {
+            $ccVivoBat.Visibility = 'Visible'
+            $pct = [int][math]::Round($pw.BatteryLifePercent * 100)
+            $txtVivoBat.Text = "$pct %"
+            $txtVivoBatSub.Text = if ("$($pw.PowerLineStatus)" -eq 'Online') { if ($pct -ge 99) { 'enchufada, completa' } else { 'cargando' } }
+                elseif ($pw.BatteryLifeRemaining -gt 0) { $m = [int]($pw.BatteryLifeRemaining / 60); "quedan ~$(if ($m -ge 60) { "$([math]::Floor($m / 60)) h $($m % 60) min" } else { "$m min" })" }
+                else { 'a batería' }
+        }
+    } catch { $ccVivoBat.Visibility = 'Collapsed' }
+    $top = @($V.Top)
+    if ($top.Count) {
+        $txtTopProc.Text = 'Lo que más consume ahora: ' + (($top | ForEach-Object { "$($_.Nombre) $(Format-Bytes $_.Ram)$(if ($_.Cpu -ge 1) { ' · ' + [string]::Format($TallerEs, '{0:N0} %', $_.Cpu) })" }) -join '   ·   ')
+    }
+    if ($V.ProtVer -ne $script:ProtVista) { $script:ProtVista = $V.ProtVer; Update-Proteccion; Update-DiscoSalud; Update-Sugerencia }
+}
+function Update-Proteccion {
+    $p = $script:Vivo.Prot
+    if (-not $p) { return }
+    $filas = New-Object System.Collections.Generic.List[object]
+    $mal = $false
+    function Fila { param($T, $S, [string]$Estado) $filas.Add([pscustomobject]@{ Texto = $T; Sub = $S; Color = (Pincel $(switch ($Estado) { 'ok' { $Pal.OK } 'mal' { $Pal.BAD } 'rev' { $Pal.WARN } default { $Pal.SOFT } })); Valor = ''; ColorValor = (Pincel $Pal.MUTE) }) }
+    if ($null -ne $p.Rt) {
+        if ($p.Rt) { Fila 'Antivirus activo (Microsoft Defender)' $(if ($null -ne $p.Edad -and $p.Edad -gt 3) { "La lista de virus tiene $($p.Edad) días: conviene actualizarla." } else { 'Lista de virus al día.' }) $(if ($null -ne $p.Edad -and $p.Edad -gt 3) { 'rev' } else { 'ok' }); if ($p.Edad -gt 3) { $mal = $true } }
+        else { Fila 'La protección en tiempo real está apagada' 'Defender no está revisando lo que abrís.' 'mal'; $mal = $true }
+    } elseif ($p.OtroAV) { Fila "Antivirus activo: $($p.OtroAV)" 'Defender queda en espera porque usás otro antivirus.' 'ok' }
+    else { Fila 'No se pudo ver el estado del antivirus' '' 'info' }
+    if ($null -ne $p.Firewall) { if ($p.Firewall) { Fila 'Firewall activado' '' 'ok' } else { Fila 'El firewall está apagado en alguna red' '' 'mal'; $mal = $true } }
+    if ($p.Reinicio) { Fila 'Windows necesita reiniciar' 'Para terminar de instalar actualizaciones.' 'rev' } else { Fila 'Sin reinicios pendientes' '' 'ok' }
+    $lstProteccion.ItemsSource = $filas.ToArray()
+    $btnProteccion.Visibility = if ($mal) { 'Visible' } else { 'Collapsed' }
+}
+function Update-DiscoSalud {
+    $d = $script:Vivo.Disco
+    if (-not $d) { $txtDiscoSalud.Visibility = 'Collapsed'; return }
+    $partes = @()
+    $tipo = if ($d.Bus -eq 'NVMe') { 'SSD NVMe' } elseif ($d.Tipo -eq 'SSD') { 'SSD' } elseif ($d.Tipo -eq 'HDD') { 'Disco rígido' } else { 'Disco' }
+    $salud = switch ($d.Salud) { 'Healthy' { 'salud buena' } 'Warning' { 'salud: revisar' } 'Unhealthy' { 'salud: falla' } default { '' } }
+    $partes += "$tipo$(if ($salud) { ", $salud" })"
+    if ($null -ne $d.Desgaste -and $d.Tipo -eq 'SSD' -or $d.Bus -eq 'NVMe') { if ($null -ne $d.Desgaste) { $partes += "desgaste $($d.Desgaste) %" } }
+    if ($d.Temp -gt 0) { $partes += "$($d.Temp) °C" }
+    $txtDiscoSalud.Text = $partes -join ' · '
+    $txtDiscoSalud.Foreground = Pincel $(if ($d.Salud -eq 'Unhealthy') { $Pal.BAD } elseif ($d.Salud -eq 'Warning' -or $d.Desgaste -ge 80) { $Pal.WARN } else { $Pal.MUTE })
+    $txtDiscoSalud.Visibility = 'Visible'
+}
+# Lo último que hizo cada sección (sale del registro de acciones)
+function Get-UltimasAcciones {
+    $res = New-Object System.Collections.Generic.List[object]
+    $lineas = @()
+    foreach ($a in @(Get-ChildItem (Join-Path $TallerDatos 'logs') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 3)) { $lineas += @(Get-Content $a.FullName -Encoding UTF8 -ErrorAction SilentlyContinue) }
+    $buscar = @(
+        @('Limpieza', '[Limpiar] Liberaste', 'Limpiar'),
+        @('Optimización', '[Optimizar] Ejecutar iniciado', 'Optimizar'),
+        @('Actualización de programas', '[Actualizar] Ejecutar iniciado', 'Actualizar'),
+        @('Revisión de seguridad', '[Seguridad] Análisis', 'Seguridad')
+    )
+    foreach ($b in $buscar) {
+        $l = @($lineas | Where-Object { $_.Contains($b[1]) } | Sort-Object | Select-Object -Last 1)
+        $fecha = $null
+        if ($l.Count) { try { $fecha = [datetime]::ParseExact($l[0].Substring(0, 19), 'yyyy-MM-dd HH:mm:ss', $Inv) } catch {} }
+        if ($fecha) {
+            $dias = ((Get-Date).Date - $fecha.Date).Days
+            $cuando = if ($dias -eq 0) { 'hoy' } elseif ($dias -eq 1) { 'ayer' } elseif ($dias -lt 60) { "hace $dias días" } else { "hace $([math]::Floor($dias / 30)) meses" }
+            $sub = if ($b[0] -eq 'Limpieza' -and $l[0] -match 'Liberaste ([\d\.,]+ [KMGT]?B)') { "liberó $($matches[1])" } else { '' }
+            $res.Add([pscustomobject]@{ Texto = $b[0]; Sub = $sub; Valor = $cuando; Dias = $dias; Color = (Pincel $(if ($dias -gt 45) { $Pal.WARN } else { $Pal.OK })); ColorValor = (Pincel $(if ($dias -gt 45) { $Pal.WARN } else { $Pal.MUTE })) })
+        } else {
+            $res.Add([pscustomobject]@{ Texto = $b[0]; Sub = 'todavía no la hiciste en esta PC'; Valor = ''; Dias = 9999; Color = (Pincel $Pal.SOFT); ColorValor = (Pincel $Pal.MUTE) })
+        }
+    }
+    $res.ToArray()
+}
+# Qué cambió entre los dos últimos diagnósticos
+function Update-Cambios { param($Hist)
+    $filas = New-Object System.Collections.Generic.List[object]
+    if (@($Hist).Count -ge 2) {
+        $a = $Hist[1]; $b = $Hist[0]
+        $antes = @{}; foreach ($c in @($a.Categorias | Where-Object { $_ })) { $antes["$($c.Nombre)"] = [int]$c.Valor }
+        foreach ($c in @($b.Categorias | Where-Object { $_ })) {
+            $n = "$($c.Nombre)"; if (-not $antes.ContainsKey($n)) { continue }
+            $d = [int]$c.Valor - $antes[$n]
+            if ($d -ne 0) { $filas.Add([pscustomobject]@{ Texto = $n; Sub = ''; Valor = "$($antes[$n]) → $([int]$c.Valor) $(if ($d -gt 0) { '↑' } else { '↓' })"; Color = (Pincel $(if ($d -gt 0) { $Pal.OK } else { $Pal.WARN })); ColorValor = (Pincel $(if ($d -gt 0) { $Pal.OK } else { $Pal.WARN })) }) }
+        }
+        $pa = @($a.Prioridades | Where-Object { $_ } | ForEach-Object { "$($_.Componente)" })
+        $pb = @($b.Prioridades | Where-Object { $_ } | ForEach-Object { "$($_.Componente)" })
+        foreach ($x in @($pa | Where-Object { $_ -notin $pb } | Select-Object -First 2)) { $filas.Add([pscustomobject]@{ Texto = "Se arregló: $x"; Sub = ''; Valor = '✓'; Color = (Pincel $Pal.OK); ColorValor = (Pincel $Pal.OK) }) }
+        foreach ($x in @($pb | Where-Object { $_ -notin $pa } | Select-Object -First 2)) { $filas.Add([pscustomobject]@{ Texto = "Nuevo: $x"; Sub = ''; Valor = 'revisar'; Color = (Pincel $Pal.WARN); ColorValor = (Pincel $Pal.WARN) }) }
+    }
+    $lstCambios.ItemsSource = @($filas | Select-Object -First 5)
+    $txtCambiosTit.Visibility = if ($filas.Count) { 'Visible' } else { 'Collapsed' }
+}
+# Una sola sugerencia, la más útil para hacer ahora
+function Update-Sugerencia {
+    $hist = @(Get-Historial -Max 1)
+    $prios = if ($hist.Count) { @($hist[0].Prioridades | Where-Object { $_ }) } else { @() }
+    $sug = $null
+    $falla = $prios | Where-Object { "$($_.Nivel)" -eq 'FALLA' } | Select-Object -First 1
+    $p = $script:Vivo.Prot
+    $libre = 1.0; try { $di = New-Object System.IO.DriveInfo ($env:SystemDrive.TrimEnd(':')); $libre = $di.AvailableFreeSpace / [double]$di.TotalSize } catch {}
+    $ult = @(Get-UltimasAcciones)
+    $limp = $ult | Where-Object { $_.Texto -eq 'Limpieza' } | Select-Object -First 1
+    if ($falla) {
+        $h = New-Hallazgo $falla
+        $sug = @('mal', 'E7BA', "$($falla.Componente)", "$($falla.Detalle)", $h.Boton, "hallazgo:$($h.Destino)")
+    } elseif ($p -and $p.Reinicio) {
+        $sug = @('rev', 'E777', 'Windows necesita reiniciar', 'Hay actualizaciones esperando un reinicio para terminar de instalarse. Guardá lo que estés haciendo antes.', 'Reiniciar ahora', 'reiniciar')
+    } elseif ($p -and ($p.Rt -eq $false -or $p.Firewall -eq $false)) {
+        $sug = @('mal', 'EA18', 'Hay una protección de Windows apagada', 'El antivirus o el firewall no están funcionando del todo.', 'Ir a Seguridad', 'Seguridad')
+    } elseif ($libre -lt 0.10) {
+        $sug = @('rev', 'EDA2', "Te queda poco espacio en $env:SystemDrive", "Menos del 10 % libre: Windows se pone lento y no puede actualizarse.", 'Ver qué ocupa', 'Espacio')
+    } elseif ($script:DiasEncendida -ge 7) {
+        $sug = @('rev', 'E777', "Hace $([math]::Floor($script:DiasEncendida)) días que no reiniciás", 'Reiniciar (no apagar) libera memoria y termina actualizaciones pendientes.', 'Reiniciar ahora', 'reiniciar')
+    } elseif (-not $hist.Count) {
+        $sug = @('info', 'E95E', 'Todavía no analizaste esta PC', 'El diagnóstico tarda unos minutos y solo mira: no cambia nada.', 'Diagnosticar', 'diagnosticar')
+    } elseif (((Get-Date) - (Get-FechaHist $hist[0])).TotalDays -gt 30) {
+        $sug = @('info', 'E95E', "Hace $([math]::Floor(((Get-Date) - (Get-FechaHist $hist[0])).TotalDays)) días del último diagnóstico", 'Conviene repetirlo una vez por mes para ver cómo viene la PC.', 'Diagnosticar', 'diagnosticar')
+    } elseif ($limp -and $limp.Dias -gt 30) {
+        $sug = @('info', 'E74D', $(if ($limp.Dias -ge 9999) { 'Todavía no limpiaste esta PC' } else { "Hace $($limp.Dias) días que no limpiás" }), 'Temporales, cachés y restos de programas se van juntando solos.', 'Ir a Limpiar', 'Limpiar')
+    } else {
+        $rev = $prios | Where-Object { "$($_.Nivel)" -eq 'REVISAR' } | Select-Object -First 1
+        if ($rev) { $h = New-Hallazgo $rev; $sug = @('rev', 'E7BA', "$($rev.Componente)", "$($rev.Detalle)", $h.Boton, "hallazgo:$($h.Destino)") }
+    }
+    if (-not $sug) {
+        $sug = @('ok', 'E73E', 'Tu PC está en orden', 'No hay nada urgente para hacer. Si querés, el mantenimiento completo revisa todo junto.', 'Mantenimiento completo', 'Mantenimiento')
+    }
+    $tinta = switch ($sug[0]) { 'mal' { $Pal.BAD } 'rev' { $Pal.WARN } 'ok' { $Pal.OK } default { $Tonos.Azul[0] } }
+    $fondo = switch ($sug[0]) { 'mal' { $Pal.BADT } 'rev' { $Pal.WARNT } 'ok' { $Pal.OKT } default { $Tonos.Azul[1] } }
+    $bxSugerencia.BorderBrush = Pincel $tinta; $bdSugIco.Background = Pincel $fondo; $txtSugIco.Foreground = Pincel $tinta
+    $txtSugIco.Text = Glifo $sug[1]; $txtSugTit.Text = $sug[2]; $txtSugSub.Text = $sug[3]
+    $btnSugerencia.Content = $sug[4]; $btnSugerencia.Tag = $sug[5]
+    $bxSugerencia.Visibility = 'Visible'
+}
+function Get-FechaHist { param($H)
+    $f = [datetime]::MinValue
+    if ([datetime]::TryParse("$($H.Fecha)", $Inv, [Globalization.DateTimeStyles]::None, [ref]$f)) { return $f }
+    return (Get-Date)
+}
+$btnSugerencia.Add_Click({
+    $t = "$($this.Tag)"
+    switch -Wildcard ($t) {
+        'reiniciar' { Show-Dialogo -Titulo '¿Reiniciar la PC ahora?' -Texto 'Guardá lo que tengas abierto. Se reinicia enseguida.' -Si 'Reiniciar' -No 'Ahora no' -Icono 'E777' -Tono 'Ambar' -AlAceptar { Start-Process shutdown.exe -ArgumentList '/r /t 5' -WindowStyle Hidden } }
+        'diagnosticar' { Go-To 'Diag' }
+        'hallazgo:*' { $d = $t.Substring(9); if ($d -eq 'INFORME') { Open-Archivo $script:UltimoHtml } elseif ($d -like 'ms-settings:*') { Start-Process $d } else { Go-To $d } }
+        default { Go-To $t }
+    }
+})
+$btnProteccion.Add_Click({ Go-To 'Seguridad' })
+
 function Update-Inicio {
     $hist = @(Get-Historial -Max 10)
     $bxAdmin.Visibility = if (Test-Admin) { 'Collapsed' } else { 'Visible' }
     Update-Disco
+    $lstUltimos.ItemsSource = @(Get-UltimasAcciones)
+    Update-Sugerencia
     if (-not $hist.Count) {
         $bxVacio.Visibility = 'Visible'; $gdResumen.Visibility = 'Collapsed'
         $bxDiagVacio.Visibility = 'Visible'; $gdDiagRes.Visibility = 'Collapsed'
@@ -2075,6 +2496,7 @@ function Update-Inicio {
     })
     $txtHistVacio.Visibility = if ($hist.Count -gt 1) { 'Collapsed' } else { 'Visible' }
     Show-Evolucion @($hist | Select-Object -First 8)
+    Update-Cambios $hist
 
 
     # Diagnóstico
@@ -2973,7 +3395,8 @@ try {
     }
 } catch {}
 
-$Win.Add_ContentRendered({ Close-Splash; Send-VentanaLista })
+$Win.Add_ContentRendered({ Close-Splash; Send-VentanaLista; Start-Vivo })
+$Win.Add_Closed({ $script:Vivo.Fin = $true; try { $script:VivoTimer.Stop() } catch {} })
 
 $Win.Add_SourceInitialized({
     # Esquinas redondeadas de Windows 11 (en Windows 10 no hace nada)
