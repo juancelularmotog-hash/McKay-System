@@ -45,6 +45,59 @@
     $app  = Join-Path $destino 'TallerPC.ps1'
     $args0 = "-NoProfile -ExecutionPolicy Bypass -Sta -WindowStyle Hidden -File `"$app`""
 
+    # Id de app de Windows (el mismo que usa la ventana): asi la barra de tareas la muestra
+    # como Taller PC y no como PowerShell, y anclarla ancla Taller PC
+    $codigoAppId = @'
+using System;
+using System.Runtime.InteropServices;
+namespace TallerPCInstalador {
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct ClavePropiedad { public Guid fmtid; public uint pid; }
+    [StructLayout(LayoutKind.Explicit)]
+    public struct ValorPropiedad { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; [FieldOffset(16)] public IntPtr p2; }
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    interface IPropertyStore {
+        void GetCount(out uint c);
+        void GetAt(uint i, out ClavePropiedad k);
+        void GetValue(ref ClavePropiedad k, out ValorPropiedad v);
+        void SetValue(ref ClavePropiedad k, ref ValorPropiedad v);
+        void Commit();
+    }
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("0000010b-0000-0000-C000-000000000046")]
+    interface IPersistFile {
+        void GetClassID(out Guid g);
+        [PreserveSig] int IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string f, uint modo);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string f, [MarshalAs(UnmanagedType.Bool)] bool recordar);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string f);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string f);
+    }
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class CShellLink { }
+    public static class Acceso {
+        // Le pone al acceso directo el mismo Id de app que usa la ventana (System.AppUserModel.ID)
+        public static void PonerAppId(string lnk, string id) {
+            object o = new CShellLink();
+            try {
+                IPersistFile pf = (IPersistFile)o;
+                pf.Load(lnk, 2);
+                IPropertyStore ps = (IPropertyStore)o;
+                ClavePropiedad k = new ClavePropiedad();
+                k.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); k.pid = 5;
+                ValorPropiedad v = new ValorPropiedad();
+                v.vt = 31; v.p = Marshal.StringToCoTaskMemUni(id);
+                try { ps.SetValue(ref k, ref v); ps.Commit(); } finally { Marshal.FreeCoTaskMem(v.p); }
+                pf.Save(lnk, true);
+            } finally { Marshal.ReleaseComObject(o); }
+        }
+    }
+}
+'@
+    $appId = $null
+    try {
+        if (-not ('TallerPCInstalador.Acceso' -as [type])) { Add-Type -TypeDefinition $codigoAppId -ErrorAction Stop }
+        $appId = 'TallerPC.App'
+    } catch {}
+
     # Accesos directos con el icono de Taller PC: menu Inicio y Escritorio
     $icono = Join-Path $destino 'TallerPC.ico'
     if (-not (Test-Path $icono)) { $icono = "$env:SystemRoot\System32\shell32.dll,316" }
@@ -64,6 +117,7 @@
             $sc.WindowStyle      = 7
             $sc.Description      = 'Taller PC: diagnostico y mantenimiento de Windows'
             $sc.Save()
+            if ($appId) { try { [TallerPCInstalador.Acceso]::PonerAppId($lnk, $appId) } catch {} }
             Write-Host "  Acceso directo en el $($l.Nombre): ""Taller PC""."
         } catch {}
     }

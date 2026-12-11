@@ -26,7 +26,7 @@ function Show-Splash {
         $x = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="Taller PC" Width="360" Height="188"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" ShowInTaskbar="True" FontFamily="Segoe UI Variable Text, Segoe UI">
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" FontFamily="Segoe UI Variable Text, Segoe UI">
   <Border Margin="18" CornerRadius="12" Background="#FFFFFF" BorderBrush="#E2E6EC" BorderThickness="1">
     <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="3" Direction="270" Opacity="0.16"/></Border.Effect>
     <Grid Margin="24,0">
@@ -91,8 +91,13 @@ if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
 }
 
 Add-Type -AssemblyName System.Windows.Forms
+try { Add-Type -Namespace TallerPC -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attr, ref int val, int size); [DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);' } catch {}
+# Identidad propia en Windows: la barra de tareas la muestra como "Taller PC" (no como PowerShell),
+# con su ícono, separada de otras ventanas de PowerShell, y al anclarla se ancla Taller PC.
+# Tiene que ir antes de mostrar cualquier ventana. Los accesos directos llevan el mismo Id (run.ps1).
+$TallerAppId = 'TallerPC.App'
+try { [void][TallerPC.Dwm]::SetCurrentProcessExplicitAppUserModelID($TallerAppId) } catch {}
 if (-not $script:Splash -and -not $Lanzado) { Show-Splash }
-try { Add-Type -Namespace TallerPC -Name Dwm -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attr, ref int val, int size);' } catch {}
 
 function Show-Error { param([string]$Texto)
     Close-Splash; Send-VentanaLista
