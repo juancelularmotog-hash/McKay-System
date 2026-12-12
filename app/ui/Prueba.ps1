@@ -57,6 +57,11 @@ Probar 'Reportar un problema' {
     $btnRepVista.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
     $ovRep.Visibility = 'Collapsed'
 }
+Probar 'Saludo' {
+    $script:NombreWindows = 'Ana'
+    if ((Get-TextoSaludo '') -notmatch ', Ana$' -or (Get-TextoSaludo '-') -match ',' -or (Get-TextoSaludo 'Juli') -notmatch ', Juli$') { throw [System.Management.Automation.MethodException]::new('El saludo no usa bien el nombre') }
+    [void](Get-NombreWindows)
+}
 Probar 'Fin con error y reporte' { Show-Pagina 'Limpiar'; Set-ModFin 'error' 'Algo salió mal' 'Detalle: prueba'; if ($btnModReportar.Visibility -ne 'Visible') { throw [System.Management.Automation.MethodException]::new('No aparece Reportar un problema') }; Set-ModEstado 'inicio' }
 # Captura de la pantalla de carga
 if ($env:MCKAY_CAPTURA -and $TemaActual -eq 'Dedalo') {

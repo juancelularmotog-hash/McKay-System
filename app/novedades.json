@@ -5,7 +5,10 @@
     "Cambios": [
       "Nuevo «Reportar un problema» (en Acerca de y cuando algo sale mal): contás qué pasó y se abre tu correo con el reporte listo para mandar. Antes de enviarlo ves todo lo que va, sin tus archivos ni tu nombre de usuario.",
       "Si te vas a otra sección mientras una revisión trabaja, el menú muestra «en curso» y te avisa cuando termina.",
-      "El registro de la app anota más detalles cuando algo se corta, para poder encontrar la causa."
+      "El registro de la app anota más detalles cuando algo se corta, para poder encontrar la causa.",
+      "Actualizar ya no dice «Todo actualizado» si un programa quedó igual: comprueba cada uno después de actualizarlo y, si no se pudo, te dice por qué (por ejemplo, que estaba abierto o que hay que actualizarlo desde el propio programa). La próxima vez esos vienen sin marcar.",
+      "Programas con versión desconocida: ahora se actualizan de verdad.",
+      "El saludo usa el nombre de tu cuenta de Windows (también con cuenta de Microsoft) y, si es genérico como «Usuario» o la marca de la PC, saluda sin nombre. Tocando el saludo lo cambiás; con un guion (-) no usa nombre."
     ]
   },
   {

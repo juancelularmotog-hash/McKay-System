@@ -210,8 +210,10 @@ function Get-WingetPath {
 }
 
 # Lee la tabla de "winget upgrade" (en cualquier idioma) usando las posiciones del encabezado
-function Get-WingetActualizaciones { param([string]$Winget)
-    [void](Invoke-Externo $Winget 'upgrade --include-unknown --accept-source-agreements --disable-interactivity' -Silencioso)
+# Con -Id revisa un solo programa (sirve para comprobar si una actualización se hizo de verdad)
+function Get-WingetActualizaciones { param([string]$Winget, [string]$Id = '')
+    $filtro = if ($Id) { "--id `"$Id`" --exact " } else { '' }
+    [void](Invoke-Externo $Winget ('upgrade ' + $filtro + '--include-unknown --accept-source-agreements --disable-interactivity') -Silencioso)
     $lineas = $script:SalidaExterna.ToArray()
     $iSep = -1
     for ($i = 0; $i -lt $lineas.Count; $i++) { if ($lineas[$i] -match '^-{10,}') { $iSep = $i; break } }

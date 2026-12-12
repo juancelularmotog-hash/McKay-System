@@ -883,7 +883,7 @@ $Xaml = @'
               <Grid>
                 <StackPanel>
                   <TextBlock x:Name="txtFechaHoy" Style="{StaticResource Mute}"/>
-                  <TextBlock x:Name="txtSaludo" Style="{StaticResource H1}" Margin="0,1,0,0"/>
+                  <TextBlock x:Name="txtSaludo" Style="{StaticResource H1}" Margin="0,1,0,0" Cursor="Hand" ToolTip="Tocá para cambiar cómo te saluda"/>
                 </StackPanel>
                 <Button x:Name="btnMantener" Style="{StaticResource BtnAcc}" HorizontalAlignment="Right" VerticalAlignment="Bottom">
                   <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE945;" FontSize="14" Margin="0,0,8,0"/><TextBlock Text="Mantenimiento completo"/></StackPanel>
@@ -1717,7 +1717,7 @@ $Xaml = @'
                     <TextBlock Text="Cómo te saluda" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                       <TextBox x:Name="txtAjNombre" Foreground="{{INK}}" CaretBrush="{{INK}}" Width="220" Height="30" Padding="8,5,8,0" FontSize="13" BorderBrush="{{LINE}}" Background="{{SUR}}" VerticalContentAlignment="Top"/>
-                      <TextBlock Text="vacío = tu nombre de Windows" Style="{StaticResource Mute}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                      <TextBlock Text="vacío = el nombre de Windows · un guion (-) = sin nombre" Style="{StaticResource Mute}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
                   </Grid>
                   <Grid Margin="0,10,0,0">
@@ -3304,18 +3304,39 @@ try {
     $btnEquipo.ToolTip = "Nombre de la PC: $env:COMPUTERNAME. Tocá para ver la ficha técnica."
     if (@(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).Count) { $txtPcIco.Text = Glifo 'E7F8' }
 } catch { $txtPcNombre.Text = 'Esta PC'; $txtPcModelo.Text = "$env:COMPUTERNAME" }
-$nombre = ''
-try {
-    $cu = Get-CimInstance Win32_UserAccount -Filter "Name='$($env:USERNAME)' AND LocalAccount=True" -ErrorAction Stop | Select-Object -First 1
-    if ($cu.FullName) { $nombre = ("$($cu.FullName)".Trim() -split '\s+')[0] }
-} catch {}
-if (-not $nombre) { $nombre = "$env:USERNAME"; if ($nombre.Length) { $nombre = $nombre.Substring(0, 1).ToUpper() + $nombre.Substring(1) } }
+# Nombre para el saludo: el que la persona eligió en Ajustes o, si no eligió, el de su cuenta de Windows.
+# Si la cuenta tiene un nombre genérico ("Usuario", "Admin", la marca de la PC...), saluda sin nombre.
+function Get-NombreWindows {
+    $n = ''
+    try {
+        $cu = Get-CimInstance Win32_UserAccount -Filter "Name='$($env:USERNAME)' AND LocalAccount=True" -ErrorAction Stop | Select-Object -First 1
+        if ($cu.FullName) { $n = "$($cu.FullName)".Trim() }
+    } catch {}
+    if (-not $n) {
+        # Cuentas de Microsoft: Windows guarda el nombre que muestra en la pantalla de inicio de sesión
+        try {
+            $lu = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI' -ErrorAction Stop
+            if ("$($lu.LastLoggedOnSAMUser)" -like "*\$env:USERNAME" -and $lu.LastLoggedOnDisplayName) { $n = "$($lu.LastLoggedOnDisplayName)".Trim() }
+        } catch {}
+    }
+    if (-not $n) { $n = "$env:USERNAME" }
+    $n = ($n -split '\s+')[0]
+    if ($n -match '@') { $n = ($n -split '@')[0] }
+    $n = $n -replace '[\d_\.]+$', ''        # "juan2004" -> "juan"
+    $generico = '^(user|usuario|usuaria|admin|administrador|administrator|owner|propietario|dueño|default|invitado|guest|pc|windows|cliente|test|prueba|dell|hp|lenovo|asus|acer|msi|samsung|toshiba|sony|bangho|exo|positivo|compaq|huawei)\d*$'
+    if ($n -match $generico -or $n -notmatch '^[\p{L}][\p{L}\.''\-]{1,24}$') { return '' }
+    $n.Substring(0, 1).ToUpper() + $n.Substring(1)
+}
+function Get-TextoSaludo { param([string]$Elegido)
+    $e = "$Elegido".Trim()
+    $nom = if ($e -eq '-') { '' } elseif ($e) { $e } else { $script:NombreWindows }
+    if ($nom) { "$($script:Saludo), $nom" } else { $script:Saludo }
+}
 $hora = (Get-Date).Hour
-$saludo = if ($hora -lt 6) { 'Buenas noches' } elseif ($hora -lt 13) { 'Buen día' } elseif ($hora -lt 20) { 'Buenas tardes' } else { 'Buenas noches' }
-$script:NombreWindows = $nombre
-$script:Saludo = $saludo
-$ajNom = "$((Get-AjustesApp).Nombre)".Trim()
-$txtSaludo.Text = "$saludo, $(if ($ajNom) { $ajNom } else { $nombre })"
+$script:Saludo = if ($hora -lt 6) { 'Buenas noches' } elseif ($hora -lt 13) { 'Buen día' } elseif ($hora -lt 20) { 'Buenas tardes' } else { 'Buenas noches' }
+$script:NombreWindows = Get-NombreWindows
+$txtSaludo.Text = Get-TextoSaludo "$((Get-AjustesApp).Nombre)"
+$txtSaludo.Add_MouseLeftButtonUp({ Show-Pagina 'Acerca'; [void]$txtAjNombre.Focus(); $txtAjNombre.SelectAll() })
 $fh = (Get-Date).ToString("dddd d 'de' MMMM", $Es)
 $txtFechaHoy.Text = $fh.Substring(0, 1).ToUpper() + $fh.Substring(1)
 
@@ -3336,7 +3357,7 @@ function Save-AjustesDesdeVentana {
     $a.Avisos = [bool]$chkAjAvisos.IsChecked
     $a.Abrir = if ($rbAbrirDiag.IsChecked) { 'Diag' } elseif ($rbAbrirAsis.IsChecked) { 'Asistente' } else { 'Inicio' }
     Save-AjustesApp $a
-    $txtSaludo.Text = "$($script:Saludo), $(if ($a.Nombre) { $a.Nombre } else { $script:NombreWindows })"
+    $txtSaludo.Text = Get-TextoSaludo $a.Nombre
     $txtAjGuardado.Text = 'Guardado.'
 }
 $txtAjNombre.Add_LostFocus({ Save-AjustesDesdeVentana })

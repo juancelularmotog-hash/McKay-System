@@ -173,10 +173,18 @@ if ($Modo -eq 'Analizar') {
     if ($winget) {
         $excl = @($config.ExcluidosWinget)
         $lista = @(Get-WingetActualizaciones $winget | Where-Object { -not $yaVistos.ContainsKey($_.Id) })
+        $noPudo = @{}
+        foreach ($n in @($config.NoSeActualiza)) { if ($n -and $n.Id) { $noPudo["$($n.Id)"] = $n } }
         foreach ($a in $lista) {
             $marcar = $a.Id -notin $excl
             $det = if ($a.Version -match 'Unknown|Desconocid|^<') { "Versión instalada desconocida → $($a.Disponible)" } else { "$($a.Version) → $($a.Disponible)" }
             if (-not $marcar) { $det += '  (lo desmarcaste la vez anterior)' }
+            # Si la última vez winget no pudo con esta misma versión, no se marca solo y se explica por qué
+            $np = $noPudo["$($a.Id)"]
+            if ($np -and "$($np.Disponible)" -eq "$($a.Disponible)") {
+                $marcar = $false
+                $det += "`nLa última vez no se pudo actualizar desde acá: $($np.Motivo)"
+            }
             Add-Item -Id "winget:$($a.Id)" -Grupo 'Programas' -Titulo $a.Nombre -Detalle $det -Marcado $marcar
         }
         Log ("   {0} con versión nueva." -f (Plural $lista.Count 'programa' 'programas'))
@@ -220,6 +228,33 @@ if (@($Ids | Where-Object { $_ -ne 'defender' -and $_ -notlike 'info:*' }).Count
 }
 
 $wargs = '--exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity'
+# Programas que winget no pudo actualizar (para no marcarlos solos la próxima vez)
+$noPudo = New-Object System.Collections.Generic.List[object]
+foreach ($n in @($config.NoSeActualiza)) { if ($n -and $n.Id -and "winget:$($n.Id)" -notin $Ids -and "fix:$($n.Id)" -notin $Ids) { $noPudo.Add($n) } }
+
+# Qué quiere decir cada código de winget, en palabras simples
+function Get-MotivoWinget { param([int]$Code, [string[]]$Salida)
+    $txt = ($Salida -join ' ')
+    if ($txt -match '(?i)install technology|tecnolog.a de instalaci') { return 'se instaló con otro tipo de instalador. Desinstalalo (Desinstalar a fondo) y volvé a instalarlo desde su página.' }
+    switch ($Code) {
+        -1978335189 { return 'winget no encuentra cómo actualizarlo solo (suele pasar si se instaló desde la página del programa). Actualizalo desde el menú del propio programa.' }
+        -1978334975 { return 'el programa estaba abierto. Cerralo y probá de nuevo.' }
+        -1978334959 { return 'el programa estaba abierto. Cerralo y probá de nuevo.' }
+        -1978334973 { return 'un archivo del programa estaba en uso. Cerralo (o reiniciá la PC) y probá de nuevo.' }
+        -1978334974 { return 'había otra instalación en curso. Esperá a que termine y probá de nuevo.' }
+        -1978334971 { return 'no hay espacio suficiente en el disco.' }
+        -1978334969 { return 'no hay conexión a internet.' }
+        -1978334964 { return 'se canceló en la ventana del instalador.' }
+        -1978334961 { return 'lo bloquea una política de la empresa o de la escuela.' }
+        -1978334966 { return 'hay que reiniciar la PC antes de actualizarlo.' }
+    }
+    if ($txt -match '(?i)hash') { return 'el instalador descargado no coincide con el esperado (por seguridad, no se instaló). Probá más tarde.' }
+    return "el instalador terminó con el código $Code."
+}
+# ¿Sigue apareciendo con versión nueva? Es la prueba de que se actualizó de verdad
+function Test-SigueDesactualizado { param([string]$Id)
+    @(Get-WingetActualizaciones $winget -Id $Id | Where-Object { $_.Id -eq $Id }).Count -gt 0
+}
 $versiones = New-Object System.Collections.Generic.List[object]
 foreach ($v in (Get-Versiones)) { $versiones.Add($v) }
 
@@ -258,10 +293,28 @@ foreach ($id in @(@($Ids | Where-Object { $_ -like 'fix:*' }) + @($Ids | Where-O
     $script:NombreWinget = ''
     $antes = Get-VersionInstalada $pkg
     $nom = if ($script:NombreWinget) { $script:NombreWinget } else { $pkg }
-    $code = Invoke-Externo $winget "upgrade --id `"$pkg`" $wargs"
-    if ($id -like 'fix:*' -and $code -notin 0, -1978335189, 3010, 1641, -1978335215) {
+    $code = Invoke-Externo $winget "upgrade --id `"$pkg`" --include-unknown $wargs"
+    $salida = $script:SalidaExterna.ToArray()
+    if ($id -like 'fix:*' -and $code -notin 0, 3010, 1641, -1978335215) {
         Log '   winget no lo reconoce como instalado: se instala la versión nueva encima.'
         $code = Invoke-Externo $winget "install --id `"$pkg`" $wargs"
+        $salida = $script:SalidaExterna.ToArray()
+    }
+    # winget a veces termina "bien" sin haber actualizado nada: se comprueba antes de dar el OK
+    if ($code -in 0, -1978335189, 3010, 1641, -1978335215 -and (Test-SigueDesactualizado $pkg)) {
+        $motivo = Get-MotivoWinget $(if ($code -eq 0) { -1978335189 } else { $code }) $salida
+        $mal++; Log "   No se actualizó: $nom sigue con la versión anterior. Motivo: $motivo" 'Red'; Add-Aviso $motivo $nom
+        $disp = @(Get-WingetActualizaciones $winget -Id $pkg | Select-Object -First 1)
+        $noPudo.Add([pscustomobject]@{ Id = $pkg; Disponible = $(if ($disp.Count) { "$($disp[0].Disponible)" } else { '' }); Motivo = $motivo; Fecha = (Get-Date).ToString('s') })
+        Write-McKayLog 'Actualizar' ("{0}: código {1}, pero sigue desactualizado" -f $pkg, $code)
+        continue
+    }
+    if ($code -notin 0, -1978335189, 3010, 1641, -1978335215) {
+        $motivo = Get-MotivoWinget $code $salida
+        $mal++; Log "   No se pudo: $nom. Motivo: $motivo" 'Red'; Add-Aviso $motivo $nom
+        $noPudo.Add([pscustomobject]@{ Id = $pkg; Disponible = ''; Motivo = $motivo; Fecha = (Get-Date).ToString('s') })
+        Write-McKayLog 'Actualizar' ("{0}: código {1}" -f $pkg, $code)
+        continue
     }
     if (Resultado $code $pkg) {
         $despues = Get-VersionInstalada $pkg
@@ -285,6 +338,8 @@ foreach ($id in ($Ids | Where-Object { $_ -like 'volver:*' })) {
         Log '   Queda sin marcar en las próximas actualizaciones.'
     } else { Log '   Puede que esa versión ya no esté disponible en winget.' 'Yellow' }
 }
+$config | Add-Member -NotePropertyName NoSeActualiza -NotePropertyValue @($noPudo | Where-Object { try { [datetime]$_.Fecha -ge (Get-Date).AddDays(-60) } catch { $false } }) -Force
+Save-Config $config
 $hace = (Get-Date).AddDays(-60)
 Save-Versiones @($versiones | Where-Object { try { [datetime]$_.Fecha -ge $hace } catch { $false } })
 
@@ -294,6 +349,7 @@ if ('defender' -in $Ids) {
     catch { $mal++; Log "   No se pudieron actualizar: $($_.Exception.Message)" 'Red'; Add-Aviso $_.Exception.Message }
 }
 
-$txt = $(if ($ok -eq 1) { 'Se actualizó 1 elemento.' } else { "Se actualizaron $ok elementos." })
-if ($mal) { $txt += " $mal no se pudieron actualizar: el detalle está en el registro de abajo." }
-Set-Resumen -Titulo $(if ($mal) { 'Actualización terminada con avisos' } else { 'Todo actualizado' }) -Texto $txt -Reinicio $reinicio
+$txt = $(if ($ok -eq 0) { 'No se actualizó nada.' } elseif ($ok -eq 1) { 'Se actualizó 1 elemento.' } else { "Se actualizaron $ok elementos." })
+if ($mal) { $txt += " $(if ($mal -eq 1) { '1 no se pudo actualizar' } else { "$mal no se pudieron actualizar" }): arriba está el motivo de cada uno. La próxima vez esos vienen sin marcar." }
+$tit = if (-not $mal) { 'Todo actualizado' } else { 'Actualización terminada' }   # la app suma ", pero N cosas no se pudieron hacer"
+Set-Resumen -Titulo $tit -Texto $txt -Reinicio $reinicio
