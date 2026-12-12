@@ -106,6 +106,8 @@ Datos (solo en tu PC): `%LOCALAPPDATA%\McKaySystem\` → `informes`, `historial`
 
 © 2026 Juan. Todos los derechos reservados. McKay System lo creó Juan, con la asistencia de Claude (Anthropic).
 
+Windows y Microsoft Store son marcas de Microsoft. McKay System no está afiliado a Microsoft.
+
 Se distribuye con la **Licencia Orión 1.0** (ver `LICENSE`): se puede usar gratis y leer el código, pero no se puede modificar, reutilizar ni redistribuir modificado sin autorización escrita de Juan. Las versiones hasta la 3.0.0 salieron con licencia MIT.
 La búsqueda de restos de **Desinstalar a fondo** (`app/core/BuscaRestos.cs`) está adaptada de
 [Bulk Crap Uninstaller](https://github.com/Klocman/Bulk-Crap-Uninstaller), de Marcin Szeniak, con licencia Apache 2.0.
