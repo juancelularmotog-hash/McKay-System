@@ -1,5 +1,12 @@
 ﻿[
   {
+    "Version": "3.5.1",
+    "Fecha": "2026-12-12",
+    "Cambios": [
+      "Primera versión preparada para publicarse en Microsoft Store."
+    ]
+  },
+  {
     "Version": "3.5.0",
     "Fecha": "2026-12-11",
     "Cambios": [

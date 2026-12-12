@@ -1,6 +1,6 @@
 {
   "_explicacion": "Datos de Partner Center > tu app > Product management > Product identity. Mientras estén vacíos, el paquete se arma igual con datos de prueba (sirve para comprobarlo, no para subirlo).",
-  "Name": "",
-  "Publisher": "",
-  "PublisherDisplayName": ""
+  "Name": "juangates.McKaySystem",
+  "Publisher": "CN=E1E7BD21-F030-4586-9138-F2354220F6D4",
+  "PublisherDisplayName": "juangates"
 }
