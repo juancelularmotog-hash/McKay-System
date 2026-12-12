@@ -3147,7 +3147,7 @@ $btnRepEnviar.Add_Click({
         Show-Dialogo -Titulo 'Ya casi: revisá tu correo' -Texto "Se abrió un correo para $McKaySoporte con el reporte escrito. $adj`n`n¿No se abrió nada, o usás Gmail en el navegador? Tocá «Abrir Gmail»." -Si 'Abrir Gmail' -No 'Listo' -Icono 'E715' -Tono 'Verde' -AlAceptar { Open-GmailReporte -Asunto $script:RepCorreo.Asunto -Cuerpo $script:RepCorreo.Cuerpo }
     } else {
         try { [System.Windows.Clipboard]::SetText($texto) } catch {}
-        Show-Dialogo -Titulo 'No hay un programa de correo' -Texto "Copiamos el reporte. Mandalo desde tu correo a $McKaySoporte: pegalo, o adjuntá el archivo que quedó en tu Escritorio." -Si 'Abrir Gmail' -No 'Listo' -Icono 'E715' -Tono 'Ambar' -AlAceptar { Open-GmailReporte -Asunto $script:RepCorreo.Asunto -Cuerpo $script:RepCorreo.Cuerpo }
+        Show-Dialogo -Titulo 'No hay un programa de correo' -Texto "Copiamos el reporte. Mandalo desde tu correo a ${McKaySoporte}: pegalo, o adjuntá el archivo que quedó en tu Escritorio." -Si 'Abrir Gmail' -No 'Listo' -Icono 'E715' -Tono 'Ambar' -AlAceptar { Open-GmailReporte -Asunto $script:RepCorreo.Asunto -Cuerpo $script:RepCorreo.Cuerpo }
     }
 })
 $btnLicencias.Add_Click({ $l = Join-Path $AppDir 'licencias'; if (Test-Path $l) { Start-Process explorer.exe $l } else { Start-Process "https://github.com/$McKayRepo/tree/main/app/licencias" } })
