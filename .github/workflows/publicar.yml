@@ -42,6 +42,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'No se pudo compilar McKay System.exe' }
           Remove-Item 'app\Iniciar McKay System.bat' -ErrorAction SilentlyContinue   # lo reemplaza el .exe
           Copy-Item 'app\McKay System.exe' dist\McKay-System.exe
+          .\store\ArmarMsix.ps1 -Salida dist   # paquete para Microsoft Store (sin firmar: la Store lo firma)
           Compress-Archive -Path app -DestinationPath dist\McKay-System.zip
           $he = (Get-FileHash dist\McKay-System.exe -Algorithm SHA256).Hash.ToLower()
           Set-Content dist\McKay-System.exe.sha256 "$he  McKay-System.exe" -Encoding ascii
@@ -57,5 +58,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           archivos=(dist/McKay-System.exe dist/McKay-System.exe.sha256 dist/McKay-System.zip dist/McKay-System.zip.sha256)
-          for f in dist/colores-*.png; do [ -e "$f" ] && archivos+=("$f"); done
+          for f in dist/colores-*.png dist/McKay-System-para-Store.msix; do [ -e "$f" ] && archivos+=("$f"); done
           gh release create "${{ steps.ver.outputs.tag }}" "${archivos[@]}" --target "${{ github.sha }}" --title "McKay System ${{ steps.ver.outputs.tag }}" --notes-file dist/notas.md

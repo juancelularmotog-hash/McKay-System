@@ -4,7 +4,7 @@
     Copyright (c) 2026 Juan. Todos los derechos reservados. Licencia Orión 1.0.
 #>
 
-$McKayVersion = '3.4.1'
+$McKayVersion = '3.5.0'
 $McKayCopyright = '© 2026 Juan · Licencia Orión 1.0'
 $McKayRepo    = 'juancelularmotog-hash/McKay-System'
 $McKayWeb     = 'https://juancelularmotog-hash.github.io/McKay-System/'
@@ -44,6 +44,8 @@ function Save-AjustesApp { param($A)
 $McKayLogoSvg  = '<svg class="logo" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><defs><linearGradient id="mkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#245BE8"/><stop offset="1" stop-color="#0B1F5C"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#mkg)"/><path d="M17.3 46.7V19.8L32 37.1L46.7 19.8V46.7" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53.4" cy="10.6" r="3.5" fill="#4FE0FF"/></svg>'
 # Modo portátil (pendrive): si la carpeta app tiene portable.txt, los datos van al pendrive, una carpeta por PC
 $McKayAppDir   = Split-Path -Parent $PSScriptRoot
+# Instalada desde Microsoft Store (carpeta WindowsApps): las actualizaciones las hace la Store
+$McKayStore    = ($McKayAppDir -like '*\WindowsApps\*') -or ($env:MCKAY_STORE -eq '1')
 $McKayPortatil = Test-Path (Join-Path $McKayAppDir 'portable.txt')
 # Carpeta de datos. Hasta la 3.0 se llamaba TallerPC: si todavía existe, se pasa a McKaySystem
 # (si no se puede renombrar porque está en uso, se mueven tus informes, historial y respaldos).

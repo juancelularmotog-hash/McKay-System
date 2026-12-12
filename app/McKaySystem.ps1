@@ -1761,6 +1761,7 @@ $Xaml = @'
                   <WrapPanel>
                     <Button x:Name="btnGitHub" Style="{StaticResource Btn}" Content="Ver en GitHub" Margin="0,0,8,0"/>
                     <Button x:Name="btnWeb" Style="{StaticResource Btn}" Content="Página de McKay System"/>
+                    <Button x:Name="btnPrivacidad" Style="{StaticResource Btn}" Content="Privacidad" Margin="8,0,0,0"/>
                   </WrapPanel>
                 </StackPanel>
               </ContentControl>
@@ -1831,10 +1832,10 @@ try {
     Close-Splash; Send-VentanaLista
     Write-McKayLog 'App' "ERROR al crear la ventana: $fallo"
     $remota = ''
-    try {
+    if (-not $McKayStore) { try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $remota = "$(Invoke-RestMethod "https://raw.githubusercontent.com/$McKayRepo/main/app/version.txt?t=$([DateTime]::Now.Ticks)" -TimeoutSec 10 -UseBasicParsing)".Trim()
-    } catch {}
+    } catch {} }
     if ($remota -match '^\d+(\.\d+)+$' -and $remota -ne $McKayVersion) {
         $r = [System.Windows.MessageBox]::Show("McKay System no pudo abrirse, pero ya hay una versión nueva ($remota) que puede arreglarlo.`n`n¿Instalarla ahora? Tarda unos segundos y se abre sola.", 'McKay System', 'YesNo', 'Warning')
         if ($r -eq 'Yes') {
@@ -3025,9 +3026,15 @@ $btnDatos.Add_Click({ Start-Process explorer.exe $McKayDatos })
 $btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $McKayDatos 'logs') })
 $btnGitHub.Add_Click({ Start-Process "https://github.com/$McKayRepo" })
 $btnWeb.Add_Click({ Start-Process $McKayWeb })
+$btnPrivacidad.Add_Click({ Start-Process ($McKayWeb.TrimEnd('/') + '/privacidad.html') })
 $btnLicencias.Add_Click({ $l = Join-Path $AppDir 'licencias'; if (Test-Path $l) { Start-Process explorer.exe $l } else { Start-Process "https://github.com/$McKayRepo/tree/main/app/licencias" } })
 $btnBCU.Add_Click({ Start-Process 'https://github.com/Klocman/Bulk-Crap-Uninstaller' })
 . (Join-Path $AppDir 'ui\Version.ps1')
+if ($McKayStore) {
+    # Desde Microsoft Store: la Store actualiza sola; no se busca en GitHub ni se cambia de versión a mano
+    $txtAct.Text = 'Instalada desde Microsoft Store: las versiones nuevas llegan solas por la Store.'
+    foreach ($b in $btnBuscarAct, $btnInstalarAct, $btnVolverVer) { $b.Visibility = 'Collapsed' }
+}
 
 $btnBuscarAct.Add_Click({
     $txtAct.Text = 'Consultando GitHub...'
@@ -3244,7 +3251,7 @@ function Show-Novedades {
     } catch {}
 }
 Write-McKayLog 'App' "McKay System $McKayVersion abierto (admin: $(Test-Admin))"
-if (-not $Prueba) { try { Start-ChequeoVersion } catch {} }
+if (-not $Prueba -and -not $McKayStore) { try { Start-ChequeoVersion } catch {} }
 
 if ($Prueba) { . (Join-Path $AppDir 'ui\Prueba.ps1'); exit $PruebaCodigo }
 

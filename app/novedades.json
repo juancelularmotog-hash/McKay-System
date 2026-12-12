@@ -1,5 +1,14 @@
 ﻿[
   {
+    "Version": "3.5.0",
+    "Fecha": "2026-12-11",
+    "Cambios": [
+      "Lista para Microsoft Store: la versión de la Store se actualiza sola por la Store.",
+      "Nueva política de privacidad (botón Privacidad en Acerca de): la app no recopila ni envía datos personales.",
+      "La Licencia Orión suma la Microsoft Store como canal oficial."
+    ]
+  },
+  {
     "Version": "3.4.1",
     "Fecha": "2026-12-11",
     "Cambios": [

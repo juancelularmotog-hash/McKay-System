@@ -16,8 +16,9 @@ en su PC. Que se pueda leer no quiere decir que se pueda cambiar ni reutilizar.
    a. Instalar y usar McKay System gratis, en todas tus PC, y en las de otras
       personas para ayudarlas.
    b. Leer y revisar el código para entender qué hace.
-   c. Compartir el enlace oficial (github.com/juancelularmotog-hash/McKay-System)
-      o copias SIN MODIFICAR, completas y con esta licencia, sin cobrar por ellas.
+   c. Compartir los enlaces oficiales (la página juancelularmotog-hash.github.io/McKay-System,
+      el repositorio github.com/juancelularmotog-hash/McKay-System y la ficha de McKay System
+      en Microsoft Store) o copias SIN MODIFICAR, completas y con esta licencia, sin cobrar por ellas.
 
 
 2. QUÉ NO PODÉS HACER SIN AUTORIZACIÓN ESCRITA DE JUAN
@@ -48,7 +49,20 @@ en su PC. Que se pueda leer no quiere decir que se pueda cambiar ni reutilizar.
    aplicar cambios importantes, hacé una copia de tus archivos.
 
 
-5. VERSIONES ANTERIORES
+5. MICROSOFT STORE
+
+   La copia que se instala desde Microsoft Store se rige por esta licencia y, además, por
+   las condiciones de uso de la Store. Si alguna de esas condiciones da más derechos al
+   usuario, prevalecen para esa copia.
+
+
+6. PRIVACIDAD
+
+   McKay System no recopila ni envía datos personales. El detalle está en
+   https://juancelularmotog-hash.github.io/McKay-System/privacidad.html
+
+
+7. VERSIONES ANTERIORES
 
    Las versiones hasta la 3.0.0 se publicaron con licencia MIT. Esta licencia
    rige desde la versión 3.1.0.

@@ -28,11 +28,23 @@ jobs:
             $null = $p.Handle
             if (-not $p.WaitForExit(180000)) { try { $p.Kill() } catch {} }
           }
+          # Capturas grandes para la ficha de Microsoft Store
+          $env:MCKAY_TEMA = 'Dedalo'; $env:MCKAY_CAPTURA_TAM = '1920x1080'
+          $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Sta -File `"$PWD\app\McKaySystem.ps1`" -Prueba" -NoNewWindow -PassThru
+          $null = $p.Handle; if (-not $p.WaitForExit(240000)) { try { $p.Kill() } catch {} }
+          $env:MCKAY_CAPTURA_TAM = $null
           Get-ChildItem dist
+      - name: Paquete para Microsoft Store (prueba)
+        shell: powershell
+        run: |
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:winexe /win32icon:app\McKaySystem.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/out:app\McKay System.exe" lanzador\McKaySystem.cs
+          if ($LASTEXITCODE) { throw 'No compiló el lanzador' }
+          .\store\ArmarMsix.ps1 -Salida dist
       - name: Publicar capturas
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete vista-previa --yes --cleanup-tag || true
-          gh release create vista-previa dist/*.png --prerelease --target "${{ github.sha }}" --title "Vista previa (no es una versión)" --notes "Capturas para revisar colores antes de publicar."
+          gh release create vista-previa dist/*.png dist/*.msix --prerelease --target "${{ github.sha }}" --title "Vista previa (no es una versión)" --notes "Capturas para revisar colores antes de publicar."

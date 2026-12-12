@@ -71,6 +71,7 @@ app/
   logo.png                  logo (pantalla de carga, barra de título y Acerca de)
   licencias\                Licencia Orión 1.0 y avisos de terceros (Apache 2.0)
   ui\                       partes de la ventana (Inicio, Qué ocupa el disco, versión, prueba automática)
+  ..\store\               paquete y ficha para Microsoft Store (FICHA-TIENDA.md, identidad.json, ArmarMsix.ps1)
   core\Elevado.ps1          ayudante que corre una sección con permisos de administrador
   novedades.json            lo que cambió en cada versión (pantalla "Qué hay de nuevo")
   McKay System.exe              abre la app sin consola; suelto, la instala (se arma desde lanzador\McKaySystem.cs)
