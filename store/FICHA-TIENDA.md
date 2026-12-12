@@ -25,7 +25,7 @@ Se completan solos al reservar el nombre **McKay System**. Copiá estos tres val
 - **Categoría:** Utilidades y herramientas (Utilities & tools). Subcategoría: Copia de seguridad y administración (o la que más se acerque a "mantenimiento").
 - **Política de privacidad (URL):** https://juancelularmotog-hash.github.io/McKay-System/privacidad.html
 - **Sitio web:** https://juancelularmotog-hash.github.io/McKay-System/
-- **Contacto de soporte:** https://github.com/juancelularmotog-hash/McKay-System/issues
+- **Contacto de soporte:** mckaysystem.soporte@gmail.com (desde la 3.6.0; antes: https://github.com/juancelularmotog-hash/McKay-System/issues)
 - **Requisitos del sistema:** Windows 10 versión 1809 o posterior, o Windows 11. 64 bits. Teclado y mouse.
 - **Requiere internet:** no para revisar la PC; sí para actualizar programas, buscar drivers y medir la velocidad.
 

@@ -15,6 +15,7 @@ param([switch]$SinElevar, [switch]$Lanzado, [switch]$Prueba, [switch]$PedirPermi
 $AppDir = $PSScriptRoot
 . (Join-Path $AppDir 'core\Common.ps1')
 . (Join-Path $AppDir 'core\Avisos.ps1')
+. (Join-Path $AppDir 'core\Reporte.ps1')
 . (Join-Path $AppDir 'ui\Temas.ps1')
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -1472,6 +1473,7 @@ $Xaml = @'
                       <Button x:Name="btnModOtra" Style="{StaticResource Btn}" Content="Analizar de nuevo" Margin="0,0,8,8"/>
                       <Button x:Name="btnModInicio" Style="{StaticResource Btn}" Content="Volver al inicio" Margin="0,0,8,8"/>
                       <Button x:Name="btnModDiag" Style="{StaticResource Btn}" Content="Diagnosticar para comparar" Margin="0,0,8,8"/>
+                      <Button x:Name="btnModReportar" Style="{StaticResource Btn}" Content="Reportar un problema" Margin="0,0,8,8" Visibility="Collapsed"/>
                     </WrapPanel>
                   </StackPanel>
                 </ContentControl>
@@ -1756,6 +1758,15 @@ $Xaml = @'
               </ContentControl>
               <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
                 <StackPanel>
+                  <TextBlock Text="¿Algo no anduvo bien?" Style="{StaticResource H2}"/>
+                  <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,12" Text="Contá qué pasó y se lo mandás a Juan desde tu correo, con los datos técnicos que hacen falta para arreglarlo. Antes de enviarlo ves todo lo que va, y no incluye tus archivos ni tu nombre de usuario."/>
+                  <WrapPanel>
+                    <Button x:Name="btnReportar" Style="{StaticResource Btn}" Content="Reportar un problema"/>
+                  </WrapPanel>
+                </StackPanel>
+              </ContentControl>
+              <ContentControl Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,16">
+                <StackPanel>
                   <TextBlock Text="Código a la vista" Style="{StaticResource H2}"/>
                   <TextBlock Style="{StaticResource Mute}" Margin="0,3,0,12" Text="Todo el código está en GitHub para que cualquiera pueda revisar qué hace cada módulo. Leerlo es libre; modificarlo o reutilizarlo, solo con autorización de Juan."/>
                   <WrapPanel>
@@ -1813,6 +1824,41 @@ $Xaml = @'
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
             <Button x:Name="btnDlgNo" Style="{StaticResource Btn}" Content="Cancelar" Margin="0,0,8,0" MinWidth="100"/>
             <Button x:Name="btnDlgSi" Style="{StaticResource BtnAcc}" Content="Aceptar" MinWidth="100"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Reportar un problema: la persona escribe qué pasó, ve todo lo que se envía y lo manda desde su correo -->
+    <Grid x:Name="ovRep" Grid.RowSpan="2" Visibility="Collapsed" Background="{{OVL}}">
+      <Border Width="580" Background="{{SRF}}" CornerRadius="12" Padding="24,22" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="{{LINE}}" BorderThickness="1">
+        <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="6" Direction="270" Opacity="0.22"/></Border.Effect>
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Width="40" Height="40" CornerRadius="11" Background="{{ACCT}}" HorizontalAlignment="Left" VerticalAlignment="Top">
+              <TextBlock Style="{StaticResource Ico}" Text="&#xE715;" FontSize="18" Foreground="{{ACC}}" HorizontalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1">
+              <TextBlock Text="Reportar un problema" FontSize="17" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+              <TextBlock x:Name="txtRepSub" Style="{StaticResource Mute}" FontSize="13" Margin="0,6,0,0" LineHeight="19" Text="Contá qué pasó. Se abre tu correo con el mensaje listo para mandar, así que nada se envía solo."/>
+            </StackPanel>
+          </Grid>
+          <StackPanel Margin="54,14,0,0">
+            <TextBlock Text="¿Qué pasó?" FontSize="13" FontWeight="SemiBold"/>
+            <TextBox x:Name="txtRepDesc" Margin="0,6,0,0" Height="96" Padding="8,6" FontSize="13" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Foreground="{{INK}}" CaretBrush="{{INK}}" BorderBrush="{{LINE}}" Background="{{SUR}}"/>
+            <TextBlock Style="{StaticResource Mute}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" Text="Por ejemplo: «Fui a Inicio mientras revisaba el disco y al volver se había cancelado»."/>
+            <TextBlock Style="{StaticResource Mute}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Text="Se suma la versión de la app y de Windows, la sección y las últimas acciones de la app. No incluye tus archivos, tu nombre de usuario ni el nombre de la PC."/>
+            <Button x:Name="btnRepVista" Style="{StaticResource Btn}" HorizontalAlignment="Left" Margin="0,10,0,0">
+              <TextBlock x:Name="txtRepVistaBtn" Text="Ver todo lo que se envía"/>
+            </Button>
+            <TextBox x:Name="txtRepVista" Margin="0,8,0,0" Height="170" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Foreground="{{INK}}" BorderBrush="{{LINE}}" Background="{{SUR}}"/>
+            <TextBlock x:Name="txtRepEstado" FontSize="12.5" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="btnRepCancelar" Style="{StaticResource Btn}" Content="Cancelar" Margin="0,0,8,0" MinWidth="100"/>
+            <Button x:Name="btnRepCopiar" Style="{StaticResource Btn}" Content="Copiar el reporte" Margin="0,0,8,0"/>
+            <Button x:Name="btnRepEnviar" Style="{StaticResource BtnAcc}" Content="Mandar por correo" MinWidth="140"/>
           </StackPanel>
         </StackPanel>
       </Border>
@@ -2131,7 +2177,7 @@ function Set-Badge { param([string]$Clave, [string]$Texto)
     $b = $Win.FindName("bdgB$Clave"); $t = $Win.FindName("bdg$Clave")
     if (-not $b) { return }
     if ($Texto) { $t.Text = $Texto; $b.Visibility = 'Visible' } else { $b.Visibility = 'Collapsed' }
-    if ($Clave -eq 'Limpiar') { Update-Disco }
+    if ($Clave -eq 'Limpiar' -and $Texto -ne 'en curso') { Update-Disco }
 }
 
 function Set-NavActivo { param([string]$Clave)
@@ -2179,6 +2225,7 @@ function Show-Pagina { param([string]$Clave)
         $Win.FindName("nav$($script:ModActual)").IsChecked = $true
         return
     }
+    if ($script:TrabajoMod -and $Clave -ne $script:ModActual) { Write-McKayLog 'App' "Se abrió $Clave mientras $($script:ModActual) sigue trabajando" }
     foreach ($p in $pgInicio, $pgDiag, $pgAcerca, $pgModulo) { $p.Visibility = 'Collapsed' }
     Set-NavActivo $Clave
     if ($ModInfo.ContainsKey($Clave)) { Show-Modulo $Clave; Show-Aparecer $pgModulo; return }
@@ -2478,6 +2525,7 @@ function Show-Modulo { param([string]$Clave)
         $bxModFiltro.Visibility = 'Collapsed'
         Set-ModEstado 'inicio'
     }
+    elseif ($script:TrabajoMod -or $script:ModEstado -eq 'fin') { Write-McKayLog 'App' "Volvió a $Clave (estado: $($script:ModEstado))" }
     $pgModulo.Visibility = 'Visible'
     if ($script:ModEstado -eq 'inicio') { $txtModUltima.Text = Get-UltimaVez $Clave }
     if (($Clave -eq 'Asistente' -or $Clave -eq 'Espacio') -and -not $script:TrabajoMod -and $script:ModEstado -eq 'inicio') { Start-Modulo 'Analizar' }
@@ -2578,6 +2626,9 @@ function Set-ModFin { param([string]$Tipo, [string]$Titulo, [string]$Texto, [boo
     $txtModFin.Text = $Titulo
     $txtModFinSub.Text = $Texto + $(if ($Reinicio) { "`n`nHace falta reiniciar la PC para terminar." } else { '' })
     $btnModReiniciar.Visibility = if ($Reinicio) { 'Visible' } else { 'Collapsed' }
+    # Si algo salió mal (o se cortó), se puede reportar desde acá con lo que mostró la app
+    $btnModReportar.Visibility = if ($Tipo -ne 'ok') { 'Visible' } else { 'Collapsed' }
+    $script:FinMostrado = "$Titulo`n$Texto".Trim()
     Set-ModEstado 'fin'
 }
 
@@ -2589,6 +2640,10 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
     $txtModProgTit.Text = if ($Modo -eq 'Ejecutar') { if ($enCurso.ContainsKey($script:ModActual)) { $enCurso[$script:ModActual] } else { 'Aplicando lo marcado' } } elseif (@($Ids).Count) { 'Preparando la revisión' } else { 'Analizando' }
     $txtModLog.Clear(); Set-Barra $cModA $cModB 0; $txtModPaso.Text = 'Preparando...'; $txtModTiempo.Text = ''
     Set-ModEstado 'trabajando'
+    # En el menú se ve qué sección está trabajando, para volver a ella desde cualquier página
+    $bA = $Win.FindName("bdgB$($script:ModActual)")
+    $script:BadgeAntes = if ($bA -and $bA.Visibility -eq 'Visible') { "$($Win.FindName("bdg$($script:ModActual)").Text)" } else { '' }
+    Set-Badge $script:ModActual 'en curso'
     $script:SyncMod = [hashtable]::Synchronized(@{
         Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
         Paso = 0; Total = 1; Estado = 'Preparando'; Modo = $Modo
@@ -2678,6 +2733,11 @@ function Start-Modulo { param([string]$Modo, [string[]]$Ids = @(), [string[]]$De
 }
 
 function Complete-Modulo {
+    Set-Badge $script:ModActual $script:BadgeAntes
+    try {
+        $dur = [int]((Get-Date) - $script:TrabajoMod.Inicio).TotalSeconds
+        Write-McKayLog $script:ModActual ("{0} terminó a los {1} s (último paso: {2})" -f $script:SyncMod.Modo, $dur, $script:SyncMod.Estado)
+    } catch {}
     try { [void]$script:TrabajoMod.PS.EndInvoke($script:TrabajoMod.H) } catch {}
     try { $script:TrabajoMod.PS.Dispose(); $script:TrabajoMod.RS.Close() } catch {}
     $script:TrabajoMod = $null
@@ -2817,15 +2877,29 @@ $TimerMod.Add_Tick({
     $seg = [int]((Get-Date) - $script:TrabajoMod.Inicio).TotalSeconds
     $txtModPaso.Text = '{0} · paso {1} de {2}' -f $s.Estado, $s.Paso, $s.Total
     $txtModTiempo.Text = 'Lleva {0}:{1:00}. Podés seguir usando la PC: te avisamos cuando termine.' -f [math]::Floor($seg / 60), ($seg % 60)
-    if ($s.Terminado) { $TimerMod.Stop(); Complete-Modulo }
+    if ($s.Terminado) {
+        $TimerMod.Stop()
+        $afuera = ($pgModulo.Visibility -ne 'Visible')
+        Complete-Modulo
+        if ($afuera) { Show-AvisoTermino }
+    }
 })
+# Si la persona se fue a otra página mientras trabajaba, se le avisa que terminó
+function Show-AvisoTermino {
+    $nom = $ModInfo[$script:ModActual].T
+    if (-not $Win.IsActive) { try { Show-Aviso -Titulo "McKay System: terminó $nom" -Texto "$($txtModFin.Text)" } catch {} }
+    if ($ovDlg.Visibility -eq 'Visible' -or $ovRep.Visibility -eq 'Visible') { return }
+    $tit = if ($script:ModEstado -eq 'fin') { "$nom`: $($txtModFin.Text)" } else { "Terminó $nom" }
+    Show-Dialogo -Titulo $tit -Texto 'Mientras tanto estabas en otra parte de la app.' -Si 'Ver el resultado' -No 'Después' -Icono 'E73E' -Tono 'Verde' -AlAceptar { Go-To $script:ModActual }
+}
 
 $btnModCancelar.Add_Click({
     if (-not $script:TrabajoMod) { return }
-    Show-Dialogo -Titulo '¿Cancelar?' -Texto 'Lo que ya se hizo queda hecho; el paso que está corriendo se corta.' -Si 'Sí, cancelar' -No 'Seguir' -Icono 'E711' -Tono 'Ambar' -AlAceptar { Stop-ModuloActual }
+    Show-Dialogo -Titulo '¿Cancelar?' -Texto 'Lo que ya se hizo queda hecho; el paso que está corriendo se corta.' -Si 'Sí, cancelar' -No 'Seguir' -Icono 'E711' -Tono 'Ambar' -AlAceptar { Stop-ModuloActual 'botón Cancelar' }
 })
-function Stop-ModuloActual {
+function Stop-ModuloActual { param([string]$Origen = 'botón Cancelar')
     if (-not $script:TrabajoMod) { return }
+    Write-McKayLog $script:ModActual "Se pidió cancelar ($Origen) en: $($script:SyncMod.Estado)"
     $btnModCancelar.IsEnabled = $false
     $txtModPaso.Text = 'Cancelando...'
     $script:SyncMod.Cancelado = $true
@@ -2879,6 +2953,10 @@ $lstMod.Add_SelectionChanged({ Update-Detalle })
 $btnDetAbrir.Add_Click({ Open-Destino "$($btnDetAbrir.Tag)" })
 $btnDlgSi.Add_Click({ Close-Dialogo; $a = $script:DlgAccion; $script:DlgAccion = $null; if ($a) { & $a } })
 $btnDlgNo.Add_Click({ Close-Dialogo; $script:DlgAccion = $null })
+$Win.Add_PreviewKeyDown({
+    param($s, $e)
+    if ($ovRep.Visibility -eq 'Visible' -and $ovDlg.Visibility -ne 'Visible' -and $e.Key -eq 'Escape') { $e.Handled = $true; $ovRep.Visibility = 'Collapsed' }
+})
 $Win.Add_PreviewKeyDown({
     param($s, $e)
     if ($ovDlg.Visibility -ne 'Visible') { return }
@@ -3027,6 +3105,51 @@ $btnLogs.Add_Click({ Start-Process explorer.exe (Join-Path $McKayDatos 'logs') }
 $btnGitHub.Add_Click({ Start-Process "https://github.com/$McKayRepo" })
 $btnWeb.Add_Click({ Start-Process $McKayWeb })
 $btnPrivacidad.Add_Click({ Start-Process ($McKayWeb.TrimEnd('/') + '/privacidad.html') })
+
+# --- Reportar un problema ---------------------------------------------------------
+$script:RepSeccion = ''; $script:RepExtra = ''
+function Show-Reporte { param([string]$Seccion = '', [string]$Extra = '')
+    $script:RepSeccion = $Seccion; $script:RepExtra = $Extra
+    $txtRepDesc.Text = ''
+    $txtRepVista.Visibility = 'Collapsed'; $txtRepVistaBtn.Text = 'Ver todo lo que se envía'
+    $txtRepEstado.Visibility = 'Collapsed'
+    $txtRepSub.Text = "Contá qué pasó. Se abre tu correo con el mensaje listo para mandar a $McKaySoporte, así que nada se envía solo."
+    $ovRep.Visibility = 'Visible'
+    [void]$txtRepDesc.Focus()
+}
+function Get-ReporteActual { New-McKayReporte -Descripcion $txtRepDesc.Text -Seccion $script:RepSeccion -Extra $script:RepExtra }
+function Set-RepEstado { param([string]$Texto, [string]$Color)
+    $txtRepEstado.Text = $Texto; $txtRepEstado.Foreground = Pincel $Color; $txtRepEstado.Visibility = 'Visible'
+}
+$btnReportar.Add_Click({ Show-Reporte })
+$btnModReportar.Add_Click({ Show-Reporte -Seccion "$($ModInfo[$script:ModActual].T)" -Extra "$($script:FinMostrado)" })
+$btnRepCancelar.Add_Click({ $ovRep.Visibility = 'Collapsed' })
+$btnRepVista.Add_Click({
+    if ($txtRepVista.Visibility -eq 'Visible') { $txtRepVista.Visibility = 'Collapsed'; $txtRepVistaBtn.Text = 'Ver todo lo que se envía' }
+    else { $txtRepVista.Text = Get-ReporteActual; $txtRepVista.Visibility = 'Visible'; $txtRepVistaBtn.Text = 'Ocultar'; $txtRepVista.ScrollToHome() }
+})
+$txtRepDesc.Add_TextChanged({ if ($txtRepVista.Visibility -eq 'Visible') { $txtRepVista.Text = Get-ReporteActual } })
+$btnRepCopiar.Add_Click({
+    try { [System.Windows.Clipboard]::SetText((Get-ReporteActual)); Set-RepEstado "Copiado. Pegalo en un correo a $McKaySoporte." $Pal.OK }
+    catch { Set-RepEstado 'No se pudo copiar. Probá de nuevo.' $Pal.WARN }
+})
+$btnRepEnviar.Add_Click({
+    if (-not "$($txtRepDesc.Text)".Trim()) { Set-RepEstado 'Contá en una línea qué pasó, así se entiende el reporte.' $Pal.WARN; [void]$txtRepDesc.Focus(); return }
+    $texto = Get-ReporteActual
+    $archivo = Save-McKayReporte $texto
+    $script:RepCorreo = Get-CorreoReporte -Descripcion $txtRepDesc.Text -Seccion $script:RepSeccion -Archivo $archivo
+    $script:RepArchivo = $archivo
+    $abrio = Open-CorreoReporte -Asunto $script:RepCorreo.Asunto -Cuerpo $script:RepCorreo.Cuerpo
+    $ovRep.Visibility = 'Collapsed'
+    Write-McKayLog 'App' "Reporte de problema preparado$(if ($abrio) { '' } else { ' (no se pudo abrir el correo)' })"
+    $adj = if ($archivo) { "Adjuntale el archivo «$(Split-Path -Leaf $archivo)», que quedó en tu Escritorio, y tocá Enviar." } else { 'Tocá Enviar.' }
+    if ($abrio) {
+        Show-Dialogo -Titulo 'Ya casi: revisá tu correo' -Texto "Se abrió un correo para $McKaySoporte con el reporte escrito. $adj`n`n¿No se abrió nada, o usás Gmail en el navegador? Tocá «Abrir Gmail»." -Si 'Abrir Gmail' -No 'Listo' -Icono 'E715' -Tono 'Verde' -AlAceptar { Open-GmailReporte -Asunto $script:RepCorreo.Asunto -Cuerpo $script:RepCorreo.Cuerpo }
+    } else {
+        try { [System.Windows.Clipboard]::SetText($texto) } catch {}
+        Show-Dialogo -Titulo 'No hay un programa de correo' -Texto "Copiamos el reporte. Mandalo desde tu correo a $McKaySoporte: pegalo, o adjuntá el archivo que quedó en tu Escritorio." -Si 'Abrir Gmail' -No 'Listo' -Icono 'E715' -Tono 'Ambar' -AlAceptar { Open-GmailReporte -Asunto $script:RepCorreo.Asunto -Cuerpo $script:RepCorreo.Cuerpo }
+    }
+})
 $btnLicencias.Add_Click({ $l = Join-Path $AppDir 'licencias'; if (Test-Path $l) { Start-Process explorer.exe $l } else { Start-Process "https://github.com/$McKayRepo/tree/main/app/licencias" } })
 $btnBCU.Add_Click({ Start-Process 'https://github.com/Klocman/Bulk-Crap-Uninstaller' })
 . (Join-Path $AppDir 'ui\Version.ps1')
@@ -3124,6 +3247,7 @@ $Win.Add_Closing({
         $que = if ($script:TrabajoMod) { "$($ModInfo[$script:ModActual].T) todavía está trabajando" } else { 'El diagnóstico todavía está corriendo' }
         Show-Dialogo -Titulo "¿Cerrar igual?" -Texto "$que. Cerrar a la mitad puede dejar algo sin terminar." -Si 'Cerrar igual' -No 'Esperar' -Icono 'E7BA' -Tono 'Ambar' -AlAceptar {
             $script:CerrarYa = $true
+            if ($script:TrabajoMod) { Write-McKayLog $script:ModActual 'Cortado al cerrar la ventana' }
             try { if ($script:TrabajoMod) { [void]$script:TrabajoMod.PS.BeginStop($null, $null) } } catch {}
             try { if ($script:Trabajo) { [void]$script:Trabajo.PS.BeginStop($null, $null) } } catch {}
             $Win.Close()

@@ -47,6 +47,17 @@ Probar 'Qué ocupa el disco' {
     $script:ModItems = @($lista); $lstMod.ItemsSource = $script:ModItems
     Show-EspacioPanel; Set-EspDisco 'D: · '; Set-EspTab 'tuyo'; Set-EspDisco 'todos'; Update-Seleccion
 }
+Probar 'Reportar un problema' {
+    Show-Pagina 'Acerca'; Show-Reporte -Seccion 'Qué ocupa el disco' -Extra 'Cancelado'
+    $txtRepDesc.Text = "Prueba automática desde $env:USERPROFILE"
+    $r = Get-ReporteActual
+    if ($r -notmatch 'REPORTE DE PROBLEMA' -or ($env:USERNAME.Length -ge 3 -and $r -match [regex]::Escape($env:USERPROFILE))) { throw [System.Management.Automation.MethodException]::new('El reporte no se armó bien o tiene la carpeta del usuario') }
+    $c = Get-CorreoReporte -Descripcion 'x' -Seccion 'Prueba' -Archivo 'C:\x\McKay-reporte.txt'
+    if (-not $c.Asunto -or $c.Cuerpo.Length -gt 2000) { throw [System.Management.Automation.MethodException]::new('El correo del reporte es demasiado largo') }
+    $btnRepVista.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+    $ovRep.Visibility = 'Collapsed'
+}
+Probar 'Fin con error y reporte' { Show-Pagina 'Limpiar'; Set-ModFin 'error' 'Algo salió mal' 'Detalle: prueba'; if ($btnModReportar.Visibility -ne 'Visible') { throw [System.Management.Automation.MethodException]::new('No aparece Reportar un problema') }; Set-ModEstado 'inicio' }
 # Captura de la pantalla de carga
 if ($env:MCKAY_CAPTURA -and $TemaActual -eq 'Dedalo') {
     Probar 'Captura de la pantalla de carga' {
